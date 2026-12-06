@@ -19,7 +19,7 @@ void main() {
     test('getCursorPosition', () {
       expect(
         TmuxContentCommands.cursorPosition('%0'),
-        'tmux display-message -p -t %0 "#{cursor_x},#{cursor_y},#{pane_width},#{pane_height}"',
+        'tmux display-message -p -t %0 "#{cursor_x},#{cursor_y},#{pane_width},#{pane_height},#{alternate_on},#{mouse_any_flag},#{mouse_sgr_flag}"',
       );
     });
 

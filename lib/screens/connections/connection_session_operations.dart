@@ -107,6 +107,19 @@ class ConnectionSessionOperations {
     return fetchTmuxSessions(client);
   }
 
+  /// tmux: runs `rename-session` and reloads the list on the same connection.
+  ///
+  /// [target] should be the session ID when known, as a name target can
+  /// prefix-match another session.
+  Future<List<TmuxSession>> renameSessionAndReload(
+    SshClient client,
+    String target,
+    String newName,
+  ) async {
+    await tmuxFacade.renameSession(client.tmuxExecutor, target, newName);
+    return fetchTmuxSessions(client);
+  }
+
   /// herdr: workspace を閉じ、閉鎖後の一覧をスナップショット再取得する。
   ///
   /// workspace 内の全 tab / pane が連鎖終了するため、確認ダイアログは

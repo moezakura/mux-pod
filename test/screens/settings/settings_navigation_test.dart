@@ -11,12 +11,13 @@ void main() {
       expect(find.text('Settings'), findsOneWidget);
     });
 
-    testWidgets('displays the four categories', (tester) async {
+    testWidgets('displays the categories', (tester) async {
       await buildSettingsApp(tester);
 
       expect(find.text('Display'), findsOneWidget);
       expect(find.text('Behavior'), findsOneWidget);
       expect(find.text('Connection & Transfer'), findsOneWidget);
+      expect(find.text('Import/Export'), findsOneWidget);
       expect(find.text('About'), findsOneWidget);
     });
 

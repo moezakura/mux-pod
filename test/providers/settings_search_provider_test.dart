@@ -118,19 +118,19 @@ void main() {
       final systemIndex = container.read(settingsSearchIndexProvider);
       expect(
         systemIndex.items.length,
-        45,
-      ); // Display13+Behavior13+Connection16+About3
+        48,
+      ); // Display13+Behavior14+Connection16+ImportExport2+About3
       expect(systemIndex.current, isNotNull);
       expect(systemIndex.other, isNotNull);
 
       await setLanguage('ja');
       final jaIndex = container.read(settingsSearchIndexProvider);
-      expect(jaIndex.items.length, 45);
+      expect(jaIndex.items.length, 48);
       expect(jaIndex.other, isNotNull); // en 側も並置
 
       await setLanguage('en');
       final enIndex = container.read(settingsSearchIndexProvider);
-      expect(enIndex.items.length, 45);
+      expect(enIndex.items.length, 48);
       expect(enIndex.other, isNotNull); // ja 側も並置
     });
   });
@@ -162,7 +162,7 @@ void main() {
     test('カテゴリ名マッチ: "Behavior" で Behavior カテゴリ全項目がヒット', () async {
       await setQuery('behavior');
       final ids = hitIds();
-      expect(ids.length, 13); // Behavior は3グループ+フラット1の13項目
+      expect(ids.length, 14); // Behavior は3グループ+フラット1の14項目
       expect(ids, contains('customButtons'));
       expect(ids, contains('invertPaneNavigation'));
     });
@@ -346,11 +346,11 @@ void main() {
     });
   });
 
-  group('検索対象の完全性（全45項目）', () {
-    test('45項目すべてが descriptor に存在しカテゴリと order が一意', () {
+  group('検索対象の完全性（全48項目）', () {
+    test('48項目すべてが descriptor に存在しカテゴリと order が一意', () {
       final index = container.read(settingsSearchIndexProvider);
       final ids = index.items.map((e) => e.id).toList();
-      expect(ids.toSet().length, 45);
+      expect(ids.toSet().length, 48);
       expect(
         ids,
         containsAll([
@@ -377,13 +377,19 @@ void main() {
         index.items
             .where((e) => e.category == SettingsCategory.behavior)
             .length,
-        13,
+        14,
       );
       expect(
         index.items
             .where((e) => e.category == SettingsCategory.connection)
             .length,
         16,
+      );
+      expect(
+        index.items
+            .where((e) => e.category == SettingsCategory.importExport)
+            .length,
+        2,
       );
       expect(
         index.items.where((e) => e.category == SettingsCategory.about).length,

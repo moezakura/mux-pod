@@ -47,6 +47,7 @@ class TmuxPaneContentReader implements PaneContentReader {
       cursorX: snapshot.cursorX,
       cursorY: snapshot.cursorY,
       paneMode: snapshot.paneMode,
+      appHandlesScroll: snapshot.appHandlesScroll,
       hasAnsi: snapshot.content.hasAnsiColors,
     );
   }

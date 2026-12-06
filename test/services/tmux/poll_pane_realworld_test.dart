@@ -107,6 +107,24 @@ void main() {
     });
   });
 
+  group('pollPane full-screen app detection', () {
+    Future<bool> detect(String cursorLine) async =>
+        (await TmuxFacade().pollPane(
+          _FakeExecutor(framed('a\n', cursorLine, '')),
+          target: '%0',
+        )).appHandlesScroll;
+
+    test('needs alternate screen, mouse reporting and SGR together', () async {
+      expect(await detect('0,0,80,1,1,1,1'), isTrue);
+      expect(await detect('0,0,80,1,0,1,1'), isFalse);
+      expect(await detect('0,0,80,1,1,0,1'), isFalse);
+      expect(await detect('0,0,80,1,1,1,0'), isFalse);
+      // A tmux that does not know the formats leaves them empty.
+      expect(await detect('0,0,80,1,,,'), isFalse);
+      expect(await detect('0,0,80,1'), isFalse);
+    });
+  });
+
   group('pollPane (legacy unframed output fallback)', () {
     test('parses legacy fixtures without markers', () async {
       final snap = await TmuxFacade().pollPane(

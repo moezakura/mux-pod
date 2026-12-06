@@ -9,12 +9,13 @@ import '../sections/about_section.dart';
 import '../sections/behavior_section.dart';
 import '../sections/connection_section.dart';
 import '../sections/display_section.dart';
+import '../sections/import_export_section.dart';
 import '../settings_category.dart';
 import 'settings_search_item.dart';
 
 /// 検索インデックス。
 ///
-/// 全40項目（Display 11 / Behavior 13 / Connection 13 / About 3）の descriptor と、
+/// 全カテゴリの項目 descriptor と、
 /// **en と ja の両ロケール**の [AppLocalizations] を固定的に保持する（M-2）。
 /// `language` 値（'system'/'ja'/'en'）によらず、エン・ジャのラベル集合を
 /// 常時並置するため、言語横断検索（en 表示中の「フォント」、ja 表示中の
@@ -27,7 +28,7 @@ class SettingsSearchIndex {
     required this.other,
   });
 
-  /// 全40項目の descriptor（カテゴリ順 = [SettingsCategory] enum 順に連結）。
+  /// 全項目の descriptor（カテゴリ順 = [SettingsCategory] enum 順に連結）。
   final List<SettingsSearchItem> items;
 
   /// 現在ロケールの [AppLocalizations]（'system' は端末ロケールで解決）。
@@ -55,6 +56,7 @@ final settingsSearchIndexProvider = Provider<SettingsSearchIndex>((ref) {
       ...displaySearchDescriptors,
       ...behaviorSearchDescriptors,
       ...connectionSearchDescriptors,
+      ...importExportSearchDescriptors,
       ...aboutSearchDescriptors,
     ],
     current: isJa ? ja : en,

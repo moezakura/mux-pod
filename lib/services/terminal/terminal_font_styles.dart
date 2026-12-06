@@ -17,6 +17,9 @@ class TerminalFontStyles {
   /// フォントフォールバック（特殊記号・絵文字用）
   /// Nerd Fontsや記号をサポートするフォントにフォールバック
   static const List<String> _fontFamilyFallback = [
+    // Bundled: Android has no glyph for several symbols CLI tools print
+    // (e.g. U+23F5, U+23F8), which otherwise render as crossed boxes.
+    'NotoSansSymbols2',
     'Noto Sans Symbols 2',
     'Noto Color Emoji',
     'Symbols Nerd Font',

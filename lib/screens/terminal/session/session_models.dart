@@ -24,12 +24,17 @@ class TerminalViewData {
   /// 契約）。
   final PaneHyperlinks? hyperlinks;
 
+  /// ID of the pane whose full-screen app should receive scrolling, or null.
+  /// Kept with the ID so a swipe can never reach a different pane.
+  final String? appScrollPaneId;
+
   const TerminalViewData({
     this.content = '',
     this.paneWidth = 80,
     this.paneHeight = 24,
     this.caret,
     this.hyperlinks,
+    this.appScrollPaneId,
   });
 
   /// copyWith で nullable フィールド（[caret] / [hyperlinks]）を明示的に
@@ -43,6 +48,7 @@ class TerminalViewData {
     int? paneHeight,
     Object? caret = _unset,
     Object? hyperlinks = _unset,
+    Object? appScrollPaneId = _unset,
   }) => TerminalViewData(
     content: content ?? this.content,
     paneWidth: paneWidth ?? this.paneWidth,
@@ -51,6 +57,9 @@ class TerminalViewData {
     hyperlinks: identical(hyperlinks, _unset)
         ? this.hyperlinks
         : hyperlinks as PaneHyperlinks?,
+    appScrollPaneId: identical(appScrollPaneId, _unset)
+        ? this.appScrollPaneId
+        : appScrollPaneId as String?,
   );
 }
 

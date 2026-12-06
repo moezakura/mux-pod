@@ -86,6 +86,9 @@ class TerminalViewShell extends ConsumerWidget {
   final VoidCallback onTerminalTap;
   final void Function(String direction)? onArrowSwipe;
   final void Function(int ticks)? onScrollSendTicks;
+
+  /// Swipe over a full-screen app in normal mode.
+  final void Function(String paneId, int ticks)? onAppScrollTicks;
   final void Function(SwipeDirection)? onTwoFingerSwipe;
   final Map<SwipeDirection, bool>? navigableDirections;
   final bool isBottomLock;
@@ -167,6 +170,7 @@ class TerminalViewShell extends ConsumerWidget {
     required this.onTerminalTap,
     this.onArrowSwipe,
     this.onScrollSendTicks,
+    this.onAppScrollTicks,
     this.onTwoFingerSwipe,
     this.navigableDirections,
     required this.isBottomLock,
@@ -478,6 +482,11 @@ class TerminalViewShell extends ConsumerWidget {
                   onArrowSwipe: canSendSpecialKey ? onArrowSwipe : null,
                   // inventory: TERM-SCROLL-006
                   onScrollSendTicks: onScrollSendTicks,
+                  autoScrollApp: viewData.appScrollPaneId != null,
+                  onAutoScrollTicks: (ticks) {
+                    final paneId = viewData.appScrollPaneId;
+                    if (paneId != null) onAppScrollTicks?.call(paneId, ticks);
+                  },
                   // inventory: TERM-NAV-007
                   onTwoFingerSwipe: canFocusDirection ? onTwoFingerSwipe : null,
                   navigableDirections: canFocusDirection

@@ -269,6 +269,17 @@ class AnsiGestureEngine {
     _scrollTickFraction = 0;
   }
 
+  // === swiping past the edge of a full-screen app's screen ===
+
+  /// A new drag starts with no left-over fraction.
+  void resetScrollTicks() => _scrollTickFraction = 0;
+
+  /// Converts overscroll [pixels] into wheel ticks, following the finger the
+  /// way local scrolling does: past the top edge (negative) scrolls the app up.
+  int ticksForOverscroll(double pixels) => host.lineHeight <= 0
+      ? 0
+      : _emitScrollTicks(-pixels / (host.lineHeight * 1.5));
+
   /// ティック累積 + ±25% ヒステリシス（ジッタ誤送信防止・M2）。
   ///
   /// 方向反転時のみ、新方向の移動が 0.25 ティック未満なら無視し（デッドゾーン）、

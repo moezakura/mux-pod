@@ -197,6 +197,14 @@ class SettingsNotifier extends Notifier<AppSettings> {
     );
   }
 
+  Future<void> setAutoScrollFullScreenApps(bool value) async {
+    state = state.copyWith(autoScrollFullScreenApps: value);
+    await _persistence.save(
+      SettingsPersistence.autoScrollFullScreenAppsKey,
+      value,
+    );
+  }
+
   /// 表示言語を設定（'system' / 'ja' / 'en'）
   Future<void> setLanguage(String value) async {
     state = state.copyWith(language: value);

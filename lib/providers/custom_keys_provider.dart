@@ -73,6 +73,9 @@ class CustomKeysNotifier extends Notifier<CustomKeysState> {
     return const CustomKeysState(buttons: [], rows: CustomKeyRows.defaultRows);
   }
 
+  /// Re-reads the stored buttons and layout (after a backup import).
+  Future<void> reload() => _load();
+
   Future<void> _load() async {
     final prefs = await SharedPreferences.getInstance();
     if (!ref.mounted) return;

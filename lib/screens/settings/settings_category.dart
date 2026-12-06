@@ -7,7 +7,7 @@ import '../../l10n/app_localizations.dart';
 ///
 /// labelKey / icon は P1-C4 で ARB 新キー追加と同一コミットで
 /// 追加される（FIN-2）。それまでは本 enum は状態保持のみに使われる。
-enum SettingsCategory { display, behavior, connection, about }
+enum SettingsCategory { display, behavior, connection, importExport, about }
 
 /// タブレット2ペインの選択カテゴリ状態。
 ///
@@ -33,6 +33,7 @@ extension SettingsCategoryX on SettingsCategory {
     SettingsCategory.display => l10n.settingsCategoryDisplay,
     SettingsCategory.behavior => l10n.settingsCategoryBehavior,
     SettingsCategory.connection => l10n.settingsCategoryConnection,
+    SettingsCategory.importExport => l10n.settingsCategoryImportExport,
     SettingsCategory.about => l10n.settingsCategoryAbout,
   };
 
@@ -41,6 +42,7 @@ extension SettingsCategoryX on SettingsCategory {
     SettingsCategory.display => Icons.palette_outlined,
     SettingsCategory.behavior => Icons.touch_app_outlined,
     SettingsCategory.connection => Icons.sync_alt,
+    SettingsCategory.importExport => Icons.import_export,
     SettingsCategory.about => Icons.info_outline,
   };
 }

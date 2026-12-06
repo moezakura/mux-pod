@@ -21,6 +21,11 @@ class LicenseService {
       );
       yield LicenseEntryWithLineBreaks(['UDEV Gothic NF'], udevLicense);
 
+      final symbolsLicense = await rootBundle.loadString(
+        'assets/fonts/NotoSansSymbols2-LICENSE.txt',
+      );
+      yield LicenseEntryWithLineBreaks(['Noto Sans Symbols 2'], symbolsLicense);
+
       // バンドルしたGoogle Fonts（実行時のネットワーク取得を回避）のライセンス
       const googleFonts = <String, String>{
         'JetBrains Mono': 'JetBrainsMono',

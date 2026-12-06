@@ -119,6 +119,12 @@ class AnsiTextView extends ConsumerStatefulWidget {
   // inventory: TERM-SCROLL-006
   final void Function(int ticks)? onScrollSendTicks;
 
+  /// A full-screen app in the pane takes mouse scrolling. In normal mode,
+  /// swiping past the edge of the local view is then reported to
+  /// [onAutoScrollTicks] (positive = up).
+  final bool autoScrollApp;
+  final void Function(int ticks)? onAutoScrollTicks;
+
   /// 各方向にペインが存在するかのマップ（視覚フィードバック用）
   final Map<SwipeDirection, bool>? navigableDirections;
 
@@ -155,6 +161,8 @@ class AnsiTextView extends ConsumerStatefulWidget {
     this.onTap,
     this.onLinkTap,
     this.onScrollSendTicks,
+    this.autoScrollApp = false,
+    this.onAutoScrollTicks,
   });
 
   @override
@@ -551,11 +559,19 @@ class AnsiTextViewState extends ConsumerState<AnsiTextView>
 
         final resolvedCaret = _resolvedCaret;
 
-        return AnsiTerminalView(
+        final autoScroll =
+            widget.autoScrollApp && widget.mode == TerminalMode.normal;
+        final view = AnsiTerminalView(
           verticalController: _scrollDriver.controller,
           padding: EdgeInsets.only(top: bottomAlignPadding),
+          // For a full-screen app, drags must register even when the screen
+          // fits and there is nothing to scroll locally.
           physics: widget.mode == TerminalMode.scrollSend
               ? const NeverScrollableScrollPhysics()
+              : autoScroll
+              ? const AlwaysScrollableScrollPhysics(
+                  parent: ClampingScrollPhysics(),
+                )
               : const ClampingScrollPhysics(),
           itemCount: displayLines.length,
           itemExtent: lineHeight,
@@ -613,7 +629,27 @@ class AnsiTextViewState extends ConsumerState<AnsiTextView>
           probeRegistry: _linkProbeRegistry,
           onLinkTap: widget.onLinkTap,
         );
+        // Always present, so the tree below keeps its state when a
+        // full-screen app starts or exits.
+        return NotificationListener<ScrollNotification>(
+          onNotification: (n) => autoScroll && _onAutoScroll(n),
+          child: view,
+        );
       },
     );
+  }
+
+  /// Returns true to consume the notification: overscroll above a full-screen
+  /// app belongs to the app and must not load tmux history.
+  bool _onAutoScroll(ScrollNotification n) {
+    if (n.metrics.axis != Axis.vertical) return false;
+    if (n is ScrollStartNotification) _gestureEngine.resetScrollTicks();
+    if (n is! OverscrollNotification) return false;
+    // No drag details means momentum, which is not forwarded.
+    if (n.dragDetails != null) {
+      final ticks = _gestureEngine.ticksForOverscroll(n.overscroll);
+      if (ticks != 0) widget.onAutoScrollTicks?.call(ticks);
+    }
+    return true;
   }
 }
