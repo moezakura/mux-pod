@@ -50,6 +50,10 @@ class MultiplexerPaneSnapshot {
   /// 内容が ANSI エスケープを含むかどうか。
   final bool hasAnsi;
 
+  /// A full-screen app is running that takes mouse wheel events. False for
+  /// backends that cannot tell.
+  final bool appHandlesScroll;
+
   /// herdr カーソル情報（caret）。他 backend・未取得時は null
   /// （従来の cursorX / cursorY 契約へフォールバックする）。
   final PaneCaret? caret;
@@ -65,6 +69,7 @@ class MultiplexerPaneSnapshot {
     this.cursorY = 0,
     this.paneMode = '',
     this.hasAnsi = false,
+    this.appHandlesScroll = false,
     this.caret,
     this.hyperlinks,
   });

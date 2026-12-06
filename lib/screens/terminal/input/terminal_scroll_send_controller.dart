@@ -49,10 +49,22 @@ class TerminalScrollSendController {
   /// ティックを積む（方向反転・タイマー生成含む・HEAD `_onScrollSendTicks` と
   /// 同一。mode / copy-mode ゲートは呼び出し側が実施済み）。
   void onTicks(int ticks) {
+    _fromAutoScroll = false;
     final settings = ref.read(settingsProvider);
     // C10: 方向反転設定 ON 時はティック符号を反転（ドラッグ上 = 下スクロール送信）。
     final effective = settings.invertScrollSendDirection ? -ticks : ticks;
     _pendingScrollTicks += effective;
+    _ensureScrollSendTimer();
+  }
+
+  // Pending ticks come from swiping over a full-screen app in normal mode.
+  bool _fromAutoScroll = false;
+
+  /// Queues ticks from a swipe over a full-screen app. These continue local
+  /// scrolling, so the direction is not inverted and the wheel is always used.
+  void onAutoScrollTicks(int ticks) {
+    _fromAutoScroll = true;
+    _pendingScrollTicks += ticks;
     _ensureScrollSendTimer();
   }
 
@@ -116,7 +128,7 @@ class TerminalScrollSendController {
     try {
       await writer.sendScroll(
         paneId,
-        kind: resolveKind(),
+        kind: _fromAutoScroll ? ScrollSendKind.wheel : resolveKind(),
         up: up,
         ticks: ticks,
       );

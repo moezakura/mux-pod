@@ -294,6 +294,15 @@ class TerminalInputCoordinator {
     _scrollSend.onTicks(ticks);
   }
 
+  /// Swipe beyond the edge of a full-screen app's screen, in normal mode.
+  /// [paneId] is the pane the app was seen in.
+  void onAppScrollTicks(String paneId, int ticks) {
+    if (_mode.mode != TerminalMode.normal) return;
+    if (_mode.isCopyModeDetected || !caps.canWheelSend) return;
+    if (send.currentPaneId != paneId) return;
+    _scrollSend.onAutoScrollTicks(ticks);
+  }
+
   /// onArrowSwipe 配線（HE の他能力ゲートは root build 側の caps で行う）。
   void Function(String)? get onArrowSwipe =>
       caps.canSendSpecialKey ? _keySender.sendSpecialKeyWithOverlay : null;

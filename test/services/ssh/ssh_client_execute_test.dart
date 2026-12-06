@@ -1,3 +1,4 @@
+import 'package:dartssh2/dartssh2.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:flutter_muxpod/services/command/command_request.dart';
 import 'package:flutter_muxpod/services/command/command_result.dart';
@@ -5,8 +6,66 @@ import 'package:flutter_muxpod/services/ssh/persistent_shell.dart';
 import 'package:flutter_muxpod/services/ssh/ssh_client.dart';
 import 'helpers/ssh_client_fakes.dart';
 
+/// Reports its exit status only when the channel closes, after output EOF.
+class _LateExitSession extends FakeInteractiveSession {
+  int? _status;
+
+  @override
+  int? get exitCode => _status;
+
+  void closeChannelWithStatus(int status) {
+    _status = status;
+    close();
+  }
+}
+
+class _LateExitSshClient extends FakeRawSshClient {
+  final session = _LateExitSession();
+
+  @override
+  Future<SSHSession> execute(
+    String command, {
+    SSHPtyConfig? pty,
+    SSHX11Config? x11,
+    Map<String, String>? environment,
+  }) async => session;
+}
+
 void main() {
   group('SshClient lifecycle contracts', () {
+    test('execute: waits for an exit status sent after output EOF', () async {
+      final rawClient = _LateExitSshClient();
+      final client = SshClient(
+        connectionFactory: (_, _, _, _, onAuthenticated, _) async {
+          onAuthenticated();
+          rawClient.authentication.complete();
+          return (socket: FakeSocket(), client: rawClient);
+        },
+        persistentShellFactory: (raw) async => FakePersistentShell(raw),
+      );
+      await client.connect(
+        host: 'host',
+        port: 22,
+        username: 'user',
+        options: SshConnectOptions(password: 'pw'),
+      );
+
+      final future = client.execute(
+        const CommandRequest(
+          command: 'tmux rename-session -t a b',
+          transport: CommandTransportPreference.ephemeralOnly,
+          output: CommandOutputRequirement.separatedOutput,
+        ),
+      );
+      await pumpEventQueue();
+      await rawClient.session.finishAll();
+      await pumpEventQueue();
+      rawClient.session.closeChannelWithStatus(0);
+
+      expect((await future).exitCode, 0);
+      await client.disconnect();
+    });
+
     test(
       'execute: persistentPreferred + exitCode uses the persistent shell',
       () async {

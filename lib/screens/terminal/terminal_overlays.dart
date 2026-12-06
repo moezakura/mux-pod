@@ -25,6 +25,24 @@ class LatencyIndicator extends StatelessWidget {
       indicatorColor = DesignColors.error; // 赤: 遅い
     }
 
+    final textStyle = GoogleFonts.jetBrainsMono(
+      fontSize: 10,
+      color: indicatorColor.withValues(alpha: 0.8),
+    );
+
+    // Reserve room for four digits so the header does not shift when the value
+    // changes length. Measured so that it follows the font and text scale.
+    final sizer = TextPainter(
+      text: TextSpan(
+        text: '0000ms',
+        style: DefaultTextStyle.of(context).style.merge(textStyle),
+      ),
+      textDirection: TextDirection.ltr,
+      textScaler: MediaQuery.textScalerOf(context),
+    )..layout();
+    final minTextWidth = sizer.width;
+    sizer.dispose();
+
     return Row(
       mainAxisSize: MainAxisSize.min,
       children: [
@@ -34,11 +52,12 @@ class LatencyIndicator extends StatelessWidget {
           color: indicatorColor.withValues(alpha: 0.8),
         ),
         const SizedBox(width: 4),
-        Text(
-          '${latency}ms',
-          style: GoogleFonts.jetBrainsMono(
-            fontSize: 10,
-            color: indicatorColor.withValues(alpha: 0.8),
+        ConstrainedBox(
+          constraints: BoxConstraints(minWidth: minTextWidth),
+          child: Text(
+            '${latency}ms',
+            textAlign: TextAlign.right,
+            style: textStyle,
           ),
         ),
       ],

@@ -91,6 +91,10 @@ class _SpecialKeysBarState extends State<SpecialKeysBar> {
   /// ソフトウェア修飾子（CTRL/ALT/SHIFT）押下状態の唯一の所有者。
   final SpecialKeysModifierState _modifiers = SpecialKeysModifierState();
 
+  /// Set when the bar's own toggle turns DirectInput on, so only a button press
+  /// (not a settings change elsewhere) opens the keyboard.
+  bool _focusOnEnable = false;
+
   /// 行水平スクロール制御の所有者。
   late final SpecialKeysRowScrollers _scrollers;
 
@@ -141,7 +145,19 @@ class _SpecialKeysBarState extends State<SpecialKeysBar> {
     // これとは別に、従来どおりの分岐駆動の副作用（伝播と役割が異なる）。
     if (widget.directInputEnabled && !oldWidget.directInputEnabled) {
       _engine.resetToSentinel();
+      if (_focusOnEnable) {
+        _focusOnEnable = false;
+        // The field only exists after this frame. Its autofocus is ignored
+        // while something else holds focus, so request it explicitly.
+        WidgetsBinding.instance.addPostFrameCallback((_) {
+          if (mounted && widget.directInputEnabled) {
+            _engine.focusNode.requestFocus();
+          }
+        });
+      }
     } else if (!widget.directInputEnabled && oldWidget.directInputEnabled) {
+      // Unfocusing closes the software keyboard along with the field.
+      _engine.focusNode.unfocus();
       _engine.clearForDeactivation();
     }
     // CJKモード切替時は入力欄をリセットし、旧モードのdelta状態を残さない
@@ -173,6 +189,12 @@ class _SpecialKeysBarState extends State<SpecialKeysBar> {
     _engine.dispose();
     _scrollers.dispose();
     super.dispose();
+  }
+
+  /// DirectInput toggle: enabling also focuses the field (opens the keyboard).
+  void _toggleDirectInput() {
+    _focusOnEnable = !widget.directInputEnabled;
+    widget.onDirectInputToggle?.call();
   }
 
   /// 特殊キーを送信（tmux形式）。
@@ -232,7 +254,7 @@ class _SpecialKeysBarState extends State<SpecialKeysBar> {
       customButtons: widget.customButtons,
       directInputEnabled: widget.directInputEnabled,
       onInputTap: widget.onInputTap,
-      onDirectInputToggle: widget.onDirectInputToggle,
+      onDirectInputToggle: _toggleDirectInput,
       onImagePickRequested: widget.onImagePickRequested,
       onCustomButtonEdit: widget.onCustomButtonEdit,
       sendSpecialKey: _sendSpecialKey,
@@ -292,7 +314,7 @@ class _SpecialKeysBarState extends State<SpecialKeysBar> {
       return LegacyNavigationRow(
         directInputEnabled: widget.directInputEnabled,
         onImagePickRequested: widget.onImagePickRequested,
-        onDirectInputToggle: widget.onDirectInputToggle,
+        onDirectInputToggle: _toggleDirectInput,
         onInputTap: widget.onInputTap,
         hapticFeedback: widget.hapticFeedback,
         sendSpecialKey: _sendSpecialKey,

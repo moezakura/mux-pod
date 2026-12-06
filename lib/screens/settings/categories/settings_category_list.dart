@@ -17,7 +17,7 @@ class SettingsCategoryList extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final l10n = context.l10n;
-    // 4カテゴリのみのため Column で列挙する。スマホ一覧は CustomScrollView が
+    // カテゴリ数が少ないため Column で列挙する。スマホ一覧は CustomScrollView が
     // スクロールを担い、タブレット左ペインでは固有高さで収まる
     // （ListView を SliverList 内にネストすると unbounded になるため）。
     return Column(

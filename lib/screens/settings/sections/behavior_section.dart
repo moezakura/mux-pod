@@ -123,6 +123,17 @@ class BehaviorSection extends ConsumerWidget {
         ),
         const Divider(),
         SettingsSectionHeader(title: l10n.settingsGroupScrollSend),
+        SwitchListTile(
+          secondary: const Icon(Icons.swipe_vertical),
+          title: Text(l10n.settingsAutoScrollFullScreen),
+          subtitle: Text(l10n.settingsAutoScrollFullScreenDesc),
+          value: settings.autoScrollFullScreenApps,
+          onChanged: (value) {
+            ref
+                .read(settingsProvider.notifier)
+                .setAutoScrollFullScreenApps(value);
+          },
+        ),
         // inventory: SETTINGS-UI-INPUT-001
         ListTile(
           leading: const Icon(Icons.mouse),
@@ -326,10 +337,19 @@ final List<SettingsSearchItem> behaviorSearchDescriptors = [
     groupLabel: (l10n) => l10n.settingsGroupScrollSend,
     icon: Icons.zoom_out_map,
   ),
-  // --- フラット（グループなし） ---
   SettingsSearchItem(
     category: SettingsCategory.behavior,
     orderInCategory: 12,
+    id: 'autoScrollFullScreenApps',
+    title: (l10n) => l10n.settingsAutoScrollFullScreen,
+    description: (l10n) => l10n.settingsAutoScrollFullScreenDesc,
+    groupLabel: (l10n) => l10n.settingsGroupScrollSend,
+    icon: Icons.swipe_vertical,
+  ),
+  // --- フラット（グループなし） ---
+  SettingsSearchItem(
+    category: SettingsCategory.behavior,
+    orderInCategory: 13,
     id: 'invertPaneNavigation',
     title: (l10n) => l10n.settingsInvertPaneNavigation,
     description: (l10n) => l10n.settingsInvertPaneNavigationDescription,

@@ -317,6 +317,9 @@ class TmuxPaneSnapshot {
   // inventory: TMUX-DTO-056
   final String paneMode;
 
+  /// A full-screen app is running that takes SGR mouse wheel events.
+  final bool appHandlesScroll;
+
   const TmuxPaneSnapshot({
     required this.content,
     required this.cursorX,
@@ -324,6 +327,7 @@ class TmuxPaneSnapshot {
     required this.paneWidth,
     required this.paneHeight,
     required this.paneMode,
+    this.appHandlesScroll = false,
   });
 
   // inventory: TMUX-DTO-057

@@ -21,6 +21,7 @@ import '../../theme/design_colors.dart';
 
 import 'connection_card_header.dart' show CardHeader;
 import 'connection_new_session_dialog.dart' show NewSessionDialog;
+import 'connection_rename_session_dialog.dart' show RenameSessionDialog;
 import 'connection_session_operations.dart' show ConnectionSessionOperations;
 import 'connection_sessions_panel.dart' show ExpandedSessionsPanel;
 
@@ -298,6 +299,71 @@ class ConnectionCardState extends ConsumerState<ConnectionCard> {
     }
   }
 
+  /// Renames a tmux session, then reloads the list on the same connection.
+  ///
+  /// The session ID survives a rename, so the dashboard history stays attached.
+  Future<void> _renameSession(MultiplexerSession session) async {
+    final newName = await showDialog<String>(
+      context: context,
+      builder: (context) => RenameSessionDialog(
+        currentName: session.name,
+        otherSessionNames: [
+          for (final s in _sessions)
+            if (s.name != session.name) s.name,
+        ],
+      ),
+    );
+
+    if (newName == null || newName == session.name || !mounted) return;
+
+    setState(() {
+      _isLoadingSessions = true;
+      _sessionError = null;
+    });
+
+    SshClient? client;
+    try {
+      client = await _operations.connect(
+        connection: widget.connection,
+        factory: widget.sshClientFactory,
+        l10n: context.l10n,
+        globalKeepAliveTimeoutSeconds: ref
+            .read(settingsProvider)
+            .keepAliveTimeoutSeconds,
+      );
+      final sessions = await _operations.renameSessionAndReload(
+        client,
+        session.id ?? session.name,
+        newName,
+      );
+      if (!mounted) return;
+      setState(() {
+        _sessions = sessions;
+        _isLoadingSessions = false;
+      });
+      ref
+          .read(activeSessionsProvider.notifier)
+          .updateSessionsFromDomain(
+            connectionId: widget.connection.id,
+            connectionName: widget.connection.name,
+            host: widget.connection.host,
+            sessions: sessions.map((s) => s.toDomain()).toList(),
+            backend: MultiplexerBackendKind.tmux,
+          );
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text(context.l10n.connSessionRenamed(newName))),
+      );
+    } catch (e) {
+      if (!mounted) return;
+      setState(() {
+        _isLoadingSessions = false;
+        _sessionError = e.toString();
+      });
+    } finally {
+      await client?.disconnect();
+    }
+  }
+
   /// herdr workspace を閉じる（Q-05: `herdr workspace close`）。
   ///
   /// workspace 内の全 tab / pane が連鎖終了するため、確認ダイアログで
@@ -413,6 +479,7 @@ class ConnectionCardState extends ConsumerState<ConnectionCard> {
       onSessionTap: (sessionName, sessionId) =>
           widget.onConnect(sessionName, sessionId: sessionId),
       onKill: _killSession,
+      onRename: _renameSession,
     );
   }
 

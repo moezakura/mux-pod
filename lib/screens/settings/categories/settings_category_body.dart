@@ -6,6 +6,7 @@ import '../sections/about_section.dart';
 import '../sections/behavior_section.dart';
 import '../sections/connection_section.dart';
 import '../sections/display_section.dart';
+import '../sections/import_export_section.dart';
 import '../settings_category.dart';
 import '../widgets/settings_section_header.dart';
 
@@ -30,6 +31,7 @@ class SettingsCategoryBody extends ConsumerWidget {
           SettingsCategory.display => const DisplaySection(),
           SettingsCategory.behavior => const BehaviorSection(),
           SettingsCategory.connection => const ConnectionSection(),
+          SettingsCategory.importExport => const ImportExportSection(),
           SettingsCategory.about => const AboutSection(),
         },
       ],

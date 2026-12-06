@@ -9,6 +9,8 @@ import '../../../../services/backend/domain/multiplexer_backend.dart'
     show MultiplexerBackendKind;
 import '../../../../services/backend/domain/pane_frame_reader.dart';
 import '../../../../services/backend/domain/pane_read.dart';
+import '../../../providers/settings_provider.dart';
+import 'screen_rows.dart';
 import 'session_connection.dart';
 import 'session_env.dart';
 import 'session_models.dart';
@@ -103,7 +105,18 @@ class SessionPollEngine {
         }
       }
 
-      final processedOutput = snapshot.content;
+      final appScroll =
+          snapshot.appHandlesScroll &&
+          env.ref.read(settingsProvider).autoScrollFullScreenApps;
+      final appScrollPaneId = appScroll ? paneId : null;
+      if (appScrollPaneId != runtime.viewNotifier.value.appScrollPaneId) {
+        runtime.viewNotifier.value = runtime.viewNotifier.value.copyWith(
+          appScrollPaneId: appScrollPaneId,
+        );
+      }
+      final processedOutput = appScroll
+          ? lastScreenRows(snapshot.content, h)
+          : snapshot.content;
       final paneModeOutput = snapshot.paneMode;
 
       // G7: latency（専用 notifier・唯一の書込）

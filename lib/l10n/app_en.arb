@@ -375,6 +375,16 @@
   "connAttached": "Attached",
   "connDetached": "Detached",
   "connKillSessionTooltip": "Kill session",
+  "connRenameSessionTooltip": "Rename session",
+  "connRenameSessionTitle": "Rename Session",
+  "connSessionRenamed": "Session renamed to {name}",
+  "@connSessionRenamed": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
   "connKillWorkspaceTooltip": "Kill workspace",
   "connDamagedKeyBadge": "Damaged key in use",
   "connSearchHint": "Search connections...",
@@ -1918,5 +1928,91 @@
     }
   },
   "updaterCheckSignatureRotated": "Signed with a new key authorized by the installed app's key (key rotation)",
-  "updaterErrorSignatureUnreadable": "Android couldn't read this download's signature, so it wasn't installed. Install it from the release page instead."
+  "updaterErrorSignatureUnreadable": "Android couldn't read this download's signature, so it wasn't installed. Install it from the release page instead.",
+  "settingsCategoryImportExport": "Import/Export",
+  "backupExportTitle": "Export settings",
+  "backupExportSubtitle": "Save connections, SSH keys, passwords and settings to an encrypted file",
+  "backupImportTitle": "Import settings",
+  "backupImportSubtitle": "Restore from an encrypted backup file",
+  "backupPassword": "Backup password",
+  "backupConfirmPassword": "Confirm password",
+  "backupPasswordTooShort": "Use at least {count} characters",
+  "@backupPasswordTooShort": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "backupPasswordMismatch": "Passwords do not match",
+  "backupPasswordWarning": "The file will contain your private keys and passwords. It cannot be opened without this password, and the password cannot be recovered.",
+  "backupExportAction": "Export",
+  "backupImportAction": "Import",
+  "backupDecryptAction": "Open",
+  "backupExported": "Exported. Connections: {connections}, SSH keys: {keys}",
+  "@backupExported": {
+    "placeholders": {
+      "connections": {
+        "type": "int"
+      },
+      "keys": {
+        "type": "int"
+      }
+    }
+  },
+  "backupUnreadableSecrets": "Stored secrets that could not be read and were left out: {count}",
+  "@backupUnreadableSecrets": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "backupExportFailed": "Export failed: {error}",
+  "@backupExportFailed": {
+    "placeholders": {
+      "error": {
+        "type": "String"
+      }
+    }
+  },
+  "backupImportFailed": "Import failed: {error}",
+  "@backupImportFailed": {
+    "placeholders": {
+      "error": {
+        "type": "String"
+      }
+    }
+  },
+  "backupNotABackup": "This is not a valid MuxPod backup file",
+  "backupUnsupportedVersion": "This backup was made by a newer version of MuxPod",
+  "backupWrongPassword": "Wrong password, or the file is damaged",
+  "backupConfirmImportTitle": "Import this backup?",
+  "backupConfirmImportMessage": "Created {date}.\nConnections: {connections}, SSH keys: {keys}\n\nMatching connections and keys are overwritten and others are kept. App settings and custom buttons are replaced.",
+  "@backupConfirmImportMessage": {
+    "placeholders": {
+      "connections": {
+        "type": "int"
+      },
+      "keys": {
+        "type": "int"
+      },
+      "date": {
+        "type": "String"
+      }
+    }
+  },
+  "backupImported": "Imported. Connections: {connections}, SSH keys: {keys}",
+  "@backupImported": {
+    "placeholders": {
+      "connections": {
+        "type": "int"
+      },
+      "keys": {
+        "type": "int"
+      }
+    }
+  },
+  "settingsAutoScrollFullScreen": "Auto scroll full-screen apps",
+  "settingsAutoScrollFullScreenDesc": "Swiping past the edge of the screen scrolls apps such as Claude Code, without changing mode"
 }

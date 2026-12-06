@@ -109,6 +109,7 @@ flutter:
 
   assets:
     - assets/fonts/HackGenConsole-LICENSE.txt
+    - assets/fonts/NotoSansSymbols2-LICENSE.txt
     - assets/fonts/UDEVGothicNF-LICENSE.txt
     - assets/google_fonts/
     # Herdr caret helper (experimental): manifest + per-platform static binaries.
@@ -143,6 +144,9 @@ flutter:
   # see https://flutter.dev/to/font-from-package
 
   fonts:
+    - family: NotoSansSymbols2
+      fonts:
+        - asset: assets/fonts/NotoSansSymbols2-Regular.ttf
     - family: HackGenConsole
       fonts:
         - asset: assets/fonts/HackGenConsole-Regular.ttf

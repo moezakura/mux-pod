@@ -42,7 +42,7 @@ class TmuxContentCommands {
   // inventory: TMUX-CMD-033
   /// カーソル位置とペインサイズを取得
   static String cursorPosition(String target) {
-    return 'tmux display-message -p -t ${ShellCommandComposer.quote(target)} "#{cursor_x},#{cursor_y},#{pane_width},#{pane_height}"';
+    return 'tmux display-message -p -t ${ShellCommandComposer.quote(target)} "#{cursor_x},#{cursor_y},#{pane_width},#{pane_height},#{alternate_on},#{mouse_any_flag},#{mouse_sgr_flag}"';
   }
 
   // inventory: TMUX-CMD-034

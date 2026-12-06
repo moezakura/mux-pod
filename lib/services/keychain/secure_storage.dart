@@ -268,6 +268,31 @@ class SecureStorageService {
     return keys.length;
   }
 
+  /// Names of all stored host key entries, for backup export.
+  Future<Set<String>> hostKeyEntryNames() async {
+    final keys = <String>{};
+    try {
+      keys.addAll(await _hostKeyIndex());
+    } on PlatformException catch (e) {
+      debugPrint('hostkey index unreadable: ${e.code}');
+    }
+    try {
+      keys.addAll(await getKeysWithPrefix(_hostKeyPrefix));
+    } on PlatformException catch (e) {
+      debugPrint('hostkey enumeration failed: ${e.code}');
+    }
+    keys.remove(_hostKeyIndexKey);
+    return keys;
+  }
+
+  /// Restores one host key entry from a backup. Other names are ignored, and a
+  /// fingerprint already trusted on this device is not replaced.
+  Future<void> addHostKeyEntry(String key, String fingerprint) async {
+    if (!key.startsWith(_hostKeyPrefix) || key == _hostKeyIndexKey) return;
+    if (await _readValue(key) == null) await _writeValue(key, fingerprint);
+    await _rememberHostKey(key);
+  }
+
   // ===== ホスト鍵の索引 =====
   //
   // 「どのキーを書いたか」だけを 1 エントリにまとめて保持する。fingerprint

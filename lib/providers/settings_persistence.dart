@@ -45,6 +45,8 @@ class SettingsPersistence {
   // inventory: SETTINGS-AUTO-FIT-ZOOM-004
   static const String autoFitZoomOnScrollSendKey =
       'settings_auto_fit_zoom_on_scroll_send';
+  static const String autoScrollFullScreenAppsKey =
+      'settings_auto_scroll_full_screen_apps';
   static const String languageKey = 'settings_language';
   static const String imageRemotePathKey = 'settings_image_remote_path';
   static const String imageOutputFormatKey = 'settings_image_output_format';
@@ -120,6 +122,8 @@ class SettingsPersistence {
       // inventory: SETTINGS-AUTO-FIT-ZOOM-005
       autoFitZoomOnScrollSend:
           prefs.getBool(autoFitZoomOnScrollSendKey) ?? false,
+      autoScrollFullScreenApps:
+          prefs.getBool(autoScrollFullScreenAppsKey) ?? true,
       language: prefs.getString(languageKey) ?? 'system',
       showKeyOverlay: prefs.getBool(showKeyOverlayKey) ?? true,
       keyOverlayModifier: prefs.getBool(keyOverlayModifierKey) ?? true,

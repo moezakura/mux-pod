@@ -157,6 +157,8 @@ class SshCommandExecutor {
     }
   }
 
+  static const _exitStatusGrace = Duration(seconds: 5);
+
   /// ephemeral（毎回チャネル開閉 + exec ロック直列化）でコマンドを実行する。
   ///
   /// SSH exec はコマンド文字列をログインシェル（fish 等）に `-c` で渡すため、
@@ -208,6 +210,12 @@ class SshCommandExecutor {
             await Future.wait([stdoutCompleter.future, stderrCompleter.future]);
           }
 
+          // The server may send exit-status after stdout/stderr EOF, which is
+          // common for silent commands (kill-session, rename-session). It does
+          // arrive before the channel closes, so wait for that.
+          if (session.exitCode == null) {
+            await session.done.timeout(_exitStatusGrace, onTimeout: () {});
+          }
           exitCode = session.exitCode;
         } finally {
           session?.close();

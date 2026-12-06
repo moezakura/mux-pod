@@ -98,6 +98,9 @@ class AppSettings {
   // inventory: SETTINGS-AUTO-FIT-ZOOM-001
   final bool autoFitZoomOnScrollSend;
 
+  /// In normal mode, pass swipes on to full-screen apps that take them.
+  final bool autoScrollFullScreenApps;
+
   /// 表示言語: 'system'（端末に従う）/ 'ja' / 'en'
   final String language;
 
@@ -179,6 +182,7 @@ class AppSettings {
     this.invertScrollSendDirection = false,
     // inventory: SETTINGS-AUTO-FIT-ZOOM-002
     this.autoFitZoomOnScrollSend = false,
+    this.autoScrollFullScreenApps = true,
     this.language = 'system',
     this.showKeyOverlay = true,
     this.keyOverlayModifier = true,
@@ -241,6 +245,7 @@ class AppSettings {
     bool? invertScrollSendDirection,
     // inventory: SETTINGS-AUTO-FIT-ZOOM-003
     bool? autoFitZoomOnScrollSend,
+    bool? autoScrollFullScreenApps,
     String? language,
     bool? showKeyOverlay,
     bool? keyOverlayModifier,
@@ -298,6 +303,8 @@ class AppSettings {
           invertScrollSendDirection ?? this.invertScrollSendDirection,
       autoFitZoomOnScrollSend:
           autoFitZoomOnScrollSend ?? this.autoFitZoomOnScrollSend,
+      autoScrollFullScreenApps:
+          autoScrollFullScreenApps ?? this.autoScrollFullScreenApps,
       language: language ?? this.language,
       showKeyOverlay: showKeyOverlay ?? this.showKeyOverlay,
       keyOverlayModifier: keyOverlayModifier ?? this.keyOverlayModifier,

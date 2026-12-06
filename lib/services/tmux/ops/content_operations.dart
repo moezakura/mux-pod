@@ -104,6 +104,7 @@ class TmuxContentOperations {
     }
 
     var cursorX = 0, cursorY = 0, paneWidth = 0, paneHeight = 0;
+    var appHandlesScroll = false;
     final cursorTrimmed = cursorOutput.trim();
     if (cursorTrimmed.isNotEmpty) {
       final parts = cursorTrimmed.split(',');
@@ -113,6 +114,10 @@ class TmuxContentOperations {
         paneWidth = int.tryParse(parts[2]) ?? 0;
         paneHeight = int.tryParse(parts[3]) ?? 0;
       }
+      // Alternate screen + mouse reporting + SGR encoding. All three are
+      // needed: otherwise the wheel sequence would arrive as typed text.
+      appHandlesScroll =
+          parts.length >= 7 && parts.sublist(4, 7).every((f) => f == '1');
     }
     final content = TmuxContentParser.parse(
       contentOutput,
@@ -127,6 +132,7 @@ class TmuxContentOperations {
       paneWidth: paneWidth,
       paneHeight: paneHeight,
       paneMode: paneModeOutput.trim(),
+      appHandlesScroll: appHandlesScroll,
     );
   }
 

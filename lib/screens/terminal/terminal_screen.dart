@@ -480,6 +480,7 @@ class _TerminalScreenState extends ConsumerState<TerminalScreen>
       onTerminalTap: () => _adapter.ports.showScrollToBottomButton(),
       onArrowSwipe: input.onArrowSwipe,
       onScrollSendTicks: input.onScrollSendTicks,
+      onAppScrollTicks: input.onAppScrollTicks,
       onTwoFingerSwipe: input.onTwoFingerSwipe,
       navigableDirections: input.navigableDirections,
       isBottomLock: input.isBottomLock,

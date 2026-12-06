@@ -33,6 +33,9 @@ class ExpandedSessionsPanel extends StatelessWidget {
   /// [isLoading] 中は無効化される。
   final void Function(MultiplexerSession session) onKill;
 
+  /// Rename button of a session row (tmux only).
+  final void Function(MultiplexerSession session) onRename;
+
   const ExpandedSessionsPanel({
     super.key,
     required this.sessions,
@@ -46,6 +49,7 @@ class ExpandedSessionsPanel extends StatelessWidget {
     required this.onDelete,
     required this.onSessionTap,
     required this.onKill,
+    required this.onRename,
   });
 
   bool get _isHerdr => backendKind == MultiplexerBackendKind.herdr;
@@ -217,6 +221,7 @@ class ExpandedSessionsPanel extends StatelessWidget {
         windowCount: windowCount,
         onTap: () => onSessionTap(session.name, session.id),
         onKill: isLoading ? null : () => onKill(session),
+        onRename: isLoading ? null : () => onRename(session),
         isHerdr: _isHerdr,
         colorScheme: colorScheme,
         isDark: isDark,
@@ -225,7 +230,7 @@ class ExpandedSessionsPanel extends StatelessWidget {
   }
 }
 
-/// 共通 domain のセッション行（terminal アイコン・名前・window 数・状態・Kill）。
+/// 共通 domain のセッション行（terminal アイコン・名前・window 数・状態・Rename・Kill）。
 ///
 /// 元は `_ConnectionCardState._buildDomainSessionItems`（private）。導出済みの
 /// [windowCount] とコールバックを props で受領する。
@@ -234,6 +239,7 @@ class SessionRow extends StatelessWidget {
   final int windowCount;
   final VoidCallback onTap;
   final VoidCallback? onKill;
+  final VoidCallback? onRename;
   final bool isHerdr;
   final ColorScheme colorScheme;
   final bool isDark;
@@ -244,6 +250,7 @@ class SessionRow extends StatelessWidget {
     required this.windowCount,
     required this.onTap,
     required this.onKill,
+    required this.onRename,
     required this.isHerdr,
     required this.colorScheme,
     required this.isDark,
@@ -257,7 +264,7 @@ class SessionRow extends StatelessWidget {
       // TerminalScreen に遷移する・Q-05）
       onTap: onTap,
       child: Padding(
-        padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
+        padding: const EdgeInsets.fromLTRB(16, 4, 4, 4),
         child: Row(
           children: [
             Icon(
@@ -282,75 +289,94 @@ class SessionRow extends StatelessWidget {
                       color: colorScheme.onSurface,
                     ),
                   ),
-                  Text(
-                    context.l10n.connWindowsCount(windowCount),
-                    style: GoogleFonts.jetBrainsMono(
-                      fontSize: 11,
-                      color: isDark
-                          ? DesignColors.textMuted
-                          : DesignColors.textMutedLight,
-                    ),
+                  // The badge shares the subtitle line to leave room for the
+                  // full-size action buttons.
+                  Wrap(
+                    spacing: 8,
+                    runSpacing: 2,
+                    crossAxisAlignment: WrapCrossAlignment.center,
+                    children: [
+                      Text(
+                        context.l10n.connWindowsCount(windowCount),
+                        style: GoogleFonts.jetBrainsMono(
+                          fontSize: 11,
+                          color: isDark
+                              ? DesignColors.textMuted
+                              : DesignColors.textMutedLight,
+                        ),
+                      ),
+                      // Status Badge（Attached / Detached）
+                      Container(
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: 8,
+                          vertical: 3,
+                        ),
+                        decoration: BoxDecoration(
+                          color: isAttached
+                              ? (isDark
+                                    ? DesignColors.connectedCardDark.withValues(
+                                        alpha: 0.5,
+                                      )
+                                    : DesignColors.connectedCardLight)
+                              : (isDark
+                                    ? DesignColors.borderDark
+                                    : DesignColors.borderLight),
+                          borderRadius: BorderRadius.circular(4),
+                          border: Border.all(
+                            color: isAttached
+                                ? (isDark
+                                      ? DesignColors.connectedCardBorderDark
+                                            .withValues(alpha: 0.7)
+                                      : DesignColors.connectedCardBorderLight)
+                                : (isDark
+                                      ? DesignColors.borderDark
+                                      : DesignColors.borderLight),
+                          ),
+                        ),
+                        child: Text(
+                          isAttached
+                              ? context.l10n.connAttached
+                              : context.l10n.connDetached,
+                          style: GoogleFonts.jetBrainsMono(
+                            fontSize: 10,
+                            fontWeight: FontWeight.w500,
+                            color: isAttached
+                                ? (isDark
+                                      ? DesignColors.connectedCardTextDark
+                                      : DesignColors.connectedCardTextLight)
+                                : (isDark
+                                      ? DesignColors.textMuted
+                                      : DesignColors.textMutedLight),
+                          ),
+                        ),
+                      ),
+                    ],
                   ),
                 ],
               ),
             ),
-            // Status Badge（Attached / Detached）
-            Container(
-              padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
-              decoration: BoxDecoration(
-                color: isAttached
-                    ? (isDark
-                          ? DesignColors.connectedCardDark.withValues(
-                              alpha: 0.5,
-                            )
-                          : DesignColors.connectedCardLight)
-                    : (isDark
-                          ? DesignColors.borderDark
-                          : DesignColors.borderLight),
-                borderRadius: BorderRadius.circular(4),
-                border: Border.all(
-                  color: isAttached
-                      ? (isDark
-                            ? DesignColors.connectedCardBorderDark.withValues(
-                                alpha: 0.7,
-                              )
-                            : DesignColors.connectedCardBorderLight)
-                      : (isDark
-                            ? DesignColors.borderDark
-                            : DesignColors.borderLight),
+            // Full-size (48dp) touch targets so a near miss does not fall
+            // through to the row's onTap and open the session.
+            if (!isHerdr)
+              IconButton(
+                iconSize: 20,
+                icon: Icon(
+                  Icons.drive_file_rename_outline,
+                  color: isDark
+                      ? DesignColors.textSecondary
+                      : DesignColors.textSecondaryLight,
                 ),
+                onPressed: onRename,
+                tooltip: context.l10n.connRenameSessionTooltip,
               ),
-              child: Text(
-                isAttached
-                    ? context.l10n.connAttached
-                    : context.l10n.connDetached,
-                style: GoogleFonts.jetBrainsMono(
-                  fontSize: 10,
-                  fontWeight: FontWeight.w500,
-                  color: isAttached
-                      ? (isDark
-                            ? DesignColors.connectedCardTextDark
-                            : DesignColors.connectedCardTextLight)
-                      : (isDark
-                            ? DesignColors.textMuted
-                            : DesignColors.textMutedLight),
-                ),
-              ),
-            ),
             // Kill ボタン（tmux: Kill Session / herdr: Kill Workspace・Q-05）
-            const SizedBox(width: 4),
-            SizedBox(
-              width: 24,
-              height: 24,
-              child: IconButton(
-                padding: EdgeInsets.zero,
-                iconSize: 16,
-                icon: const Icon(Icons.delete, color: DesignColors.error),
-                onPressed: onKill,
-                tooltip: isHerdr
-                    ? context.l10n.connKillWorkspaceTooltip
-                    : context.l10n.connKillSessionTooltip,
-              ),
+            IconButton(
+              iconSize: 20,
+              icon: const Icon(Icons.delete, color: DesignColors.error),
+              onPressed: onKill,
+              tooltip: isHerdr
+                  ? context.l10n.connKillWorkspaceTooltip
+                  : context.l10n.connKillSessionTooltip,
             ),
           ],
         ),
