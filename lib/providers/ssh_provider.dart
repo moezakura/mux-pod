@@ -25,7 +25,7 @@ class SshNotifier extends Notifier<SshState> {
       SshConnectionOrchestrator(
         getState: () => state,
         updateState: (transform) {
-          state = transform(state);
+          if (ref.mounted) state = transform(state);
         },
         requestReconnect: () => _reconnectPolicy.reconnect(),
         shouldScheduleNextAttempt: () =>
@@ -48,7 +48,7 @@ class SshNotifier extends Notifier<SshState> {
     hasLastConnection: () => _orchestrator.hasCachedConnection,
     getState: () => state,
     updateState: (transform) {
-      state = transform(state);
+      if (ref.mounted) state = transform(state);
     },
   );
 
@@ -121,7 +121,8 @@ class SshNotifier extends Notifier<SshState> {
     if (!ref.mounted ||
         current != client ||
         state.isConnecting ||
-        state.isReconnecting) {
+        state.isReconnecting ||
+        !_orchestrator.hasCachedConnection) {
       return;
     }
     await _reconnectPolicy.reconnectNow();

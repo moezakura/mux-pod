@@ -21,6 +21,7 @@ class SessionLifecycle {
 
   final SessionEnv env;
   final SessionRuntimeController runtime;
+  bool _appResumePending = false;
 
   /// postFrame の初期化（`initState` 内 postFrame コールバック・移設元 L810-820）。
   ///
@@ -131,15 +132,42 @@ class SessionLifecycle {
   /// `_applyKeepScreenOn`（移設元 L933-942）。
   void applyKeepScreenOn() {
     final settings = env.ref.read(settingsProvider);
-    if (settings.keepScreenOn && !runtime.isInBackground) {
+    if (settings.keepScreenOn &&
+        !runtime.isInBackground &&
+        runtime.isRouteVisible) {
       WakelockPlus.enable();
     } else {
       WakelockPlus.disable();
     }
   }
 
+  void onRouteHidden() {
+    if (!runtime.isRouteVisible) return;
+    runtime.isRouteVisible = false;
+    env.onPausePolling?.call();
+    runtime.cancelPollTimers();
+    WakelockPlus.disable();
+  }
+
+  void onRouteVisible() {
+    if (runtime.isRouteVisible) return;
+    runtime.isRouteVisible = true;
+    if (env.host.isDisposed || runtime.isInBackground) return;
+    if (_appResumePending) {
+      _appResumePending = false;
+      _resumeAfterAppForeground();
+      return;
+    }
+    runtime.startPolling();
+    if (runtime.backendKind != MultiplexerBackendKind.herdr) {
+      runtime.startTreeRefresh?.call();
+    }
+    applyKeepScreenOn();
+  }
+
   /// `_pausePolling`（移設元 L908-917）。
   void pausePolling() {
+    _appResumePending = false;
     env.onPausePolling?.call();
     runtime.isInBackground = true;
     runtime.cancelPollTimers();
@@ -150,8 +178,16 @@ class SessionLifecycle {
   void resumePolling() {
     if (!runtime.isInBackground || env.host.isDisposed) return;
     runtime.isInBackground = false;
-    // herdr: tmux 専用のツリー更新は起動しない（A7）。server-down 停止状態からの
-    // 復帰は server 復旧を再検証して再開する。ここでは pollingSuspended 解除。
+    if (!runtime.isRouteVisible) {
+      _appResumePending = true;
+      applyKeepScreenOn();
+      return;
+    }
+    _appResumePending = false;
+    _resumeAfterAppForeground();
+  }
+
+  void _resumeAfterAppForeground() {
     runtime.resumePolling();
     runtime.startPolling();
     // TERM-LIFE-013: tmux は 10 秒ごとのツリー更新を再開する（HEAD 同等）。

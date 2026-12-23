@@ -129,6 +129,7 @@ class _TerminalScreenState extends ConsumerState<TerminalScreen>
   final _scrollToBottomKey = GlobalKey<ScrollToBottomButtonState>();
   final _terminalScrollController = ScrollController();
   bool _isDisposed = false;
+  bool _routeVisible = true;
 
   /// #125 切断UX（通信エラーパネル・再接続詳細パネル）の状態所有者。
   late final TerminalReconnectPanel _reconnectUi = TerminalReconnectPanel(
@@ -186,6 +187,19 @@ class _TerminalScreenState extends ConsumerState<TerminalScreen>
   }
 
   @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    final visible = TickerMode.valuesOf(context).enabled;
+    if (visible == _routeVisible) return;
+    _routeVisible = visible;
+    if (visible) {
+      _adapter.lifecycle.onRouteVisible();
+    } else {
+      _adapter.lifecycle.onRouteHidden();
+    }
+  }
+
+  @override
   void didChangeAppLifecycleState(AppLifecycleState state) {
     switch (state) {
       case AppLifecycleState.resumed:
@@ -225,15 +239,13 @@ class _TerminalScreenState extends ConsumerState<TerminalScreen>
     // popUntil 等で _disconnect() を経由せずに pop された場合も SSH を切断する。
     // 切断前にリサイズしたウィンドウを自動サイズへ戻す（best-effort・HEAD 同等）。
     final restore = _adapter.runtime.restoreResizedWindows;
-    if (restore != null) {
-      unawaited(
-        restore().then((_) {
-          if (sshNotifier.checkConnection()) {
-            sshNotifier.disconnect();
-          }
-        }),
-      );
-    }
+    unawaited(() async {
+      try {
+        await restore?.call();
+      } finally {
+        await sshNotifier.disconnect();
+      }
+    }());
     super.deactivate();
   }
 

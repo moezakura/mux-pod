@@ -205,7 +205,7 @@ class TerminalScreenAdapter implements TerminalPortSource {
         setResizing: (v) => runtime.isResizing = v,
         setTargetSource: (s) => runtime.targetSource = s,
         bodyLinesFor: () => viewport.bodyLineTexts() ?? const [],
-        isActive: () => !runtime.isInBackground,
+        isActive: () => runtime.isRouteVisible && !runtime.isInBackground,
         isSelectModeActive: () =>
             input.modeController.mode == TerminalMode.select,
         notifyScrollbackLinksUpdated: () => access.markNeedsBuild(),

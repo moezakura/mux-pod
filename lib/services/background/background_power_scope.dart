@@ -30,14 +30,16 @@ class _BackgroundPowerScopeState extends ConsumerState<BackgroundPowerScope>
   bool? _maintenance;
   bool _queued = false;
   bool _verifyOnResume = false;
+  bool _detached = false;
 
   @override
   void initState() {
     super.initState();
     WidgetsBinding.instance.addObserver(this);
     final lifecycle = WidgetsBinding.instance.lifecycleState;
+    _detached = lifecycle == AppLifecycleState.detached;
     _foreground = lifecycle == null || lifecycle == AppLifecycleState.resumed;
-    if (!_foreground) _backgroundSince = _now();
+    if (!_foreground && !_detached) _backgroundSince = _now();
     ref.listenManual(settingsProvider, (_, _) => _scheduleSync());
     ref.listenManual(sshProvider, (_, _) => _scheduleSync());
     _network = ref
@@ -50,8 +52,20 @@ class _BackgroundPowerScopeState extends ConsumerState<BackgroundPowerScope>
 
   @override
   void didChangeAppLifecycleState(AppLifecycleState state) {
+    if (state == AppLifecycleState.detached) {
+      if (_detached) return;
+      _detached = true;
+      _foreground = false;
+      _backgroundSince = null;
+      _deadline?.cancel();
+      _verifyOnResume = false;
+      _scheduleSync();
+      return;
+    }
+    final wasDetached = _detached;
+    _detached = false;
     final foreground = state == AppLifecycleState.resumed;
-    if (foreground == _foreground) return;
+    if (!wasDetached && foreground == _foreground) return;
     _foreground = foreground;
     if (foreground) {
       _backgroundSince = null;
@@ -73,6 +87,27 @@ class _BackgroundPowerScopeState extends ConsumerState<BackgroundPowerScope>
 
   Future<void> _sync() async {
     if (!mounted) return;
+    final notifier = ref.read(sshProvider.notifier);
+    if (_detached) {
+      _deadline?.cancel();
+      _verifyOnResume = false;
+      if (_maintenance != false) {
+        _maintenance = false;
+        notifier.setMaintenanceEnabled(false);
+      }
+      try {
+        await SshForegroundTaskService().stopService();
+      } catch (error, stack) {
+        FlutterError.reportError(
+          FlutterErrorDetails(
+            exception: error,
+            stack: stack,
+            library: 'background power',
+          ),
+        );
+      }
+      return;
+    }
     final monitor = ref.read(networkMonitorProvider);
     final settings = ref.read(settingsProvider);
     final ssh = ref.read(sshProvider);
@@ -92,7 +127,6 @@ class _BackgroundPowerScopeState extends ConsumerState<BackgroundPowerScope>
     if (decision.remainingGrace case final remaining?) {
       _deadline = Timer(remaining, _scheduleSync);
     }
-    final notifier = ref.read(sshProvider.notifier);
     final wasMaintaining = _maintenance;
     if (_maintenance != decision.maintainConnection) {
       _maintenance = decision.maintainConnection;

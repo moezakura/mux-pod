@@ -43,7 +43,8 @@ class SessionRuntimeController {
   Timer? pollTimer;
   Timer? treeRefreshTimer;
   int _pollGeneration = 0;
-  bool get canPoll => !isDisposed && !pollingSuspended && !isInBackground;
+  bool get canPoll =>
+      !isDisposed && !pollingSuspended && !isInBackground && isRouteVisible;
   bool isPolling = false;
   bool isDisposed = false;
 
@@ -72,6 +73,7 @@ class SessionRuntimeController {
   bool isResizing = false;
   bool pollingSuspended = false;
   bool isInBackground = false;
+  bool isRouteVisible = true;
   bool directInputEnabled = true;
 
   // ---- 表示追従 ----

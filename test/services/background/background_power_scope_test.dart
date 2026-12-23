@@ -87,4 +87,44 @@ void main() {
     await tester.pumpWidget(const SizedBox());
     unawaited(network.events.close());
   });
+
+  testWidgets('detached releases connection maintenance immediately', (
+    tester,
+  ) async {
+    tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.resumed);
+    final network = _Network();
+    final ssh = _Ssh();
+    await tester.pumpWidget(
+      ProviderScope(
+        overrides: [
+          settingsProvider.overrideWith(
+            () => FakeSettingsNotifier(
+              settings: const AppSettings(
+                wifiBackgroundMode: BackgroundMode.connection,
+              ),
+            ),
+          ),
+          sshProvider.overrideWith(() => ssh),
+          networkMonitorProvider.overrideWithValue(network),
+        ],
+        child: BackgroundPowerScope(
+          now: tester.binding.clock.now,
+          child: const SizedBox(),
+        ),
+      ),
+    );
+    await tester.pump();
+    expect(ssh.maintenance.last, true);
+
+    tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.detached);
+    await tester.pump();
+    expect(
+      ssh.maintenance.last,
+      false,
+      reason:
+          'detached app must not keep connection maintenance/wakelock alive',
+    );
+    await tester.pumpWidget(const SizedBox());
+    unawaited(network.events.close());
+  });
 }

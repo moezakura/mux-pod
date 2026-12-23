@@ -12,7 +12,7 @@ class AdaptivePollingInterval {
   /// デフォルトポーリング間隔（ミリ秒）
   static const int defaultInterval = 100;
 
-  /// 高頻度更新閾値（この回数以下の変更なしフレームで高頻度モード）
+  /// 高頻度更新閾値（この回数までは変更なしごとに 50ms ずつ延ばす）
   static const int highFrequencyThreshold = 3;
 
   /// 低頻度更新閾値（この回数以上の変更なしフレームで低頻度モード）
@@ -22,20 +22,22 @@ class AdaptivePollingInterval {
   ///
   /// [unchangedFrames] 変更がない連続ポーリング数。
   static int calculateInterval(int unchangedFrames) {
-    // 高頻度更新中（htop等）
-    if (unchangedFrames <= highFrequencyThreshold) {
+    if (unchangedFrames <= 0) {
       return minInterval;
     }
 
-    // 低頻度更新中（アイドル状態）
+    if (unchangedFrames <= highFrequencyThreshold) {
+      return minInterval * (unchangedFrames + 1);
+    }
+
     if (unchangedFrames >= lowFrequencyThreshold) {
       return maxInterval;
     }
 
-    // 中間状態：線形補間
+    final highInterval = minInterval * (highFrequencyThreshold + 1);
     final ratio =
         (unchangedFrames - highFrequencyThreshold) /
         (lowFrequencyThreshold - highFrequencyThreshold);
-    return (minInterval + (maxInterval - minInterval) * ratio).round();
+    return (highInterval + (maxInterval - highInterval) * ratio).round();
   }
 }

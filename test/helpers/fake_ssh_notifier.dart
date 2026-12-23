@@ -79,7 +79,9 @@ class FakeSshNotifier extends SshNotifier {
   Future<void> disconnect() async {
     await client?.dispose();
     client = null;
-    state = state.copyWith(connectionState: SshConnectionState.disconnected);
+    if (ref.mounted) {
+      state = state.copyWith(connectionState: SshConnectionState.disconnected);
+    }
   }
 
   @override
