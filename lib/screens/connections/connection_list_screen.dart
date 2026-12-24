@@ -89,32 +89,33 @@ class ConnectionsScreen extends ConsumerWidget {
   ) {
     final isDark = Theme.of(context).brightness == Brightness.dark;
     final colorScheme = Theme.of(context).colorScheme;
+    // The search field has its own row, so the title stays where it is.
+    final searchHeight = isSearchVisible ? 52.0 : 0.0;
     return SliverAppBar(
       floating: true,
       pinned: true,
-      expandedHeight: isSearchVisible ? 140 : 100,
+      expandedHeight: 100 + searchHeight,
       backgroundColor: colorScheme.surface.withValues(alpha: 0.95),
       surfaceTintColor: Colors.transparent,
       flexibleSpace: FlexibleSpaceBar(
-        titlePadding: const EdgeInsets.only(left: 24, bottom: 16),
-        title: Column(
-          mainAxisAlignment: MainAxisAlignment.end,
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Text(
-              context.l10n.connTitle,
-              style: GoogleFonts.spaceGrotesk(
-                fontSize: 24,
-                fontWeight: FontWeight.w700,
-                color: colorScheme.onSurface,
-                letterSpacing: -0.5,
-              ),
-            ),
-            if (isSearchVisible) const SizedBox(height: 8),
-            if (isSearchVisible)
-              SizedBox(
-                height: 36,
-                width: MediaQuery.of(context).size.width - 120,
+        titlePadding: EdgeInsets.only(left: 24, bottom: 16 + searchHeight),
+        title: Text(
+          context.l10n.connTitle,
+          style: GoogleFonts.spaceGrotesk(
+            fontSize: 24,
+            fontWeight: FontWeight.w700,
+            color: colorScheme.onSurface,
+            letterSpacing: -0.5,
+          ),
+        ),
+      ),
+      bottom: !isSearchVisible
+          ? null
+          : PreferredSize(
+              preferredSize: Size.fromHeight(searchHeight),
+              child: Container(
+                height: searchHeight,
+                padding: const EdgeInsets.fromLTRB(24, 0, 24, 12),
                 child: SearchField(
                   initialValue: searchQuery,
                   onChanged: (value) {
@@ -126,9 +127,7 @@ class ConnectionsScreen extends ConsumerWidget {
                   },
                 ),
               ),
-          ],
-        ),
-      ),
+            ),
       actions: [
         IconButton(
           icon: Icon(

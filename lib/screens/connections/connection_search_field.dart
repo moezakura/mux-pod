@@ -58,13 +58,13 @@ class SearchFieldState extends State<SearchField> {
       autofocus: true,
       onChanged: widget.onChanged,
       style: GoogleFonts.jetBrainsMono(
-        fontSize: 12,
+        fontSize: 14,
         color: colorScheme.onSurface,
       ),
       decoration: InputDecoration(
         hintText: context.l10n.connSearchHint,
         hintStyle: GoogleFonts.jetBrainsMono(
-          fontSize: 12,
+          fontSize: 14,
           color: isDark ? DesignColors.textMuted : DesignColors.textMutedLight,
         ),
         filled: true,
