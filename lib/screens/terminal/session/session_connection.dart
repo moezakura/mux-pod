@@ -17,6 +17,7 @@ import '../../../../services/ssh/ssh_proxy_connection_error.dart'
 import '../../../../services/ssh/ssh_proxy_options_resolver.dart'
     show SshProxyOptionsResolver;
 import '../../../../services/tmux/ssh_tmux_command_executor.dart';
+import '../../../../services/tmux/bell.dart';
 import '../../../../services/tmux/tmux_models.dart';
 import '../../../../providers/tmux_provider.dart';
 import '../../../../widgets/mux_sheet.dart';
@@ -48,6 +49,7 @@ class SessionConnectionFlow {
     runtime.connectionError = null;
 
     try {
+      final target = ModalRoute.settingsOf(env.host.context)?.arguments;
       // 1. 接続情報を取得
       final connection = env.ref
           .read(connectionsProvider.notifier)
@@ -109,7 +111,14 @@ class SessionConnectionFlow {
       }
 
       // 4. セッションツリー全体を取得
-      await runtime.refreshSessionTree?.call();
+      if (target is BellTarget) {
+        // Background taps may reach setup before periodic polling resumes.
+        final tree = await env.tmux.listAllPanes(client.tmuxExecutor);
+        if (!env.host.isMounted || env.host.isDisposed) return;
+        env.ref.read(tmuxProvider.notifier).updateSessions(tree);
+      } else {
+        await runtime.refreshSessionTree?.call();
+      }
       if (!env.host.isMounted || env.host.isDisposed) {
         return;
       }
@@ -119,7 +128,20 @@ class SessionConnectionFlow {
 
       // 5. セッションを選択または新規作成
       String sessionName;
-      if (env.host.sessionName != null) {
+      int? bellIndex;
+      if (target is BellTarget) {
+        final session = sessions
+            .where((s) => s.id == target.sessionId)
+            .firstOrNull;
+        final window = session?.windows
+            .where((w) => w.id == target.windowId)
+            .firstOrNull;
+        if (session == null || window == null) {
+          throw Exception(env.host.context.l10n.bellUnavailable);
+        }
+        sessionName = session.name;
+        bellIndex = window.index;
+      } else if (env.host.sessionName != null) {
         final existingIndex = sessions.indexWhere(
           (s) => s.name == env.host.sessionName,
         );
@@ -177,7 +199,11 @@ class SessionConnectionFlow {
       env.ref.read(tmuxProvider.notifier).setActiveSession(sessionName);
 
       // 6.1 ディープリンクまたは保存されたウィンドウ/ペイン位置を復元
-      _restoreWindowPanePosition(sshNotifier);
+      if (bellIndex != null) {
+        env.ref.read(tmuxProvider.notifier).setActiveWindow(bellIndex);
+      } else {
+        _restoreWindowPanePosition(sshNotifier);
+      }
 
       // 7. TerminalDisplayProviderにペイン情報を通知
       final activePane = env.ref.read(tmuxProvider).activePane;

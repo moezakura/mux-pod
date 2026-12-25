@@ -1,3 +1,5 @@
+import 'dart:io';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
@@ -8,6 +10,10 @@ import '../../providers/connection_provider.dart' show Connection;
 import '../../providers/key_provider.dart' show isKeyDamaged, keysProvider;
 import '../../providers/settings_provider.dart' show settingsProvider;
 import '../../services/backend/backend_type.dart' show BackendType;
+import '../../services/background/bell_controller.dart';
+import '../../services/background/bell_monitor.dart';
+import '../../widgets/mux_row.dart';
+import '../../widgets/mux_switch.dart';
 import '../../services/backend/domain/multiplexer_backend.dart'
     show MultiplexerBackendKind;
 import '../../services/backend/domain/multiplexer_session.dart'
@@ -95,6 +101,8 @@ class ConnectionCardState extends ConsumerState<ConnectionCard> {
             child: Container(height: 1, color: tokens.l1),
           ),
           _buildExpandedContent(activeSessions),
+          if (Platform.isAndroid && _backendKind == MultiplexerBackendKind.tmux)
+            _bellSwitch(),
         ],
       ],
     );
@@ -106,6 +114,31 @@ class ConnectionCardState extends ConsumerState<ConnectionCard> {
       BackendType.tmux => MultiplexerBackendKind.tmux,
       BackendType.herdr => MultiplexerBackendKind.herdr,
     };
+  }
+
+  Widget _bellSwitch() {
+    final id = widget.connection.id;
+    final status = ref.watch(bellProvider.select((values) => values[id]));
+    final enabled = status != null && status != BellStatus.denied;
+    final labels = context.l10n;
+    return MuxRow(
+      leading: const Icon(Icons.notifications_none),
+      title: labels.bellBackground,
+      subtitle: switch (status) {
+        BellStatus.offline => labels.termWaitingForNetwork,
+        BellStatus.failed => labels.termConnectionFailedTitle,
+        BellStatus.retrying => labels.termReconnecting,
+        BellStatus.listening => labels.bellListening,
+        BellStatus.denied => labels.bellPermission,
+        BellStatus.starting => labels.termReconnecting,
+        null => null,
+      },
+      trailing: MuxSwitch(
+        value: enabled,
+        semanticLabel: labels.bellBackground,
+        onChanged: (value) => ref.read(bellProvider.notifier).toggle(id, value),
+      ),
+    );
   }
 
   void _toggleExpand() {

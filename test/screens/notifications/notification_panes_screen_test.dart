@@ -2,6 +2,8 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:flutter_muxpod/l10n/app_localizations.dart';
+import 'package:flutter_muxpod/navigation/current_tab_provider.dart';
+import 'package:flutter_muxpod/providers/connection_provider.dart';
 import 'package:flutter_muxpod/providers/notification_panes_provider.dart';
 import 'package:flutter_muxpod/screens/notifications/notification_panes_screen.dart';
 import 'package:flutter_muxpod/services/tmux/tmux_models.dart';
@@ -50,7 +52,60 @@ Future<void> _pumpScreen(WidgetTester tester, List<AlertPane> alerts) async {
   await tester.pumpAndSettle();
 }
 
+class _LoadingConnections extends ConnectionsNotifier {
+  @override
+  ConnectionsState build() => const ConnectionsState(isLoading: true);
+
+  void finish() => state = const ConnectionsState();
+}
+
+class _ChangingAlerts extends AlertPanesNotifier {
+  int scans = 0;
+
+  @override
+  Future<void> refresh() async {
+    state = AlertPanesState(
+      alertPanes: [
+        _alert(session: 'session-${++scans}', flag: TmuxWindowFlag.bell),
+      ],
+    );
+  }
+}
+
 void main() {
+  testWidgets('Alerts waits for saved servers and reloads on each visit', (
+    tester,
+  ) async {
+    final connections = _LoadingConnections();
+    final alerts = _ChangingAlerts();
+    await tester.pumpWidget(
+      ProviderScope(
+        overrides: [
+          connectionsProvider.overrideWith(() => connections),
+          alertPanesProvider.overrideWith(() => alerts),
+        ],
+        child: const MaterialApp(
+          localizationsDelegates: AppLocalizations.localizationsDelegates,
+          home: NotificationPanesScreen(),
+        ),
+      ),
+    );
+    final tabs = ProviderScope.containerOf(
+      tester.element(find.byType(NotificationPanesScreen)),
+    ).read(currentTabProvider.notifier);
+    expect(alerts.scans, 0);
+    tabs.setTab(3);
+    await tester.pump();
+    expect(alerts.scans, 0);
+    connections.finish();
+    await tester.pumpAndSettle();
+    expect(find.text('conn: session-1'), findsOneWidget);
+    tabs.setTab(2);
+    await tester.pump();
+    tabs.setTab(3);
+    await tester.pumpAndSettle();
+    expect(find.text('conn: session-2'), findsOneWidget);
+  });
   testWidgets('filters alerts by flag and shows status dots', (tester) async {
     await _pumpScreen(tester, [
       _alert(session: 'bell-session', flag: TmuxWindowFlag.bell),

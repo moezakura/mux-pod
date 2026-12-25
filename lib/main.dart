@@ -1,4 +1,8 @@
 import 'dart:async';
+import 'dart:io';
+
+import 'services/background/bell_controller.dart';
+import 'services/tmux/bell.dart';
 
 import 'services/background/background_power_scope.dart';
 
@@ -49,7 +53,7 @@ class MyApp extends ConsumerStatefulWidget {
   ConsumerState<MyApp> createState() => _MyAppState();
 }
 
-class _MyAppState extends ConsumerState<MyApp> {
+class _MyAppState extends ConsumerState<MyApp> with WidgetsBindingObserver {
   final _navigatorKey = GlobalKey<NavigatorState>();
   final _deepLinkService = DeepLinkService();
   StreamSubscription<DeepLinkData>? _linkSubscription;
@@ -59,6 +63,44 @@ class _MyAppState extends ConsumerState<MyApp> {
   void initState() {
     super.initState();
     _initDeepLinks();
+    if (Platform.isAndroid) {
+      WidgetsBinding.instance.addObserver(this);
+      ref.read(bellProvider.notifier).onOpen = _openBell;
+    }
+  }
+
+  @override
+  void didChangeAppLifecycleState(AppLifecycleState state) {
+    if (state == AppLifecycleState.detached ||
+        state == AppLifecycleState.resumed) {
+      ref
+          .read(bellProvider.notifier)
+          .setAttached(state == AppLifecycleState.resumed);
+    }
+  }
+
+  void _openBell(String connectionId, BellTarget? event) {
+    final nav = _navigatorKey.currentState;
+    if (!mounted || nav == null) return;
+    if (event == null) {
+      showMuxToast(
+        nav.context,
+        message: nav.context.l10n.bellUnavailable,
+        tone: MuxTone.bad,
+        icon: Icons.notifications_off_outlined,
+      );
+      return;
+    }
+    nav.pushAndRemoveUntil(
+      MaterialPageRoute<void>(
+        settings: RouteSettings(arguments: event),
+        builder: (_) => TerminalScreen(
+          connectionId: connectionId,
+          sessionId: event.sessionId,
+        ),
+      ),
+      (route) => route.isFirst,
+    );
   }
 
   Future<void> _initDeepLinks() async {
@@ -145,6 +187,7 @@ class _MyAppState extends ConsumerState<MyApp> {
 
   @override
   void dispose() {
+    WidgetsBinding.instance.removeObserver(this);
     _linkSubscription?.cancel();
     _deepLinkService.dispose();
     super.dispose();

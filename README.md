@@ -58,7 +58,13 @@ Manage SSH connections. **Tap to expand** a server card and see active tmux sess
 
 ### 🔔 Alerts
 
-Monitor tmux window flags across all connections in real-time.
+On Android, expand a saved tmux server under **Servers** and enable **Background alerts**. Allow notifications when prompted. The title shows `server · session`, with `index: window name` below it. Tap the notification to open that window. Any program that rings the terminal bell can trigger an alert, including omp. A bell cannot distinguish a completed task from a prompt for input.
+
+Opening **Alerts** refreshes the current tmux flags on saved servers. This list is not a history of Android notifications.
+
+Each enabled server uses one extra SSH connection and a temporary `alert-bell` hook. The monitor needs Bash, `mkfifo`, `mktemp` and tmux bell monitoring on the server. It sends no pane output and holds no CPU or Wi-Fi lock. Android may delay delivery during sleep. Events missed while disconnected are not replayed.
+
+The **Alerts** tab separately shows tmux window flags:
 
 | Flag | Color | Meaning |
 |------|-------|---------|

@@ -4,7 +4,9 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../l10n/l10n_ext.dart';
+import '../../../navigation/current_tab_provider.dart';
 import '../../../providers/active_session_provider.dart';
+import '../../../providers/connection_provider.dart';
 import '../../../providers/notification_panes_provider.dart';
 import '../../../services/tmux/tmux_models.dart';
 import '../../../theme/mux_tokens.dart';
@@ -25,6 +27,13 @@ enum _AlertFlagFilter {
   final TmuxWindowFlag? flag;
 }
 
+// IndexedStack mounts Alerts before the saved connections have loaded.
+final _alertsReady = Provider<bool>(
+  (ref) =>
+      ref.watch(currentTabProvider) == 3 &&
+      !ref.watch(connectionsProvider.select((s) => s.isLoading)),
+);
+
 class NotificationPanesScreen extends ConsumerStatefulWidget {
   const NotificationPanesScreen({super.key});
 
@@ -41,9 +50,12 @@ class _NotificationPanesScreenState
   @override
   void initState() {
     super.initState();
-    WidgetsBinding.instance.addPostFrameCallback((_) {
-      _refresh();
-    });
+    ref.listenManual(_alertsReady, (_, ready) {
+      if (!ready) return;
+      Future.microtask(() {
+        if (mounted && ref.read(_alertsReady)) _refresh();
+      });
+    }, fireImmediately: true);
   }
 
   Future<void> _refresh() async {

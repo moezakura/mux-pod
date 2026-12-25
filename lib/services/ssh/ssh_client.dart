@@ -480,13 +480,17 @@ class SshClient implements BackendAdapter {
   /// Only consume output here. With `read-only`, tmux 3.8 can reject
   /// send-keys from other channels when this is the only attached client.
   Stream<Uint8List> watchTmuxOutput(String session) {
-    final transport = _resourceManager.client;
-    if (transport == null || !isConnected) return const Stream.empty();
     final binary = tmuxExecutor.tmuxPath ?? userExecutablePath ?? 'tmux';
     final command =
         '${TmuxExecutableResolver.shQuote(binary)} -C '
         'attach-session -E -f ignore-size -t '
         '${TmuxExecutableResolver.shQuote('=$session')}';
+    return watchCommand(command);
+  }
+
+  Stream<Uint8List> watchCommand(String command) {
+    final transport = _resourceManager.client;
+    if (transport == null || !isConnected) return const Stream.empty();
     late final StreamController<Uint8List> output;
     SSHSession? channel;
     StreamSubscription<Uint8List>? stdout;
