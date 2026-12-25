@@ -1,4 +1,4 @@
-# Tern-style mobile UI refactor contract
+# MuxPod mobile design system
 
 **Audience:** coding agents and human reviewers working on `labi-le/mux-pod`.
 **Status:** normative design contract, not a wish list.
@@ -8,7 +8,7 @@ before editing.
 
 ## Mission
 
-Make MuxPod's Android/iOS Flutter UI feel like Tern's phone shell:
+Use the same mobile design system on Android and iOS:
 
 - a calm, native, touch-first interface in the **Geist Glass** visual
   language (see `design-tokens.md`);
@@ -20,23 +20,21 @@ Make MuxPod's Android/iOS Flutter UI feel like Tern's phone shell:
 - one primary action per view, colour only where it means something,
   hairline separators instead of boxed cards.
 
-MuxPod is a tmux/herdr-over-SSH client, not a desktop session mirror. The
-visual system and interaction grammar come from Tern; the information
-architecture stays MuxPod's.
+MuxPod connects to tmux and herdr over SSH. Keep navigation specific to those workflows.
 
 ## Product decision (do not re-litigate in a UI PR)
 
 **Keep MuxPod's 5-tab bottom navigation** (Servers, Keys, Dashboard,
-Alerts, Settings). Do **not** replace it with Tern's drawer shell. The
+Alerts, Settings). Do **not** replace it with a drawer. The
 drawer is documented in `phone-shell.md` only as a reference for a possible
 future session drawer.
 
-Adopt Tern's phone-shell patterns inside the app:
+Use these shared patterns:
 
-- the **terminal screen** is the main Tern-style screen: 52 px top bar,
+- the **terminal screen** uses a compact layout: 52 px top bar,
   title over context, 44 px actions, bottom sheets at Medium/Large, latched
   key row, long-press terminal actions, optional bottom-rising palette;
-- every top-level tab gets a Tern-style page header and grouped 44/56 px
+- every top-level tab gets a shared page header and grouped 44/56 px
   rows, neutral selection plates, hairline separators, and one primary
   action;
 - all overlays (pickers, confirmations, forms where practical) use the
@@ -51,8 +49,7 @@ Adopt Tern's phone-shell patterns inside the app:
 2. [`components.md`](components.md) — component recipes and behaviour
    (press feedback, rows, top bar, bottom nav, sheet, key row, action pill,
    buttons, states).
-3. [`phone-shell.md`](phone-shell.md) — Tern's phone shell anatomy translated
-   to MuxPod: terminal top bar, sheets, key row, gestures, reference golden
+3. [`phone-shell.md`](phone-shell.md) — mobile layout: terminal top bar, sheets, key row, gestures, reference golden
    scenarios, acceptance viewports.
 4. [`muxpod-migration.md`](muxpod-migration.md) — file-by-file migration map,
    phase plan, copy-paste task briefs for agents, tests and definition of done.

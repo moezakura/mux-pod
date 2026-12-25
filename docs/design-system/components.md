@@ -1,6 +1,6 @@
 # Components and interaction recipes
 
-Normative Flutter component specs for the Tern-style UI. Values come from
+Normative Flutter component specs for MuxPod. Values come from
 `design-tokens.md`; source behaviour from Tern v1.0.4 `phone_sheet.rs`,
 `touch.rs`, `phone_actions.rs`, `block_pill.rs`, `extrakeys.rs`,
 `styles/phone-sheet.css`, `styles/touch.css`, `styles/block-pill.css`,
@@ -80,7 +80,7 @@ Used for every pushed screen and the terminal screen. Phone metrics
 - Layout: leading button 44×44 (menu/back), title column, page tools, trailing
   actions 44×44 with 19 px icons (`t2`, radius 8, pressed `fill2`).
 - **Leading button**: when at root — 44 px circular `fill2` button carrying
-  the active tab/section icon (Tern's Deck), or a Back button in a child page
+  the active tab/section icon, or a Back button in a child page
   named for the parent (`‹ Changes`): text 17/22 w400 `accentInk`, max 30%
   width, chevron 22 px, wrap to a second clipped line before truncating; tap
   = go up one level; **hold** = menu of all levels + home/drawer.
@@ -124,7 +124,7 @@ Replace the current 72 px bar with the floating 72 px gradient/glow circle
 
 ## 3. Rows, sections and groups
 
-Tern list anatomy (`phone-sheet.css` `.ps-section/.ps-group/.ps-row`):
+Grouped list anatomy (`phone-sheet.css` `.ps-section/.ps-group/.ps-row`):
 
 - **Section header:** 13/16 w500 `t3`, margin 22 px top, 8 px bottom,
   16 px left (aligned to row label start if no icon), ellipsis.
@@ -194,7 +194,7 @@ yourself. Prefer a custom route/overlay with `PopupRoute` or
 
 ### Geometry and detents (from `phone_sheet.rs` / `phone-sheet.css`)
 
-- **Scrim:** full-screen Tern sheet scrim (`sheetScrim`: `t1` at 8% light /
+- **Scrim:** full-screen sheet scrim (`sheetScrim`: `t1` at 8% light /
   black at 30% dark) so the Medium glass backdrop stays visible; tap closes;
   ignore taps during exit.
 - **Detents:**
@@ -326,9 +326,8 @@ Replaces the current `SpecialKeysBar` visuals (keep the custom-keys feature).
   `resizeToAvoidBottomInset` so the row rides the keyboard and pane retains
   focus. Keep the keyboard up when tapping key caps (`GestureDetector` must
   not steal focus from the terminal input).
-- Tern's terminal-screen composer/input (if MuxPod keeps an input sheet or
-  dialog) uses the same glass pill style; do not add a permanent text field
-  row if it conflicts with terminal touch selection.
+- Use the same glass pill style for terminal input sheets and dialogs. Keep
+  text selection accessible.
 
 ## 10. Floating action pill (`MuxActionPill`)
 

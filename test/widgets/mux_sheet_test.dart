@@ -121,7 +121,7 @@ void main() {
     await future;
   });
 
-  testWidgets('sheet barrier uses the Tern sheet scrim instead of modalDim', (
+  testWidgets('sheet barrier uses sheetScrim instead of modalDim', (
     tester,
   ) async {
     final context = await _pumpHost(tester);

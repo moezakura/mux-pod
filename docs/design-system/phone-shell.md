@@ -1,12 +1,12 @@
-# Tern phone shell and the MuxPod terminal screen
+# Mobile layout and terminal screen
 
 Normative UX spec for the mobile shell. It describes Tern v1.0.4's phone
 shell (`app/tern/src/view/phone.rs`, `phone_nav.rs`, `phone_actions.rs`,
 `phone_sheet.rs`, `phone_new.rs`, `phone_search.rs`, `phone_switch.rs`,
 `phone_swipe.rs`, `phone_watch.rs`, `block_pill.rs`, `extrakeys.rs`;
 `app/tern/styles/phone.css`, `phone-layout.css`, `phone-sheet.css`,
-`touch.css`, `block-pill.css`, `extrakeys.css`) and states exactly what
-MuxPod copies.
+`touch.css`, `block-pill.css`, `extrakeys.css`) and identifies the patterns
+used in MuxPod.
 
 ## 1. Decision: MuxPod keeps the 5-tab app shell
 
@@ -19,10 +19,10 @@ navigation for no visual gain.
 Therefore:
 
 - **Keep** the 5-tab bottom navigation, restyled per `components.md` §2.
-- **Apply Tern's phone shell to the terminal screen**: 52 px top bar,
+- **Keep the terminal header compact**: 52 px top bar,
   title over context, 44 px actions, two-detent sheets, latched key row,
   long-press terminal actions, bottom-rising palette (optional Phase 4).
-- **Apply Tern's page/row/sheet system to every tab and pushed screen**.
+- **Use shared pages, rows and sheets across all tabs and pushed screens**.
 - The drawer spec in §4 is reference only; **out of scope** unless a later
   task explicitly asks for a session drawer.
 
@@ -41,8 +41,8 @@ Therefore:
 - Safe areas: top safe inset is added to the 52 px top bar
   (`--ph-top: 52px + top inset`); bottom safe inset is respected by bottom
   navigation, sheets, key row and floating pills (never draw controls under
-  the home indicator; content/terminal may run under it only where Tern
-  does, with controls floating above).
+  the home indicator; content/terminal may run under it only with
+  controls floating above).
 - Phone chrome keeps its size regardless of the user's terminal font size:
   pinch zoom changes terminal text, not the bars/buttons.
 
@@ -78,7 +78,7 @@ Phone shell exact behaviour (`phone.rs`, `phone_nav.rs`, `phone.css`):
   radius 8, icon 19 px `t2`; pressed `fill2`. Insets adapt so the title
   keeps ≥ ~12 chars on a 390 pt screen.
 - Long-press (`-stencil-hold`, 0.96/0.97 press-in pop): bell → Attention
-  (if present), `+` → secondary creation action (Tern: Carly). Apply only
+  (if present), `+` → secondary creation action. Apply only
   if MuxPod has a meaningful secondary action; do not invent one.
 
 ### MuxPod terminal top bar mapping
@@ -193,7 +193,7 @@ Keep the same sheet shape and items that exist in MuxPod:
 
 ## 7. Key row (above the software keyboard)
 
-Exact spec in `components.md` §9. Summary of Tern behavior to copy:
+Exact spec in `components.md` §9. Interaction summary:
 
 - Default caps: `esc tab ctrl alt ← ↓ ↑ → Paste Enter`;
   height 48 px (96 px with custom keys row); horizontal scroll, no
@@ -247,7 +247,7 @@ Tern's phone palette (`cmdk`) rises from the bottom as a modal sheet:
 - **Settings**: keep categories/search/master-detail behavior; restyle to
   grouped sheets/lists (§3), 44/56 rows, section headers 13/16, switches,
   pickers → Medium sheets; search field per §6. Settings pages pushed from
-  category list with accent Back like Tern.
+  category list with an accent Back button.
 - **File browser**: top bar with Back/title/sub, grouped file rows (44/56),
   folder/file icons 20 px, transfer progress rows, action pill only if a
   clear single primary action exists (`file_browser_screen.dart`,
@@ -275,7 +275,7 @@ Tern's phone palette (`cmdk`) rises from the bottom as a modal sheet:
 | Theme switch | Instant or one 260 ms window cross-fade; no per-node animation |
 | Reduce motion | Remove travel/scale/spring; keep short fades; honour `MediaQuery.disableAnimations` |
 
-## 12. Reference Tern golden scenarios (external, Tern v1.0.4)
+## 12. External reference screenshots
 
 Use these as the screen-by-screen visual/behaviour spec when implementing
 MuxPod equivalents (paths relative to Tern repo `stencil-hq/tern` tag

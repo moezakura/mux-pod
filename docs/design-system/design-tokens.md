@@ -1,4 +1,4 @@
-# Design tokens — Tern "Geist Glass"
+# MuxPod design tokens
 
 Normative values for MuxPod. Source: Tern v1.0.4
 `lib/theme-geist/styles/theme.css` (copied verbatim in `reference/theme.css`),
@@ -234,7 +234,7 @@ Letter spacing: `-0.02em` on the 17 px titles and 15–17 px row labels.
 Flutter implementation: use `Cubic` constants in `MuxMotion`, `CurvedAnimation`,
 and `SpringSimulation`/`AnimationController.unbounded` for sheet/drawer/pill
 settles. Tune durations to match the reference recordings; the numbers above
-are the Tern contract, not suggestions.
+are required.
 
 ### 5.2 Haptics
 

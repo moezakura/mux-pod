@@ -1,7 +1,7 @@
 # MuxPod migration map and agent task briefs
 
-This is the execution plan for refactoring `labi-le/mux-pod` to the Tern
-style described in `README.md`, `design-tokens.md`, `components.md` and
+This is the execution plan for refactoring `labi-le/mux-pod` to the design
+system described in `README.md`, `design-tokens.md`, `components.md` and
 `phone-shell.md`.
 
 ## 0. Repository snapshot and guardrails
@@ -47,9 +47,9 @@ style described in `README.md`, `design-tokens.md`, `components.md` and
 | Area | Current files | State / problem |
 |---|---|---|
 | Theme | `lib/theme/app_theme.dart` (501), `design_colors.dart` (76), `terminal_colors.dart` (130) | Space Grotesk + Material 3; old cyan (`#00C0D1`) and grey palette; 40 px/20 px MD3 radii in old docs; many Material component themes with defaults |
-| App shell | `lib/screens/home_screen.dart` (814) | 5-tab bottom nav with 72 px bar, raised 72 px gradient/glow Dashboard circle (`_buildCenterButton`) — forbidden Tern style; keep indices/provider |
+| App shell | `lib/screens/home_screen.dart` (814) | 5-tab bottom nav with 72 px bar, raised 72 px gradient/glow Dashboard circle (`_buildCenterButton`) — remove the glow; keep indices/provider |
 | Terminal | `lib/screens/terminal/terminal_screen.dart` (9032), `widgets/ansi_text_view.dart`, `widgets/terminal_zoom.dart` | Monolithic screen; Material AppBar/dialogs/bottom sheets; breadcrumb + pane selector exist; polling via ValueNotifier |
-| Special keys | `lib/widgets/special_keys_bar.dart` (1567), `custom_key_button_widget.dart`, `key_overlay_widget.dart` | Material chips/buttons; needs Tern key row visuals, latches, arrow gestures, custom keys row |
+| Special keys | `lib/widgets/special_keys_bar.dart` (1567), `custom_key_button_widget.dart`, `key_overlay_widget.dart` | Material chips/buttons; needs shared key row visuals, latches, arrow gestures, custom keys row |
 | Dialogs/pickers | `lib/widgets/dialogs/*` (10 files), `lib/screens/settings/pickers/*` (12 files) | Material `AlertDialog`/`showModalBottomSheet`/pickers; inconsistent radii/colours |
 | Screens | `dashboard/` (503), `connections/` (1702 + form + tile), `keys/` (3 screens), `notifications/notification_panes_screen.dart`, `custom_keys/`, `file_browser/` | Mixed cards, Material components, old palette; settings already reorganized into categories + search + master/detail (keep logic) |
 | Settings | `lib/screens/settings/**` | Category list/detail, search, sections, pickers; behaviour is good, styling is Material-heavy |
@@ -98,7 +98,7 @@ contracts (`MuxTokens`, `MuxSheet`, row APIs).
 ### Phase 0 — Token foundation and press primitive (prerequisite)
 
 **Goal:** replace the legacy palette/theme with `MuxTokens` and make the
-whole app inherit the Tern visual language before touching screens.
+whole app use the shared design tokens before touching screens.
 
 **Files:**
 - add `lib/theme/mux_tokens.dart` (or `design_tokens.dart`), `lib/widgets/mux_press.dart`
@@ -148,7 +148,7 @@ imports if strictly needed; tests pass.
 
 ### Phase 1 — App shell, bottom navigation, top-level tabs
 
-**Goal:** the five tabs and pushed list/detail screens look like Tern.
+**Goal:** the five tabs and pushed list/detail screens use the same components.
 
 **Files:**
 - add `lib/widgets/mux_top_bar.dart`, `mux_bottom_nav.dart`,
@@ -254,7 +254,7 @@ screenshots light/dark attached.
 
 ### Phase 3 — Terminal screen phone shell
 
-**Goal:** the terminal screen becomes MuxPod's Tern phone shell.
+**Goal:** use the compact layout on the terminal screen.
 
 **Files:**
 - edit `lib/screens/terminal/terminal_screen.dart` (extract chrome; do not
@@ -307,7 +307,7 @@ screenshots light/dark attached.
    and `⋯`; top bar slim mode; pane switcher selection invokes existing
    actions; all terminal tests green.
 
-**Acceptance:** terminal screen screenshots match Tern phone shell
+**Acceptance:** terminal screen screenshots match the mobile reference
 viewports (`phone-shell.md` §13); no behaviour regressions; `make analyze`
 and `make test` pass; terminal tests preserved.
 
@@ -356,9 +356,9 @@ paths if the branch drifted. Agents must read the docs in the repo first.
 ### Phase 0 brief
 
 > Refactor the theme foundation in this repo following
-> `docs/tern-style-ui/README.md`, `design-tokens.md` and
+> `docs/design-system/README.md`, `design-tokens.md` and
 > `components.md` §0. Work only on Phase 0 from
-> `docs/tern-style-ui/muxpod-migration.md`: add `MuxTokens` (light/dark,
+> `docs/design-system/muxpod-migration.md`: add `MuxTokens` (light/dark,
 > fills, lines, radii, spacing, motion), rebuild `AppTheme` on it
 > (`lib/theme/app_theme.dart`), map `DesignColors` to the new palette for
 > compatibility, update default `TerminalTheme` values only, add
@@ -369,7 +369,7 @@ paths if the branch drifted. Agents must read the docs in the repo first.
 
 ### Phase 1 brief
 
-> Implement Phase 1 from `docs/tern-style-ui/muxpod-migration.md` using
+> Implement Phase 1 from `docs/design-system/muxpod-migration.md` using
 > `design-tokens.md`, `components.md` §1–§4 and `phone-shell.md` §10. Add
 > `MuxBottomNav` (flat 5-tab bar; delete the gradient/glow center FAB;
 > keep `currentTabProvider`), shared `MuxTopBar`, `MuxSection`/`MuxRow`,
@@ -381,7 +381,7 @@ paths if the branch drifted. Agents must read the docs in the repo first.
 
 ### Phase 2 brief
 
-> Implement Phase 2 from `docs/tern-style-ui/muxpod-migration.md` using
+> Implement Phase 2 from `docs/design-system/muxpod-migration.md` using
 > `components.md` §5–§9 and §13. Build `MuxSheet` (two detents, drag/spring,
 > dismiss rules, pushed pages, keyboard refit, focus trap), `MuxTextField`,
 > `MuxSwitch`, confirm strip and `MuxToast`; migrate `lib/widgets/dialogs/*`,
@@ -394,7 +394,7 @@ paths if the branch drifted. Agents must read the docs in the repo first.
 ### Phase 3 brief
 
 > Implement Phase 3 (terminal phone shell) from
-> `docs/tern-style-ui/muxpod-migration.md` using `phone-shell.md` and
+> `docs/design-system/muxpod-migration.md` using `phone-shell.md` and
 > `components.md` §1, §5, §9. Refactor
 > `lib/screens/terminal/terminal_screen.dart` chrome only: `MuxTopBar`
 > (slim at keyboard), Pane switcher sheet, Pane & tab (`⋯`) sheet,
@@ -407,7 +407,7 @@ paths if the branch drifted. Agents must read the docs in the repo first.
 
 ### Phase 4 brief
 
-> Implement Phase 4 from `docs/tern-style-ui/muxpod-migration.md`: finish
+> Implement Phase 4 from `docs/design-system/muxpod-migration.md`: finish
 > file browser/markdown preview/secondary screens with tokens and grouped
 > rows, add the optional bottom-rising palette if in scope for your branch,
 > remove legacy `DesignColors` usage and compatibility fields, add
@@ -446,7 +446,7 @@ paths if the branch drifted. Agents must read the docs in the repo first.
   `ListTile`, `InkWell` ripple, `ElevatedButton` gradient/glow,
   `showModalBottomSheet` default shape/drag handle, `SnackBar` default
   style, `AlertDialog` default layout. Use the recipes in `components.md`.
-- **Do not invent features** (e.g., Tern TSP, lenses, daemon, command
+- **Do not invent features** (e.g., a new protocol, lenses, a daemon, command
   palette if not requested) in a UI phase; keep scope to visuals/interaction
   of existing functionality.
 - **Screenshots/manual check**: run `flutter run` on an emulator/device or

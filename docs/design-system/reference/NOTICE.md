@@ -16,7 +16,7 @@ The files in this directory are derived from the open-source Tern project:
 ## What is only described
 
 All layout measurements, component behaviour, interaction rules and
-screen specs in the other `docs/tern-style-ui/*.md` files were written
+screen specs in the other `docs/design-system/*.md` files were written
 for MuxPod by reading Tern's source (`app/tern/src/view/phone*.rs`,
 `app/tern/styles/phone*.css`, `app/tern/styles/touch.css`,
 `app/tern/styles/block-pill.css`, `app/tern/styles/extrakeys.css`,

@@ -3,7 +3,7 @@ import 'package:flutter/material.dart';
 import 'app_text_theme.dart';
 import 'mux_tokens.dart';
 
-/// アプリテーマ定義（Tern "Geist Glass" トークン準拠）の公開ファサード。
+/// アプリテーマ定義（MuxPod トークン準拠）の公開ファサード。
 ///
 /// 色・型・間隔は [MuxTokens] とその補助定数から供給され、ビルダーは明暗で
 /// 1 系統のみ。分岐はトークン差だけに閉じている。

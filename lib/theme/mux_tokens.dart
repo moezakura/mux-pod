@@ -2,7 +2,7 @@ import 'dart:ui' as ui;
 
 import 'package:flutter/material.dart';
 
-/// Single source of truth for the Tern "Geist Glass" colours, type and motion.
+/// Single source of truth for MuxPod colours, type and motion.
 @immutable
 class MuxTokens extends ThemeExtension<MuxTokens> {
   /// Foreground on accentFill surfaces (primary buttons and active key caps).
@@ -105,7 +105,7 @@ class MuxTokens extends ThemeExtension<MuxTokens> {
 
   Color get popEdge => l2;
 
-  /// Floating glass face: Tern's tinted modal/popover material approximated
+  /// Floating glass face: tinted modal or popover
   /// over Flutter's backdrop blur.
   Color get glassFill => bg6.withValues(alpha: _isLight ? 0.64 : 0.60);
 
@@ -114,7 +114,7 @@ class MuxTokens extends ThemeExtension<MuxTokens> {
 
   Color get modalDim => Colors.black.withValues(alpha: _isLight ? 0.50 : 0.55);
 
-  /// Sheet scrim: Tern's light ink / dark dim so Medium glass stays visible.
+  /// Sheet scrim: light ink or dark dimming so Medium glass stays visible.
   Color get sheetScrim => _isLight
       ? t1.withValues(alpha: 0.08)
       : Colors.black.withValues(alpha: 0.30);

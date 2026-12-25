@@ -37,7 +37,7 @@ flutter build apk       # Build APK
 - @/docs/tmux-mobile-design-v2.md - Detailed design document
 - @/docs/coding-conventions.md - Coding conventions
 - @/docs/ui-guidelines.md - UI/UX guidelines
-- @/docs/tern-style-ui/README.md - Tern style UI refactor contract (read before UI/theme changes)
+- @/docs/design-system/README.md - MuxPod design system (read before UI/theme changes)
 - @/docs/screens/ - Screen designs
 - @/docs/logo/logo.svg - Logo
 

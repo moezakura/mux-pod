@@ -16,7 +16,7 @@ import 'package:flutter_muxpod/widgets/mux_top_bar.dart';
 
 import '../helpers/fake_settings_notifier.dart';
 
-const _goldenKey = Key('tern-visual-golden');
+const _goldenKey = Key('muxpod-visual-golden');
 
 Future<void> _loadFont(String family, String asset) async {
   final loader = FontLoader(family)..addFont(rootBundle.load(asset));

@@ -4,7 +4,7 @@ import 'package:flutter/material.dart';
 
 import '../theme/mux_tokens.dart';
 
-/// Tern-style floating glass surface: blurred backdrop, tinted face and edge.
+/// Floating glass surface: blurred backdrop, tinted face and edge.
 ///
 /// Use only for overlays (sheets at either detent, toasts, popovers). Content
 /// surfaces and nested glass stay opaque. Under
