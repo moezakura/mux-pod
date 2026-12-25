@@ -14,10 +14,12 @@ class TerminalGraphics extends ConsumerWidget {
   const TerminalGraphics({
     super.key,
     required this.enabled,
+    required this.onControlEvent,
     required this.child,
   });
 
   final bool enabled;
+  final ValueChanged<TmuxControlEvent> onControlEvent;
   final Widget child;
 
   @override
@@ -33,6 +35,7 @@ class TerminalGraphics extends ConsumerWidget {
     );
     return KittyChannel(
       client: enabled ? client : null,
+      onControlEvent: onControlEvent,
       session: target.$1,
       pane: target.$2,
       child: child,
@@ -46,12 +49,14 @@ class KittyChannel extends StatefulWidget {
     required this.client,
     required this.session,
     required this.pane,
+    this.onControlEvent,
     required this.child,
   });
 
   final SshClient? client;
   final String? session;
   final String? pane;
+  final ValueChanged<TmuxControlEvent>? onControlEvent;
   final Widget child;
 
   @override
@@ -110,20 +115,32 @@ class _KittyChannelState extends State<KittyChannel>
     if (!_foreground || client == null || session == null || pane == null) {
       return;
     }
-    _parser = KittyStream(pane, _images.accept);
+    _parser = KittyStream(
+      pane,
+      _images.accept,
+      onControlEvent: widget.onControlEvent,
+    );
+    if (_subscription != null) {
+      widget.onControlEvent?.call(TmuxControlEvent.output);
+      return;
+    }
     // A control session reports every pane. A pane switch needs a fresh
     // parser, not a new SSH channel. omp may not retransmit on return.
-    _subscription ??= client
+    _subscription = client
         .watchTmuxOutput(session)
         .listen(
           (bytes) => _parser?.add(bytes),
           // Graphics are optional; never turn a rejected attach into an SSH retry.
-          onError: (Object _) {},
+          onError: (Object _) => _stop(),
+          onDone: _stop,
           cancelOnError: true,
         );
   }
 
   void _stop() {
+    if (_subscription != null) {
+      widget.onControlEvent?.call(TmuxControlEvent.closed);
+    }
     _parser = null;
     unawaited(_subscription?.cancel());
     _subscription = null;

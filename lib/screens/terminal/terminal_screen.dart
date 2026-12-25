@@ -737,6 +737,7 @@ class _TerminalScreenState extends ConsumerState<TerminalScreen>
       onManageCustomKeys: () => input.openCustomKeysScreen(context),
     );
     return TerminalGraphics(
+      onControlEvent: runtime.onControlEvent,
       enabled: runtime.backendKind == MultiplexerBackendKind.tmux,
       child: shell,
     );

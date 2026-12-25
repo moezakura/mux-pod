@@ -37,9 +37,16 @@ class SettingsNotifier extends Notifier<AppSettings> {
   }
 
   /// ダークモードを設定
-  Future<void> setDarkMode(bool value) async {
-    state = state.copyWith(darkMode: value);
-    await _persistence.save(SettingsPersistence.darkModeKey, value);
+  Future<void> setDarkMode(bool value) =>
+      setThemeMode(value ? AppThemeMode.dark : AppThemeMode.light);
+
+  /// テーマモードを設定
+  Future<void> setThemeMode(AppThemeMode mode) async {
+    final darkMode = mode != AppThemeMode.light;
+    final amoledMode = mode == AppThemeMode.amoled;
+    state = state.copyWith(darkMode: darkMode, amoledMode: amoledMode);
+    await _persistence.save(SettingsPersistence.darkModeKey, darkMode);
+    await _persistence.save(SettingsPersistence.amoledModeKey, amoledMode);
   }
 
   /// フォントサイズを設定

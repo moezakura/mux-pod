@@ -84,11 +84,11 @@ class TmuxSessionTeardown {
     final writer = runtime.paneWriter;
     if (writer == null) return;
 
-    runtime.pollTimer?.cancel();
+    runtime.pausePanePolling();
 
     try {
       await writer.closePane(paneId);
-      await runtime.refreshSessionTree?.call();
+      await runtime.refreshSessionTree();
       if (!env.host.isMounted || env.host.isDisposed) return;
 
       if (isLastPane && isLastWindow) {
@@ -200,7 +200,7 @@ class TmuxSessionTeardown {
         sessionName,
         windowIndex,
       );
-      await runtime.refreshSessionTree?.call();
+      await runtime.refreshSessionTree();
 
       if (!env.host.isMounted || env.host.isDisposed) return;
 
@@ -308,7 +308,7 @@ class TmuxSessionTeardown {
         windowIndex,
         newName,
       );
-      await runtime.refreshSessionTree?.call();
+      await runtime.refreshSessionTree();
     } catch (e) {
       debugPrint('[Terminal] Failed to rename window: $e');
       if (env.host.isMounted) {

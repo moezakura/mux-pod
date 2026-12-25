@@ -69,6 +69,27 @@ void main() {
       expect(t.brightness, Brightness.light);
     });
 
+    test('amoled values keep dark inks with a pure black chrome ladder', () {
+      const t = MuxTokens.amoled;
+      expect(t.bg1, const Color(0xFF000000));
+      expect(t.bg2, const Color(0xFF000000));
+      expect(t.bg3, const Color(0xFF000000));
+      expect(t.bg4, const Color(0xFF0A0A0C));
+      expect(t.bg5, const Color(0xFF121215));
+      expect(t.bg6, const Color(0xFF17171A));
+      expect(t.t1, MuxTokens.dark.t1);
+      expect(t.t2, MuxTokens.dark.t2);
+      expect(t.t3, MuxTokens.dark.t3);
+      expect(t.t4, MuxTokens.dark.t4);
+      expect(t.accent, MuxTokens.dark.accent);
+      expect(t.accentInk, MuxTokens.dark.accentInk);
+      expect(t.accentFill, MuxTokens.dark.accentFill);
+      expect(t.l1, MuxTokens.dark.l1);
+      expect(t.ink, MuxTokens.dark.ink);
+      expect(t.brightness, Brightness.dark);
+      expect(t, isNot(MuxTokens.dark));
+    });
+
     test('dark values match the design contract', () {
       const t = MuxTokens.dark;
       expect(t.bg1, const Color(0xFF070709));

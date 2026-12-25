@@ -24,6 +24,55 @@ void main() {
       matching: find.byType(MuxRow),
     );
 
+    testWidgets('Theme picker selects AMOLED black and preserves dark/light', (
+      tester,
+    ) async {
+      SharedPreferences.setMockInitialValues({});
+      await buildSettingsApp(tester);
+      await openCategory(tester, 'Display');
+
+      expect(find.text('Dark'), findsOneWidget);
+      await tester.tap(find.text('Theme'));
+      await tester.pumpAndSettle();
+
+      expect(find.byType(MuxSheet), findsOneWidget);
+      expect(find.text('Light'), findsOneWidget);
+      expect(find.text('AMOLED black'), findsOneWidget);
+      expect(tester.widget<MuxRow>(choiceRow('Dark')).selected, isTrue);
+      expect(
+        tester.widget<MuxRow>(choiceRow('AMOLED black')).selected,
+        isFalse,
+      );
+
+      await tester.tap(choiceRow('AMOLED black'));
+      await tester.pumpAndSettle();
+
+      expect(find.byType(MuxSheet), findsNothing);
+      expect(find.text('AMOLED black'), findsOneWidget);
+      final prefs = await SharedPreferences.getInstance();
+      expect(prefs.getBool('settings_dark_mode'), isTrue);
+      expect(prefs.getBool('settings_amoled_mode'), isTrue);
+
+      await tester.tap(find.text('Theme'));
+      await tester.pumpAndSettle();
+      expect(tester.widget<MuxRow>(choiceRow('AMOLED black')).selected, isTrue);
+      await tester.tap(choiceRow('Dark'));
+      await tester.pumpAndSettle();
+
+      expect(find.text('Dark'), findsOneWidget);
+      expect(prefs.getBool('settings_dark_mode'), isTrue);
+      expect(prefs.getBool('settings_amoled_mode'), isFalse);
+
+      await tester.tap(find.text('Theme'));
+      await tester.pumpAndSettle();
+      await tester.tap(choiceRow('Light'));
+      await tester.pumpAndSettle();
+
+      expect(find.text('Light'), findsOneWidget);
+      expect(prefs.getBool('settings_dark_mode'), isFalse);
+      expect(prefs.getBool('settings_amoled_mode'), isFalse);
+    });
+
     testWidgets('displays Adjust Mode setting', (tester) async {
       SharedPreferences.setMockInitialValues({});
       await buildSettingsApp(tester);
@@ -206,10 +255,10 @@ void main() {
         ),
         findsNWidgets(4),
       );
-      expect(find.text('Auto (highest)'), findsWidgets);
+      expect(find.text('Auto (system)'), findsWidgets);
       expect(find.text('120 Hz'), findsOneWidget);
       expect(
-        tester.widget<MuxRow>(choiceRow('Auto (highest)')).selected,
+        tester.widget<MuxRow>(choiceRow('Auto (system)')).selected,
         isTrue,
       );
       expect(tester.widget<MuxRow>(choiceRow('120 Hz')).selected, isFalse);

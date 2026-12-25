@@ -13,6 +13,9 @@ class AppTheme {
   /// ダークテーマ
   static ThemeData get dark => _build(MuxTokens.dark);
 
+  /// 純黒 AMOLED ダークテーマ
+  static ThemeData get amoled => _build(MuxTokens.amoled);
+
   /// ライトテーマ
   static ThemeData get light => _build(MuxTokens.light);
 

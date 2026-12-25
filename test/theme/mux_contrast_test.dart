@@ -18,6 +18,7 @@ void main() {
   for (final entry in {
     'light': MuxTokens.light,
     'dark': MuxTokens.dark,
+    'amoled': MuxTokens.amoled,
   }.entries) {
     final name = entry.key;
     final t = entry.value;

@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_muxpod/theme/mux_tokens.dart';
+import 'package:flutter_muxpod/widgets/mux_motion_policy.dart';
 import 'package:flutter_muxpod/widgets/mux_press.dart';
 import 'package:flutter_test/flutter_test.dart';
 
@@ -296,6 +297,66 @@ void main() {
     );
     expect(_tint(tester).color, Colors.transparent);
   });
+
+  testWidgets(
+    'native power saving drops durations and dip but keeps the tint',
+    (tester) async {
+      const channel = MethodChannel('test/mux_motion_policy');
+      final messenger =
+          TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger;
+      messenger.setMockMethodCallHandler(channel, (call) async {
+        if (call.method == 'shouldReduceMotion') return true;
+        return null;
+      });
+      addTearDown(() => messenger.setMockMethodCallHandler(channel, null));
+      final policy = MuxMotionPolicy(channel: channel, isAndroid: () => true);
+
+      await tester.pumpWidget(
+        _wrap(
+          MuxPress(
+            dip: true,
+            motionPolicy: policy,
+            onTap: _noop,
+            child: const SizedBox(
+              key: ValueKey('power-save'),
+              width: 120,
+              height: 44,
+              child: Text('Save'),
+            ),
+          ),
+        ),
+      );
+      await tester.pump();
+      expect(policy.value, isTrue);
+
+      final gesture = await tester.startGesture(
+        tester.getCenter(find.byType(MuxPress)),
+      );
+      await tester.pump();
+
+      expect(_tint(tester).color, tokens.fill2);
+      expect(
+        tester
+            .widget<AnimatedContainer>(find.byType(AnimatedContainer))
+            .duration,
+        Duration.zero,
+      );
+      expect(tester.widget<AnimatedScale>(find.byType(AnimatedScale)).scale, 1);
+
+      await gesture.up();
+      await tester.pump();
+      expect(
+        tester
+            .widget<AnimatedContainer>(find.byType(AnimatedContainer))
+            .duration,
+        Duration.zero,
+      );
+      expect(_tint(tester).color, Colors.transparent);
+
+      await tester.pumpWidget(const SizedBox());
+      policy.dispose();
+    },
+  );
 
   testWidgets('tappable exposes a labelled button semantics node', (
     tester,

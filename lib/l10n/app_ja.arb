@@ -1119,8 +1119,8 @@
   "settingsAutoFitZoomOnScrollSend": "スクロール送信時に自動で全体表示",
   "settingsAutoFitZoomOnScrollSendDesc": "スクロール送信モード中はターミナル全体が画面に収まるよう一時的にズームアウトします。モードを抜けると元のズームに戻ります。",
   "settingsMaxRefreshRate": "最大リフレッシュレート",
-  "settingsRefreshRateAuto": "自動（最高）",
-  "settingsRefreshRateAutoDescription": "利用可能な最大値を使用",
+  "settingsRefreshRateAuto": "自動（システム）",
+  "settingsRefreshRateAutoDescription": "リフレッシュレートを Android に任せる",
   "settingsRefreshRateCap": "{rate} Hzに制限",
   "@settingsRefreshRateCap": {
     "placeholders": {
@@ -1189,6 +1189,7 @@
   "themeTitle": "テーマ",
   "themeDark": "ダーク",
   "themeLight": "ライト",
+  "themeAmoled": "AMOLED ブラック",
   "fontFamilyTitle": "フォントファミリー",
   "fontSizeTitle": "フォントサイズ",
   "minFontSizeTitle": "最小フォントサイズ",

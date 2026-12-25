@@ -122,6 +122,8 @@ class TmuxSessionMutations {
         content: '',
       );
       runtime.hasInitialScrolled = false;
+      // Selecting the same pane clears the view without producing %output.
+      runtime.boostPolling();
 
       if (env.ref.read(settingsProvider).isAutoResize) {
         final fn = runtime.executeAutoResize;
@@ -192,7 +194,7 @@ class TmuxSessionMutations {
         sessionName: session.name,
         windowName: request.name,
       );
-      await runtime.refreshSessionTree?.call();
+      await runtime.refreshSessionTree();
       if (!env.host.isMounted) return;
 
       final command = request.command;
@@ -300,7 +302,7 @@ class TmuxSessionMutations {
       if (runtime.backendKind == MultiplexerBackendKind.herdr) {
         await env.herdr.syncAfterHerdrMutation(eventLabel: 'split pane sync');
       } else {
-        await runtime.refreshSessionTree?.call();
+        await runtime.refreshSessionTree();
       }
     } catch (e) {
       if (runtime.backendKind == MultiplexerBackendKind.herdr) {

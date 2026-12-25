@@ -203,12 +203,18 @@ class _MyAppState extends ConsumerState<MyApp> with WidgetsBindingObserver {
         ? PlatformDispatcher.instance.locale.languageCode
         : settings.language;
 
+    final darkTheme = settings.themeMode == AppThemeMode.amoled
+        ? AppTheme.amoled
+        : AppTheme.dark;
+
     return MaterialApp(
       navigatorKey: _navigatorKey,
       title: 'MuxPod',
       theme: AppTheme.light,
-      darkTheme: AppTheme.dark,
-      themeMode: settings.darkMode ? ThemeMode.dark : ThemeMode.light,
+      darkTheme: darkTheme,
+      themeMode: settings.themeMode == AppThemeMode.light
+          ? ThemeMode.light
+          : ThemeMode.dark,
       // 言語設定: 'system' なら端末のロケールに追従、それ以外は明示指定
       locale: settings.language == 'system' ? null : Locale(settings.language),
       localizationsDelegates: AppLocalizations.localizationsDelegates,

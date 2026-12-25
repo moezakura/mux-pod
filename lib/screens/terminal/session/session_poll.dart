@@ -74,6 +74,11 @@ class SessionPollEngine {
       if (!env.host.isMounted || env.host.isDisposed) return;
 
       if (!env.herdr.isCurrentTargetIdentity(herdrIdentity)) return;
+      if (runtime.backendKind == MultiplexerBackendKind.tmux &&
+          runtime.targetSource?.currentPaneId != paneId) {
+        runtime.boostPolling();
+        return;
+      }
 
       // ポーリング契機の pane indicator 再設定（🤝#3）
       await env.herdr.refreshPaneIndicatorFromCache();
@@ -174,6 +179,9 @@ class SessionPollEngine {
       // 冒頭の接続確認）へ集約したため、ここでは再接続を試みない（#125）。
       if (runtime.backendKind == MultiplexerBackendKind.herdr) {
         await env.herdr.handlePollError(e);
+      } else {
+        // The last output in a burst may have no later event to retry it.
+        runtime.captureFailed = true;
       }
     } finally {
       runtime.isPolling = false;

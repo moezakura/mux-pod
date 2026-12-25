@@ -117,7 +117,7 @@ class SessionConnectionFlow {
         if (!env.host.isMounted || env.host.isDisposed) return;
         env.ref.read(tmuxProvider.notifier).updateSessions(tree);
       } else {
-        await runtime.refreshSessionTree?.call();
+        await runtime.refreshSessionTree();
       }
       if (!env.host.isMounted || env.host.isDisposed) {
         return;
@@ -157,7 +157,7 @@ class SessionConnectionFlow {
             );
           }
           if (!env.host.isMounted || env.host.isDisposed) return;
-          await runtime.refreshSessionTree?.call();
+          await runtime.refreshSessionTree();
           if (!env.host.isMounted || env.host.isDisposed) return;
           sessionName = env.host.sessionName!;
         }
@@ -174,7 +174,7 @@ class SessionConnectionFlow {
           );
         }
         if (!env.host.isMounted || env.host.isDisposed) return;
-        await runtime.refreshSessionTree?.call();
+        await runtime.refreshSessionTree();
         if (!env.host.isMounted || env.host.isDisposed) return;
       }
 
@@ -230,7 +230,7 @@ class SessionConnectionFlow {
 
       // 8~9. ポーリングとツリー更新開始
       runtime.startPolling();
-      runtime.startTreeRefresh?.call();
+      runtime.startTreeRefresh();
 
       if (!env.host.isMounted) return;
       runtime.isConnecting = false;
@@ -334,7 +334,7 @@ class SessionConnectionFlow {
       }
     } else {
       runtime.startPolling();
-      runtime.startTreeRefresh?.call();
+      runtime.startTreeRefresh();
     }
 
     // C2: キューされた入力を送信（view-input へ委譲）

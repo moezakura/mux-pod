@@ -10,6 +10,7 @@ void main() {
   final themedCases = <String, (ThemeData, MuxTokens)>{
     'dark': (AppTheme.dark, MuxTokens.dark),
     'light': (AppTheme.light, MuxTokens.light),
+    'amoled': (AppTheme.amoled, MuxTokens.amoled),
   };
 
   test('MuxTokens extension is registered on AppTheme', () {
@@ -201,6 +202,13 @@ void main() {
     expect(TerminalColors.lightTheme.background, MuxTokens.light.bg3);
     expect(TerminalColors.lightTheme.foreground, MuxTokens.light.t1);
     expect(TerminalColors.lightTheme.cursor, MuxTokens.light.accent);
+
+    expect(TerminalColors.amoledTheme.background, MuxTokens.amoled.bg3);
+    expect(TerminalColors.amoledTheme.background, const Color(0xFF000000));
+    expect(TerminalColors.amoledTheme.foreground, MuxTokens.amoled.t1);
+    expect(TerminalColors.amoledTheme.cursor, MuxTokens.amoled.accent);
+    expect(TerminalColors.monokaiTheme.background, const Color(0xFF272822));
+    expect(TerminalColors.draculaTheme.background, const Color(0xFF282A36));
   });
 }
 

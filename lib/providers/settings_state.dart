@@ -30,9 +30,12 @@ enum TransferConflictPolicy {
   }
 }
 
+enum AppThemeMode { light, dark, amoled }
+
 /// アプリ設定
 class AppSettings {
   final bool darkMode;
+  final bool amoledMode;
   final double fontSize;
   final String fontFamily;
   final bool requireBiometricAuth;
@@ -150,6 +153,7 @@ class AppSettings {
 
   const AppSettings({
     this.darkMode = true,
+    this.amoledMode = false,
     this.fontSize = 14.0,
     this.fontFamily = 'JetBrains Mono',
     this.requireBiometricAuth = false,
@@ -207,11 +211,17 @@ class AppSettings {
     NetworkKind.unknown => unknownBackgroundMode,
   };
 
+  AppThemeMode get themeMode {
+    if (!darkMode) return AppThemeMode.light;
+    return amoledMode ? AppThemeMode.amoled : AppThemeMode.dark;
+  }
+
   bool get isAutoFit => adjustMode == 'autoFit';
   bool get isAutoResize => adjustMode == 'autoResize';
 
   AppSettings copyWith({
     bool? darkMode,
+    bool? amoledMode,
     double? fontSize,
     String? fontFamily,
     bool? requireBiometricAuth,
@@ -265,6 +275,7 @@ class AppSettings {
   }) {
     return AppSettings(
       darkMode: darkMode ?? this.darkMode,
+      amoledMode: amoledMode ?? this.amoledMode,
       fontSize: fontSize ?? this.fontSize,
       fontFamily: fontFamily ?? this.fontFamily,
       requireBiometricAuth: requireBiometricAuth ?? this.requireBiometricAuth,

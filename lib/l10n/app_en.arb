@@ -1119,8 +1119,8 @@
   "settingsAutoFitZoomOnScrollSend": "Fit terminal on Scroll Send",
   "settingsAutoFitZoomOnScrollSendDesc": "Temporarily zoom out so the whole terminal fits on screen while in Scroll Send mode. The previous zoom is restored when leaving the mode.",
   "settingsMaxRefreshRate": "Max Refresh Rate",
-  "settingsRefreshRateAuto": "Auto (highest)",
-  "settingsRefreshRateAutoDescription": "Use the highest available",
+  "settingsRefreshRateAuto": "Auto (system)",
+  "settingsRefreshRateAutoDescription": "Let Android choose the refresh rate",
   "settingsRefreshRateCap": "Cap at {rate} Hz",
   "@settingsRefreshRateCap": {
     "placeholders": {
@@ -1189,6 +1189,7 @@
   "themeTitle": "Theme",
   "themeDark": "Dark",
   "themeLight": "Light",
+  "themeAmoled": "AMOLED black",
   "fontFamilyTitle": "Font Family",
   "fontSizeTitle": "Font Size",
   "minFontSizeTitle": "Minimum Font Size",

@@ -252,10 +252,14 @@ class AnsiTextViewState extends ConsumerState<AnsiTextView>
     _scrollDriver.attach();
   }
 
-  @override
-  void didChangeDependencies() {
-    super.didChangeDependencies();
-    _caretVisible.setVisible(TickerMode.valuesOf(context).enabled);
+  void onTerminalInput() => _caretVisible.onInput();
+
+  void _syncBlink(bool enabled) {
+    _caretVisible.setVisible(
+      enabled &&
+          TickerMode.valuesOf(context).enabled &&
+          !MediaQuery.disableAnimationsOf(context),
+    );
   }
 
   @override
@@ -447,6 +451,11 @@ class AnsiTextViewState extends ConsumerState<AnsiTextView>
     // select 専用（4 経路分離・D12）: テキスト選択は選択モードのみ。
     // scrollSend はここに含まれない（SelectionArea 非配置）。
     final isSelectMode = widget.mode == TerminalMode.select;
+    _syncBlink(
+      settings.showTerminalCursor &&
+          widget.mode == TerminalMode.normal &&
+          _resolvedCaret.draw,
+    );
 
     return LayoutBuilder(
       builder: (context, constraints) {

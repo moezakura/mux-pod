@@ -1,6 +1,9 @@
 package si.mox.mux_pod
 
+import android.content.Context
 import android.content.Intent
+import android.os.PowerManager
+import android.provider.Settings
 import com.pravera.flutter_foreground_task.service.ForegroundServiceManager
 import io.flutter.embedding.android.FlutterActivity
 import io.flutter.embedding.engine.FlutterEngine
@@ -10,8 +13,10 @@ import si.mox.mux_pod.updater.UpdaterPlugin
 class MainActivity : FlutterActivity() {
     private val channelName = "com.muxpod.app/deeplink"
     private val bellChannelName = "com.muxpod.app/bell_notifications"
+    private val powerChannelName = "com.muxpod.app/power_state"
     private var methodChannel: MethodChannel? = null
     private var bellChannel: MethodChannel? = null
+    private var powerChannel: MethodChannel? = null
     private var bellNotifications: BellNotifications? = null
     private var bellTapReady = false
     private var pendingBellTap: Map<String, String>? = null
@@ -50,6 +55,15 @@ class MainActivity : FlutterActivity() {
             }
         }
 
+        powerChannel = MethodChannel(flutterEngine.dartExecutor.binaryMessenger, powerChannelName)
+        powerChannel?.setMethodCallHandler { call, result ->
+            if (call.method == "shouldReduceMotion") {
+                result.success(shouldReduceMotion())
+            } else {
+                result.notImplemented()
+            }
+        }
+
         bellNotifications?.tapFromIntent(intent)?.let {
             pendingBellTap = it
             setIntent(Intent(Intent.ACTION_MAIN))
@@ -82,6 +96,17 @@ class MainActivity : FlutterActivity() {
         if (uri != null) {
             methodChannel?.invokeMethod("onDeepLink", uri)
         }
+    }
+
+    private fun shouldReduceMotion(): Boolean {
+        val powerManager = getSystemService(Context.POWER_SERVICE) as? PowerManager
+        if (powerManager?.isPowerSaveMode == true) return true
+        val scale = Settings.Global.getFloat(
+            contentResolver,
+            Settings.Global.ANIMATOR_DURATION_SCALE,
+            1f,
+        )
+        return scale == 0f
     }
 
     private fun deliverBellTap(tap: Map<String, String>) {

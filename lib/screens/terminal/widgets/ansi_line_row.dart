@@ -124,6 +124,7 @@ class _AnsiLineRowState extends State<AnsiLineRow>
 
   /// recognizer を生成した行（identical 判定による使い回しガード）。
   ParsedLine? _builtForLine;
+  Widget? _staticRow;
 
   KittyImages? _kittyImages;
   List<KittyPlaceholderCell> _kittyCells = const <KittyPlaceholderCell>[];
@@ -151,6 +152,10 @@ class _AnsiLineRowState extends State<AnsiLineRow>
   void _refreshKittyCells() {
     final cells = parseKittyPlaceholderCells(widget.line);
     _kittyCells = cells;
+    if (cells.isEmpty) {
+      _kittyImageIds = const [];
+      return;
+    }
     _kittyImageIds = cells
         .map((cell) => cell.imageId)
         .toSet()
@@ -181,6 +186,17 @@ class _AnsiLineRowState extends State<AnsiLineRow>
   @override
   void didUpdateWidget(AnsiLineRow oldWidget) {
     super.didUpdateWidget(oldWidget);
+    if (!identical(oldWidget.line, widget.line) ||
+        oldWidget.mode != widget.mode ||
+        oldWidget.baseTextStyle != widget.baseTextStyle ||
+        oldWidget.fontFamily != widget.fontFamily ||
+        oldWidget.fontSize != widget.fontSize ||
+        oldWidget.terminalWidth != widget.terminalWidth ||
+        oldWidget.lineHeight != widget.lineHeight ||
+        oldWidget.needsHorizontalScroll != widget.needsHorizontalScroll ||
+        oldWidget.content != widget.content) {
+      _staticRow = null;
+    }
     // 行 or モード変化で recognizer を作り直す（旧インスタンスは確実に
     // dispose。次の build で _ensureRecognizers が再生成する）。
     if (!identical(oldWidget.line, widget.line) ||
@@ -349,6 +365,10 @@ class _AnsiLineRowState extends State<AnsiLineRow>
         widget.showTerminalCursor &&
         widget.resolvedCaret.draw;
 
+    // Only cache static rows. Caret and image listeners repaint independently.
+    final cacheable = !isCaretRow && _kittyCells.isEmpty;
+    if (cacheable && _staticRow != null) return _staticRow!;
+
     // リンク行かつタップ可能モードのときのみ recognizer を用意する
     // （identical ガード内で 1 回だけ生成・点滅中は使い回し）。
     final wantsLinkSpan = _hasLinks && _linkTappable;
@@ -356,30 +376,7 @@ class _AnsiLineRowState extends State<AnsiLineRow>
       _ensureRecognizers();
     }
 
-    // リンク×キャレット行（M3）: 外側構築は resolver なし（キャッシュ経路）
-    // に留め、resolver 渡しは blink builder 内の lineToTextSpanWithCaret
-    // に限定する（二重構築回避・ツリー形状不変）。
-    final LinkTapResolver? outerResolver = wantsLinkSpan && !isCaretRow
-        ? _linkTapResolver
-        : null;
-
-    final textSpan = widget.content.parser.lineToTextSpan(
-      widget.line,
-      fontSize: widget.fontSize,
-      fontFamily: widget.fontFamily,
-      linkTapResolver: outerResolver,
-    );
-
-    // 各行のテキストウィジェット
-    Widget lineWidget = Text.rich(
-      textSpan,
-      style: widget.baseTextStyle,
-      textScaler: TextScaler.noScaling,
-      maxLines: 1,
-      softWrap: false,
-      overflow: TextOverflow.visible,
-    );
-
+    Widget lineWidget;
     // カーソル行: キャレットをStack+Positionedで「合成」せず、
     // テキストレイアウト内の正確な位置に直接挿入する（Issue #70 根本対応）。
     // キャレットはゼロ幅インライン要素として文字境界に置かれ、
@@ -431,6 +428,20 @@ class _AnsiLineRowState extends State<AnsiLineRow>
             overflow: TextOverflow.visible,
           );
         },
+      );
+    } else {
+      lineWidget = Text.rich(
+        widget.content.parser.lineToTextSpan(
+          widget.line,
+          fontSize: widget.fontSize,
+          fontFamily: widget.fontFamily,
+          linkTapResolver: wantsLinkSpan ? _linkTapResolver : null,
+        ),
+        style: widget.baseTextStyle,
+        textScaler: TextScaler.noScaling,
+        maxLines: 1,
+        softWrap: false,
+        overflow: TextOverflow.visible,
       );
     }
 
@@ -491,6 +502,7 @@ class _AnsiLineRowState extends State<AnsiLineRow>
       );
     }
 
+    if (cacheable) _staticRow = lineWidget;
     return lineWidget;
   }
 }

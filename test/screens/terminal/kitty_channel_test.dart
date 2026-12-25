@@ -4,6 +4,7 @@ import 'dart:typed_data';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:flutter_muxpod/screens/terminal/widgets/kitty_channel.dart';
+import 'package:flutter_muxpod/services/tmux/kitty_stream.dart';
 import '../../helpers/fake_ssh_client.dart';
 
 class _Client extends FakeSshClient {
@@ -18,6 +19,40 @@ class _Client extends FakeSshClient {
 }
 
 void main() {
+  testWidgets(
+    'fragmented records wake only the selected pane and EOF restores polling',
+    (tester) async {
+      final client = _Client();
+      final events = <TmuxControlEvent>[];
+      Future<void> show(String pane) => tester.pumpWidget(
+        KittyChannel(
+          client: client,
+          session: 'work',
+          pane: pane,
+          onControlEvent: events.add,
+          child: const SizedBox(),
+        ),
+      );
+      await show('%1');
+      final stream = client.streams.single;
+      void send(String s) => stream.add(Uint8List.fromList(s.codeUnits));
+      send('%begin 1 2 0\n%session-cha');
+      send('nged \$0 work\n%output %10 other\n%out');
+      send('put %1 x\n%window-renamed @1 test\n');
+      await tester.pump();
+      expect(events, [
+        TmuxControlEvent.attached,
+        TmuxControlEvent.output,
+        TmuxControlEvent.tree,
+      ]);
+      await show('%2');
+      events.clear();
+      send('%output %1 other\n%output %2 active\n');
+      await stream.close();
+      await tester.pump();
+      expect(events, [TmuxControlEvent.output, TmuxControlEvent.closed]);
+    },
+  );
   testWidgets(
     'graphics channel follows owner and suspension, EOF leaves terminal usable',
     (tester) async {

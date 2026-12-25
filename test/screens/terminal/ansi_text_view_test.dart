@@ -314,6 +314,97 @@ void main() {
     expect(caretFinder, findsOneWidget);
   });
 
+  testWidgets(
+    'unchanged text rows survive updates but not a change of ANSI carry',
+    (tester) async {
+      final input = ValueNotifier('abc\nfixed\nold');
+      addTearDown(input.dispose);
+      await tester.pumpWidget(
+        ProviderScope(
+          overrides: [
+            settingsProvider.overrideWith(() => FakeSettingsNotifier()),
+          ],
+          child: MaterialApp(
+            home: Scaffold(
+              body: ValueListenableBuilder<String>(
+                valueListenable: input,
+                builder: (_, text, _) =>
+                    AnsiTextView(text: text, paneWidth: 80, paneHeight: 24),
+              ),
+            ),
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+      final fixed = find.textContaining('fixed');
+      final old = tester.widget<Text>(fixed);
+      input.value = 'abc\nfixed\nnew';
+      await tester.pump();
+      expect(find.textContaining('new'), findsOneWidget);
+      expect(tester.widget<Text>(fixed), same(old));
+      input.value = '\x1b[31mabc\nfixed\nnew';
+      await tester.pump();
+      expect(tester.widget<Text>(fixed).textSpan, isNot(equals(old.textSpan)));
+    },
+  );
+
+  testWidgets('cached rows follow caret movement, history and zoom', (
+    tester,
+  ) async {
+    final settings = FakeSettingsNotifier(
+      settings: const AppSettings(adjustMode: 'manual', fontSize: 14),
+    );
+    var text = 'first\nsecond\nthird';
+    var y = 0;
+    late StateSetter update;
+    await tester.pumpWidget(
+      ProviderScope(
+        overrides: [
+          settingsProvider.overrideWith(() => settings),
+          terminalDisplayProvider.overrideWith(
+            () => _FixedTerminalDisplayNotifier(),
+          ),
+        ],
+        child: MaterialApp(
+          home: Scaffold(
+            body: StatefulBuilder(
+              builder: (_, setState) {
+                update = setState;
+                return AnsiTextView(
+                  text: text,
+                  paneWidth: 20,
+                  paneHeight: 3,
+                  cursorY: y,
+                );
+              },
+            ),
+          ),
+        ),
+      ),
+    );
+    await tester.pump();
+    void expectCaret(String row) {
+      expect(caretFinder, findsOneWidget);
+      expect(
+        find.ancestor(of: caretFinder, matching: find.textContaining(row)),
+        findsOneWidget,
+      );
+    }
+
+    expectCaret('first');
+    update(() => y = 1);
+    await tester.pump();
+    expectCaret('second');
+    update(() => text = 'history\n$text');
+    await tester.pump();
+    expectCaret('second');
+    final third = find.textContaining('third');
+    final height = tester.getSize(third).height;
+    await settings.setZoomFactor(1.5);
+    await tester.pump();
+    expect(tester.getSize(third).height, greaterThan(height));
+    expectCaret('second');
+  });
   testWidgets('caret on empty line renders at line start', (tester) async {
     await tester.pumpWidget(
       buildCaretSubject('abc\n\nghi', cursorX: 0, cursorY: 1),

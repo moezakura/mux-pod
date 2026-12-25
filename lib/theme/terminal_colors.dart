@@ -56,6 +56,15 @@ class TerminalColors {
     selection: Color(0x475A8CFF),
   );
 
+  /// 純黒 AMOLED テーマ
+  static const TerminalTheme amoledTheme = TerminalTheme(
+    foreground: Color(0xFFEDEDED),
+    background: Color(0xFF000000),
+    cursor: Color(0xFF5A8CFF),
+    cursorText: Color(0xFF000000),
+    selection: Color(0x475A8CFF),
+  );
+
   /// デフォルトライトテーマ
   static const TerminalTheme lightTheme = TerminalTheme(
     foreground: Color(0xFF1B1C20),

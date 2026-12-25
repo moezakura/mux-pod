@@ -37,16 +37,16 @@ class DisplaySection extends ConsumerWidget {
             MuxRow(
               leading: const Icon(Icons.dark_mode),
               title: l10n.settingsTheme,
-              subtitle: settings.darkMode ? l10n.themeDark : l10n.themeLight,
+              subtitle: _themeLabel(l10n, settings.themeMode),
               showChevron: true,
               onTap: () async {
-                final isDark = await showMuxSheet<bool>(
+                final mode = await showMuxSheet<AppThemeMode>(
                   context,
                   builder: (context, controller) =>
-                      ThemeDialog(isDarkMode: settings.darkMode),
+                      ThemeDialog(currentMode: settings.themeMode),
                 );
-                if (isDark != null) {
-                  ref.read(settingsProvider.notifier).setDarkMode(isDark);
+                if (mode != null) {
+                  ref.read(settingsProvider.notifier).setThemeMode(mode);
                 }
               },
             ),
@@ -228,6 +228,17 @@ class DisplaySection extends ConsumerWidget {
     );
   }
 
+  String _themeLabel(AppLocalizations l10n, AppThemeMode mode) {
+    switch (mode) {
+      case AppThemeMode.amoled:
+        return l10n.themeAmoled;
+      case AppThemeMode.dark:
+        return l10n.themeDark;
+      case AppThemeMode.light:
+        return l10n.themeLight;
+    }
+  }
+
   String _adjustModeLabel(AppLocalizations l10n, String mode) {
     switch (mode) {
       case 'autoFit':
@@ -288,7 +299,11 @@ final List<SettingsSearchItem> displaySearchDescriptors = [
     orderInCategory: 0,
     id: 'theme',
     title: (l10n) => l10n.settingsTheme,
-    valueLabels: [(l10n) => l10n.themeDark, (l10n) => l10n.themeLight],
+    valueLabels: [
+      (l10n) => l10n.themeDark,
+      (l10n) => l10n.themeLight,
+      (l10n) => l10n.themeAmoled,
+    ],
     groupLabel: (l10n) => l10n.settingsGroupAppearance,
     icon: Icons.dark_mode,
   ),

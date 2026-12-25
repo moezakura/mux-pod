@@ -5,7 +5,7 @@ import 'settings_state.dart';
 
 /// SharedPreferences とのキー・型マッピング（読込・保存）とマイグレーション起動を担当する。
 ///
-/// キー文字列は従来の `SettingsNotifier` 定義時から変更しない（44 キー完全互換）。
+/// 既存キー文字列は従来の `SettingsNotifier` 定義時から変更しない。
 /// 値は bool / double / int / String のスカラー型のみで JSON 直列化は行わない。
 class SettingsPersistence {
   static const String mobileBackgroundModeKey =
@@ -14,6 +14,7 @@ class SettingsPersistence {
   static const String unknownBackgroundModeKey =
       'settings_unknown_background_mode';
   static const String darkModeKey = 'settings_dark_mode';
+  static const String amoledModeKey = 'settings_amoled_mode';
   static const String fontSizeKey = 'settings_font_size';
   static const String fontFamilyKey = 'settings_font_family';
   static const String biometricKey = 'settings_biometric_auth';
@@ -76,6 +77,9 @@ class SettingsPersistence {
     final prefs = await SharedPreferences.getInstance();
     await SettingsMigrationRunner.run(prefs);
 
+    final darkMode = prefs.getBool(darkModeKey) ?? true;
+    final amoledMode = darkMode && (prefs.getBool(amoledModeKey) ?? false);
+
     return AppSettings(
       mobileBackgroundMode: BackgroundMode.parse(
         prefs.get(mobileBackgroundModeKey),
@@ -89,7 +93,8 @@ class SettingsPersistence {
         prefs.get(unknownBackgroundModeKey),
         BackgroundMode.powerSaving,
       ),
-      darkMode: prefs.getBool(darkModeKey) ?? true,
+      darkMode: darkMode,
+      amoledMode: amoledMode,
       fontSize: prefs.getDouble(fontSizeKey) ?? 14.0,
       fontFamily: prefs.getString(fontFamilyKey) ?? 'JetBrains Mono',
       requireBiometricAuth: prefs.getBool(biometricKey) ?? false,

@@ -167,6 +167,11 @@ void main() {
       expect(ids, contains('invertPaneNavigation'));
     });
 
+    test('値ラベル: "amoled" で theme がヒット', () async {
+      await setQuery('amoled');
+      expect(hitIds(), contains('theme'));
+    });
+
     test('値ラベル: "auto fit" で adjustMode がヒット', () async {
       await setQuery('auto fit');
       expect(hitIds(), contains('adjustMode'));

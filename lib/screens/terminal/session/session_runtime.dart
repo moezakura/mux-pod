@@ -9,6 +9,7 @@ import '../../../../services/backend/domain/pane_writer.dart';
 import '../../../../services/backend/domain/multiplexer_backend.dart'
     show MultiplexerBackendKind;
 import '../../../../services/terminal/adaptive_polling.dart';
+import '../../../../services/tmux/kitty_stream.dart';
 import '../target_source.dart';
 import 'session_env.dart';
 import 'session_models.dart';
@@ -135,22 +136,86 @@ class SessionRuntimeController {
   // poll 制御（移設元 L1958-2063・P4 dispose 対象）
   // ---------------------------------------------------------------------------
 
-  /// 初回ポーリング開始（`_startPolling`）。
-  void startPolling() {
+  static const _safetySync = Duration(seconds: 30);
+  bool _attached = false;
+  bool _dirty = false;
+  bool _treeDirty = false;
+  bool _reading = false;
+  Future<void>? _treeRead;
+  bool _copyMode = false;
+  bool captureFailed = false;
+
+  void onControlEvent(TmuxControlEvent event) {
+    switch (event) {
+      case TmuxControlEvent.attached:
+      case TmuxControlEvent.closed:
+        final attached = event == TmuxControlEvent.attached;
+        if (attached == _attached) return;
+        _attached = attached;
+        if (treeRefreshTimer != null && canPoll) {
+          _treeDirty = attached;
+          startTreeRefresh();
+        }
+      case TmuxControlEvent.tree:
+        if (!_attached) return;
+        if (!_treeDirty) {
+          _treeDirty = true;
+          if (canPoll && treeRefreshTimer != null) startTreeRefresh();
+        }
+      case TmuxControlEvent.output:
+        if (!_attached) return;
+    }
+    if (canPoll && pollTimer != null && !isResizing) _wakePane();
+  }
+
+  void _wakePane() {
+    if (_dirty || isResizing) return;
+    _dirty = true;
+    // An update during capture must survive completion of that capture.
+    if (!_reading) scheduleNextPoll();
+  }
+
+  void pausePanePolling() {
     _pollGeneration++;
     pollTimer?.cancel();
+    pollTimer = null;
+    _reading = false;
+  }
+
+  void startPolling() {
+    pausePanePolling();
+    _dirty = _attached;
     scheduleNextPoll();
   }
 
-  /// 次のポーリングをスケジュール（`_scheduleNextPoll`）。
   void scheduleNextPoll() {
     if (!canPoll) return;
     pollTimer?.cancel();
     final generation = _pollGeneration;
-    pollTimer = Timer(Duration(milliseconds: currentPollingInterval), () async {
+    final delay = _dirty
+        ? const Duration(milliseconds: minPollingInterval)
+        : _attached && captureFailed
+        ? const Duration(milliseconds: maxPollingInterval)
+        : _attached && !_copyMode && !isConnecting && !isPolling
+        ? _safetySync
+        : Duration(milliseconds: currentPollingInterval);
+    pollTimer = Timer(delay, () async {
       if (!canPoll || generation != _pollGeneration) return;
-      await onPollTick();
-      if (generation == _pollGeneration) scheduleNextPoll();
+      if (_attached && isPolling) {
+        _dirty = true;
+        scheduleNextPoll();
+        return;
+      }
+      _dirty = false;
+      _reading = true;
+      try {
+        await onPollTick();
+      } finally {
+        if (generation == _pollGeneration) {
+          _reading = false;
+          scheduleNextPoll();
+        }
+      }
     });
   }
 
@@ -170,8 +235,41 @@ class SessionRuntimeController {
   void Function()? recreatePaneReader;
 
   /// セッションツリー更新（session_tree が注入）。
-  Future<void> Function()? refreshSessionTree;
-  void Function()? startTreeRefresh;
+  Future<void> Function()? readTree;
+
+  // A mutation needs a snapshot taken after it, not the one already in flight.
+  Future<void> refreshSessionTree() async {
+    while (_treeRead != null) {
+      await _treeRead;
+    }
+    if (!canPoll || readTree == null) return;
+    _treeDirty = false;
+    try {
+      await (_treeRead = readTree!());
+    } finally {
+      _treeRead = null;
+    }
+  }
+
+  void startTreeRefresh() {
+    treeRefreshTimer?.cancel();
+    if (!canPoll) return;
+    final delay = _treeDirty
+        ? const Duration(milliseconds: 150)
+        : _attached
+        ? _safetySync
+        : const Duration(seconds: 10);
+    treeRefreshTimer = Timer(delay, () async {
+      if (!canPoll) return;
+      try {
+        if (!isConnecting && !isResizing) await refreshSessionTree();
+      } finally {
+        if (treeRefreshTimer != null && !treeRefreshTimer!.isActive) {
+          startTreeRefresh();
+        }
+      }
+    });
+  }
 
   /// autoResize（session_resize が注入）。
   void Function()? scheduleInitialAutoResize;
@@ -182,7 +280,11 @@ class SessionRuntimeController {
 
   /// キー入力後の即時ブースト（`_boostPolling`）。
   void boostPolling() {
-    if (currentPollingInterval == minPollingInterval) return;
+    if (_attached) {
+      if (canPoll && pollTimer != null) _wakePane();
+      return;
+    }
+    if (isResizing || currentPollingInterval == minPollingInterval) return;
     currentPollingInterval = minPollingInterval;
     pollTimer?.cancel();
     scheduleNextPoll();
@@ -190,6 +292,8 @@ class SessionRuntimeController {
 
   /// 適応型間隔更新（`_updatePollingInterval`）。
   void updatePollingInterval({bool copyModeActive = false}) {
+    _copyMode = copyModeActive;
+    captureFailed = false;
     final recommended = AdaptivePollingInterval.calculateInterval(
       unchangedPolls,
     );
@@ -201,9 +305,7 @@ class SessionRuntimeController {
 
   /// ポーリング停止（P4）。
   void cancelPollTimers() {
-    _pollGeneration++;
-    pollTimer?.cancel();
-    pollTimer = null;
+    pausePanePolling();
     treeRefreshTimer?.cancel();
     treeRefreshTimer = null;
   }

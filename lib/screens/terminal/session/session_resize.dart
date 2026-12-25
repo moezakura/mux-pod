@@ -80,7 +80,7 @@ class SessionResizeFlow {
     }
 
     runtime.isResizing = true;
-    runtime.pollTimer?.cancel();
+    runtime.pausePanePolling();
     try {
       final sshClient = env.ref.read(sshProvider.notifier).client;
       if (sshClient == null || !sshClient.isConnected) return;
@@ -95,7 +95,7 @@ class SessionResizeFlow {
         sshClient.tmuxExecutor,
         _resizedWindowTargets.toList(),
       );
-      await runtime.refreshSessionTree?.call();
+      await runtime.refreshSessionTree();
       final updatedPane = env.ref.read(tmuxProvider).activePane;
       if (updatedPane != null) {
         env.ref.read(terminalDisplayProvider.notifier).updatePane(updatedPane);
@@ -170,7 +170,7 @@ class SessionResizeFlow {
     if (result == null || !env.host.isMounted) return;
 
     runtime.isResizing = true;
-    runtime.pollTimer?.cancel();
+    runtime.pausePanePolling();
     try {
       final writer = runtime.paneWriter;
       if (writer is! TmuxPaneWriter) return;
@@ -179,7 +179,7 @@ class SessionResizeFlow {
         cols: result.cols,
         rows: result.rows,
       );
-      await runtime.refreshSessionTree?.call();
+      await runtime.refreshSessionTree();
       final activePane = env.ref.read(tmuxProvider).activePane;
       if (activePane != null) {
         env.ref.read(terminalDisplayProvider.notifier).updatePane(activePane);
@@ -240,7 +240,7 @@ class SessionResizeFlow {
     if (result == null || !env.host.isMounted) return;
 
     runtime.isResizing = true;
-    runtime.pollTimer?.cancel();
+    runtime.pausePanePolling();
     try {
       final sshClient = env.ref.read(sshProvider.notifier).client;
       if (sshClient == null) return;
@@ -252,7 +252,7 @@ class SessionResizeFlow {
         cols: result.cols,
         rows: result.rows,
       );
-      await runtime.refreshSessionTree?.call();
+      await runtime.refreshSessionTree();
       final activePane = env.ref.read(tmuxProvider).activePane;
       if (activePane != null) {
         env.ref.read(terminalDisplayProvider.notifier).updatePane(activePane);

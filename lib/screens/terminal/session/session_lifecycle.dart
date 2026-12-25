@@ -167,7 +167,7 @@ class SessionLifecycle {
     } else {
       runtime.startPolling();
       if (runtime.backendKind != MultiplexerBackendKind.herdr) {
-        runtime.startTreeRefresh?.call();
+        runtime.startTreeRefresh();
       }
       applyKeepScreenOn();
     }
@@ -219,9 +219,8 @@ class SessionLifecycle {
   void _resumeAfterAppForeground() {
     runtime.resumePolling();
     runtime.startPolling();
-    // TERM-LIFE-013: tmux は 10 秒ごとのツリー更新を再開する（HEAD 同等）。
     if (runtime.backendKind != MultiplexerBackendKind.herdr) {
-      runtime.startTreeRefresh?.call();
+      runtime.startTreeRefresh();
     }
     env.onResumePolling?.call();
     applyKeepScreenOn();

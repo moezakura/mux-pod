@@ -1,7 +1,9 @@
 import 'dart:typed_data';
 
+enum TmuxControlEvent { attached, output, tree, closed }
+
 class KittyStream {
-  KittyStream(String pane, this._emit)
+  KittyStream(String pane, this._emit, {this.onControlEvent})
     : _outputPrefix = _encodeOutputPrefix(pane);
 
   static const int _maxPngBytes = 8 * 1024 * 1024;
@@ -13,6 +15,7 @@ class KittyStream {
 
   final void Function(Map<String, String>, Uint8List) _emit;
   final Uint8List _outputPrefix;
+  final void Function(TmuxControlEvent)? onControlEvent;
 
   final BytesBuilder _line = BytesBuilder();
   List<int> _lineHead = <int>[];
@@ -105,10 +108,41 @@ class KittyStream {
   }
 
   void _handleRecord(Uint8List line) {
+    // Inspect only the notification name, never decode the pane payload as text.
+    if (onControlEvent != null &&
+        line.length > 1 &&
+        line[0] == 0x25 &&
+        line[1] != 0x6f) {
+      var end = 1;
+      while (end < line.length && end < 32 && line[end] > 0x20) {
+        end++;
+      }
+      switch (String.fromCharCodes(line, 0, end)) {
+        case '%session-changed':
+          onControlEvent!(TmuxControlEvent.attached);
+        case '%exit':
+          onControlEvent!(TmuxControlEvent.closed);
+        case '%pane-mode-changed':
+        case '%layout-change':
+        case '%window-add':
+        case '%window-close':
+        case '%window-renamed':
+        case '%window-pane-changed':
+        case '%session-window-changed':
+        case '%session-renamed':
+        case '%sessions-changed':
+        case '%unlinked-window-add':
+        case '%unlinked-window-close':
+        case '%unlinked-window-renamed':
+          onControlEvent!(TmuxControlEvent.tree);
+      }
+      return;
+    }
     if (line.length < _outputPrefix.length) return;
     for (var i = 0; i < _outputPrefix.length; i++) {
       if (line[i] != _outputPrefix[i]) return;
     }
+    onControlEvent?.call(TmuxControlEvent.output);
     var i = _outputPrefix.length;
     while (i < line.length) {
       final b = line[i];
@@ -122,9 +156,7 @@ class KittyStream {
         final o2 = line[i + 2];
         final o3 = line[i + 3];
         if (_isOctal(o1) && _isOctal(o2) && _isOctal(o3)) {
-          final value = ((o1 - 0x30) << 6) |
-              ((o2 - 0x30) << 3) |
-              (o3 - 0x30);
+          final value = ((o1 - 0x30) << 6) | ((o2 - 0x30) << 3) | (o3 - 0x30);
           if (value > 0xff) {
             _resetForResync();
             return;
@@ -407,13 +439,7 @@ class KittyStream {
     switch (action) {
       case 't':
       case 'T':
-        _handleTransmit(
-          fields,
-          action,
-          command,
-          payloadStart,
-          hasSemi,
-        );
+        _handleTransmit(fields, action, command, payloadStart, hasSemi);
         break;
       case 'p':
         _handlePlacement(fields, command, payloadStart, hasSemi);
@@ -456,10 +482,7 @@ class KittyStream {
       return;
     }
     _pending = null;
-    _emitPng(
-      pending.fields,
-      pending.payload.takeBytes(),
-    );
+    _emitPng(pending.fields, pending.payload.takeBytes());
   }
 
   void _handleTransmit(
@@ -494,10 +517,7 @@ class KittyStream {
       return;
     }
     if (payloadLength <= 0) return;
-    _emitPng(
-      outputFields,
-      Uint8List.sublistView(command, payloadStart),
-    );
+    _emitPng(outputFields, Uint8List.sublistView(command, payloadStart));
   }
 
   void _handlePlacement(
@@ -744,12 +764,10 @@ class KittyStream {
     for (var i = dataEnd; i < input.length; i++) {
       if (input[i] != 0x3d) return null;
     }
-    if (padding == 1 &&
-        (_base64Value(input[dataEnd - 1]) & 0x03) != 0) {
+    if (padding == 1 && (_base64Value(input[dataEnd - 1]) & 0x03) != 0) {
       return null;
     }
-    if (padding == 2 &&
-        (_base64Value(input[dataEnd - 1]) & 0x0f) != 0) {
+    if (padding == 2 && (_base64Value(input[dataEnd - 1]) & 0x0f) != 0) {
       return null;
     }
     final outputLength = (input.length ~/ 4) * 3 - padding;
@@ -787,10 +805,7 @@ class KittyStream {
         bytes[7] != 0x0a) {
       return false;
     }
-    if (bytes[8] != 0 ||
-        bytes[9] != 0 ||
-        bytes[10] != 0 ||
-        bytes[11] != 13) {
+    if (bytes[8] != 0 || bytes[9] != 0 || bytes[10] != 0 || bytes[11] != 13) {
       return false;
     }
     if (bytes[12] != 0x49 ||

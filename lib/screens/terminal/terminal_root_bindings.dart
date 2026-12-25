@@ -160,8 +160,7 @@ class TerminalScreenAdapter implements TerminalPortSource {
     // session collaboration の注入（root 合成の本体）。
     runtime.pollTick = poll.pollPaneContent;
     runtime.recreatePaneReader = readers.recreatePaneReader;
-    runtime.refreshSessionTree = tree.refreshSessionTree;
-    runtime.startTreeRefresh = tree.startTreeRefresh;
+    runtime.readTree = tree.refreshSessionTree;
     runtime.scheduleInitialAutoResize = resize.scheduleInitialAutoResize;
     runtime.restoreResizedWindows = resize.restoreResizedWindows;
     runtime.executeAutoResize = resize.executeAutoResize;

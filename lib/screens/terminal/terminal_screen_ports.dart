@@ -208,7 +208,11 @@ class TerminalScreenPorts
   bool get isConnected =>
       access.ref.read(sshProvider.notifier).client?.isConnected ?? false;
   @override
-  void boostPolling() => source.runtime.boostPolling();
+  void boostPolling() {
+    source.access.ansiTextViewKey.currentState?.onTerminalInput();
+    source.runtime.boostPolling();
+  }
+
   @override
   void recordHerdrSwitchEvent(String event) =>
       source.herdr.recordSwitchEvent(event);
