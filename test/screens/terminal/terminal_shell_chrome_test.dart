@@ -1,6 +1,10 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:flutter_muxpod/providers/connection.dart';
 import 'package:flutter_muxpod/providers/ssh_provider.dart';
 import 'package:flutter_muxpod/providers/tmux_provider.dart';
 import 'package:flutter_muxpod/services/ssh/ssh_client.dart';
@@ -11,9 +15,28 @@ import 'package:flutter_muxpod/widgets/multiplexer_tiles.dart';
 import 'package:flutter_muxpod/widgets/mux_sheet.dart';
 
 import '../../helpers/fake_ssh_notifier.dart';
+import '../../helpers/terminal_parity_pump.dart';
 import '../../helpers/terminal_test_scaffold.dart';
 import 'helpers/herdr_test_helpers.dart';
 import 'helpers/terminal_mux_sheet_pumps.dart';
+
+class _DelayedSetup extends FakeSshNotifier {
+  final gate = Completer<void>();
+  bool recovering = false;
+
+  @override
+  Future<void> connectWithoutShell(
+    Connection connection,
+    SshConnectOptions options,
+  ) async {
+    if (connectWithoutShellCalls > 0) {
+      recovering = true;
+      state = state.copyWith(connectionState: SshConnectionState.connecting);
+      await gate.future;
+    }
+    await super.connectWithoutShell(connection, options);
+  }
+}
 
 void main() {
   group('Terminal shell chrome (Phase 3)', () {
@@ -255,6 +278,90 @@ void main() {
 
         expect(find.byType(TerminalScreen), findsOneWidget);
         expect(ssh.verifyOrReconnectCalls, 1);
+      },
+    );
+
+    testWidgets('predictive back from Settings preserves the SSH client', (
+      tester,
+    ) async {
+      final client = await TerminalTestScaffold.pumpTerminalScreen(tester);
+      final container = ProviderScope.containerOf(
+        tester.element(find.byType(TerminalScreen)),
+      );
+      final ssh = container.read(sshProvider.notifier) as FakeSshNotifier;
+      final terminal = find.byType(TerminalScreen, skipOffstage: false);
+      final originalState = tester.state(terminal);
+      final setups = ssh.connectWithoutShellCalls;
+      void expectPreserved() {
+        expect(tester.state(terminal), same(originalState));
+        expect(ssh.client, same(client));
+        expect(ssh.connectWithoutShellCalls, setups);
+        expect(container.read(sshProvider).isConnected, isTrue);
+      }
+
+      await tester.tap(find.byIcon(Icons.settings));
+      await tester.pumpAndSettle();
+      expect(find.byType(SettingsScreen), findsOneWidget);
+
+      Future<void> gesture(String method, [double? progress]) async {
+        const channel = SystemChannels.backGesture;
+        await tester.binding.defaultBinaryMessenger.handlePlatformMessage(
+          channel.name,
+          channel.codec.encodeMethodCall(
+            MethodCall(
+              method,
+              progress == null
+                  ? null
+                  : {
+                      'touchOffset': [10.0, 200.0],
+                      'progress': progress,
+                      'swipeEdge': 0,
+                    },
+            ),
+          ),
+          null,
+        );
+        await tester.pump();
+      }
+
+      await gesture('startBackGesture', 0);
+      await gesture('updateBackGestureProgress', 0.3);
+      expectPreserved();
+      await gesture('cancelBackGesture');
+      await tester.pumpAndSettle();
+      expect(find.byType(SettingsScreen), findsOneWidget);
+      expectPreserved();
+
+      await gesture('startBackGesture', 0);
+      await gesture('updateBackGestureProgress', 0.6);
+      expectPreserved();
+      await gesture('commitBackGesture');
+      await tester.pumpAndSettle();
+      expect(find.byType(TerminalScreen), findsOneWidget);
+      expectPreserved();
+    });
+
+    testWidgets(
+      'resumed polling does not reconnect over slow Settings recovery',
+      (tester) async {
+        final ssh = _DelayedSetup();
+        await TerminalParityPump.pumpTerminalScreen(
+          tester,
+          sshNotifierFactory: (client) => ssh..client = client,
+        );
+        await tester.tap(find.byIcon(Icons.settings));
+        await tester.pumpAndSettle();
+        await ssh.disconnect();
+        await tester.binding.handlePopRoute();
+        await tester.pump();
+        await tester.pump(const Duration(milliseconds: 600));
+        expect(ssh.recovering, isTrue);
+        await tester.pump(const Duration(seconds: 2));
+        final overlappingRetries = ssh.reconnectCalls;
+        ssh.gate.complete();
+        await tester.pumpAndSettle();
+        expect(overlappingRetries, 0);
+        expect(ssh.state.isConnected, isTrue);
       },
     );
 

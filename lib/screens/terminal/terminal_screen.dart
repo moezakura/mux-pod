@@ -238,30 +238,28 @@ class _TerminalScreenState extends ConsumerState<TerminalScreen>
     _adapter.resize.onMetricsChanged();
   }
 
-  @override
-  void deactivate() {
-    // ref.read は deactivate までは安全（dispose では elements から外れている）。
-    final sshNotifier = ref.read(sshProvider.notifier);
-    sshNotifier.onReconnectSuccess = null;
-    sshNotifier.onDisconnectDetected = null;
-
-    // popUntil 等で _disconnect() を経由せずに pop された場合も SSH を切断する。
-    // 切断前にリサイズしたウィンドウを自動サイズへ戻す（best-effort・HEAD 同等）。
-    final restore = _adapter.runtime.restoreResizedWindows;
-    unawaited(() async {
-      try {
-        await restore?.call();
-      } finally {
-        await sshNotifier.disconnect();
+  Future<void> _closeSession() async {
+    final env = _adapter.env;
+    final ssh = env.sshNotifier;
+    if (ssh.onReconnectSuccess != env.onReconnectSuccess) return;
+    ssh.onReconnectSuccess = null;
+    ssh.onDisconnectDetected = null;
+    try {
+      await _adapter.runtime.restoreResizedWindows?.call();
+    } finally {
+      // A replacement terminal can take ownership while tmux is restoring.
+      if (ssh.onReconnectSuccess == null) {
+        await ssh.disconnect();
       }
-    }());
-    super.deactivate();
+    }
   }
 
   @override
   void dispose() {
     // P0
     _isDisposed = true;
+    // Predictive back temporarily deactivates and reparents a live terminal.
+    unawaited(_closeSession());
     // P1 herdr bridge reset（先頭・単独フェーズ）
     _adapter.disposeP1Bridge();
     // P2 removeObserver / Wakelock 解除

@@ -115,7 +115,7 @@ class SessionResizeFlow {
     if (_resizedWindowTargets.isEmpty) return;
     final targets = _resizedWindowTargets.toList();
     _resizedWindowTargets.clear();
-    final client = env.ref.read(sshProvider.notifier).client;
+    final client = env.sshNotifier.client;
     if (client == null || !client.isConnected) return;
     await env.tmux.restoreWindows(client.tmuxExecutor, targets);
   }

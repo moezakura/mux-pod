@@ -127,8 +127,7 @@ class SessionLifecycle {
     }, fireImmediately: true);
 
     // 再接続成功時の処理
-    final sshNotifier = env.ref.read(sshProvider.notifier);
-    sshNotifier.onReconnectSuccess = env.onReconnectSuccess;
+    env.sshNotifier.onReconnectSuccess = env.onReconnectSuccess;
 
     // ダウンロード転送の SnackBar 報告リスナーを常駐登録
     env.afterListenersSetup?.call();
