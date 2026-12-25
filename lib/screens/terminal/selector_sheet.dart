@@ -1,10 +1,13 @@
 import 'package:flutter/material.dart';
-import 'package:google_fonts/google_fonts.dart';
 
 import '../../services/backend/domain/multiplexer_pane.dart';
 import '../../services/backend/domain/multiplexer_session.dart';
 import '../../services/backend/domain/multiplexer_window.dart';
 import '../../l10n/l10n_ext.dart';
+import '../../theme/mux_tokens.dart';
+import '../../widgets/mux_button.dart';
+import '../../widgets/mux_row.dart';
+import '../../widgets/mux_sheet.dart';
 
 /// セレクタの現在位置（H-1: ハイライト導出用）。
 ///
@@ -207,111 +210,106 @@ class MultiplexerSelectorSheetState extends State<MultiplexerSelectorSheet> {
 
   @override
   Widget build(BuildContext context) {
-    final colorScheme = Theme.of(context).colorScheme;
-    final hasTop =
-        widget.top != null || widget.topExpected || _content?.top != null;
-    final maxHeight = MediaQuery.of(context).size.height * (hasTop ? 0.7 : 0.6);
-    final topWidget = _content?.top ?? widget.top;
+    final tokens = context.mux;
+    final headerActions = _content?.headerActions ?? widget.headerActions;
+    final top = _content?.top ?? widget.top;
+    final hasTop = top != null || widget.topExpected;
+    final maxHeight = MediaQuery.sizeOf(context).height * (hasTop ? 0.7 : 0.6);
 
-    final loader = widget.asyncContent;
-    if (loader != null) {
-      final headerActions = _content?.headerActions ?? widget.headerActions;
-      final body = _loading
-          ? const Padding(
-              padding: EdgeInsets.all(24),
-              child: Center(child: CircularProgressIndicator()),
-            )
-          : _loadError != null
-          ? _buildError(context, colorScheme)
-          : ListView(
-              shrinkWrap: true,
-              children: _content?.children ?? const <Widget>[],
-            );
-      return ConstrainedBox(
-        constraints: BoxConstraints(maxHeight: maxHeight),
+    return ConstrainedBox(
+      constraints: BoxConstraints(maxHeight: maxHeight),
+      child: MuxSheet(
+        padding: EdgeInsets.zero,
         child: Column(
           mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            _buildHeader(context, colorScheme, headerActions),
-            Divider(height: 1, color: colorScheme.outline),
-            if (topWidget != null) ...[
-              topWidget,
-              Divider(height: 1, color: colorScheme.outline),
-            ],
-            Flexible(child: body),
+            _buildHeader(context, tokens, headerActions),
+            Container(height: 1, color: tokens.l1),
+            if (top != null) ...[top, Container(height: 1, color: tokens.l1)],
+            _buildBody(context, tokens),
             const SizedBox(height: 16),
           ],
         ),
-      );
-    }
-
-    // 従来の同期 children 表示。
-    return ConstrainedBox(
-      constraints: BoxConstraints(maxHeight: maxHeight),
-      child: Column(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          _buildHeader(context, colorScheme, widget.headerActions),
-          Divider(height: 1, color: colorScheme.outline),
-          if (topWidget != null) ...[
-            topWidget,
-            Divider(height: 1, color: colorScheme.outline),
-          ],
-          Flexible(
-            child: ListView(shrinkWrap: true, children: widget.children),
-          ),
-          const SizedBox(height: 16),
-        ],
       ),
     );
   }
 
   Widget _buildHeader(
     BuildContext context,
-    ColorScheme colorScheme,
+    MuxTokens tokens,
     List<Widget> headerActions,
   ) {
     return Padding(
-      padding: const EdgeInsets.all(16),
+      padding: const EdgeInsets.fromLTRB(16, 4, 8, 8),
       child: Row(
         children: [
-          Icon(widget.icon, color: colorScheme.primary),
-          const SizedBox(width: 8),
-          Text(
-            widget.title,
-            style: GoogleFonts.spaceGrotesk(
-              fontSize: 18,
-              fontWeight: FontWeight.w700,
-              color: colorScheme.onSurface,
+          Icon(widget.icon, color: tokens.accent, size: 22),
+          const SizedBox(width: 10),
+          Expanded(
+            child: Text(
+              widget.title,
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+              style: tokens.textTitle.copyWith(color: tokens.t1),
             ),
           ),
-          if (headerActions.isNotEmpty) ...[const Spacer(), ...headerActions],
+          ...headerActions,
         ],
       ),
     );
   }
 
-  Widget _buildError(BuildContext context, ColorScheme colorScheme) {
+  Widget _buildBody(BuildContext context, MuxTokens tokens) {
+    if (widget.asyncContent != null) {
+      if (_loading) {
+        return Padding(
+          padding: const EdgeInsets.all(24),
+          child: Center(child: CircularProgressIndicator(color: tokens.accent)),
+        );
+      }
+      if (_loadError != null) {
+        return _buildError(context, tokens);
+      }
+      return _buildList(_content?.children ?? const <Widget>[]);
+    }
+    return _buildList(widget.children);
+  }
+
+  Widget _buildList(List<Widget> children) {
+    if (children.isEmpty) return const SizedBox(height: 16);
+    return MuxSection(
+      showDivider: true,
+      children: [
+        for (var i = 0; i < children.length; i++)
+          KeyedSubtree(key: ValueKey('sel-child-$i'), child: children[i]),
+      ],
+    );
+  }
+
+  Widget _buildError(BuildContext context, MuxTokens tokens) {
     return Padding(
       padding: const EdgeInsets.all(24),
       child: Column(
         mainAxisSize: MainAxisSize.min,
         children: [
-          Icon(Icons.error_outline, color: colorScheme.error),
+          Icon(Icons.error_outline, color: tokens.bad),
           const SizedBox(height: 8),
           Text(
             context.l10n.termFailedToLoad,
-            style: TextStyle(color: colorScheme.onSurface),
+            style: tokens.textSub.copyWith(color: tokens.t1),
           ),
-          const SizedBox(height: 8),
-          if (widget.retry != null)
-            FilledButton(
+          if (widget.retry != null) ...[
+            const SizedBox(height: 12),
+            MuxButton(
+              label: context.l10n.termRetry,
+              variant: MuxButtonVariant.primary,
               onPressed: () {
                 widget.retry!();
                 _load();
               },
-              child: Text(context.l10n.termRetry),
             ),
+          ],
         ],
       ),
     );

@@ -4,6 +4,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'helpers/custom_key_button_dialog_open.dart';
 import 'package:flutter_muxpod/services/custom_keys/custom_key_button.dart';
 import 'package:flutter_muxpod/widgets/dialogs/custom_key_button_editor_dialog.dart';
+import 'package:flutter_muxpod/widgets/mux_sheet.dart';
 
 void main() {
   group('CustomKeyButtonEditorDialog', () {
@@ -29,17 +30,18 @@ void main() {
                 body: Builder(
                   builder: (context) => ElevatedButton(
                     onPressed: () {
-                      showDialog<(String, List<CustomKeyStep>)>(
-                        context: context,
-                        builder: (context) => CustomKeyButtonEditorDialog(
-                          initialLabel: 'B',
-                          initialSteps: const [
-                            CustomKeyStep(
-                              type: CustomKeyStepType.text,
-                              value: '',
+                      showMuxSheet<(String, List<CustomKeyStep>)>(
+                        context,
+                        builder: (context, controller) =>
+                            CustomKeyButtonEditorDialog(
+                              initialLabel: 'B',
+                              initialSteps: const [
+                                CustomKeyStep(
+                                  type: CustomKeyStepType.text,
+                                  value: '',
+                                ),
+                              ],
                             ),
-                          ],
-                        ),
                       );
                     },
                     child: const Text('Open'),
@@ -86,19 +88,17 @@ void main() {
       final dropdown = tester.getRect(find.byKey(const Key('step-type-0')));
       final delete = tester.getRect(find.byKey(const Key('step-delete-0')));
 
-      // Trailing icons must not hug the dialog edge, and the type selector
-      // lines up with the field's content inset.
-      expect(field.right - delete.right, closeTo(8, 0.5));
-      expect(dropdown.left - field.left, closeTo(16, 0.5));
-      expect(delete.right, lessThan(field.right));
+      final sheet = tester.getRect(find.byType(MuxSheet));
+      expect(field.left - sheet.left, closeTo(12, 0.5));
+      expect(sheet.right - field.right, closeTo(12, 0.5));
+      expect(dropdown.left - field.left, closeTo(11, 0.5));
+      expect(delete.right, closeTo(field.right, 0.5));
+      expect(delete.right, lessThanOrEqualTo(sheet.right - 12));
     });
 
     testWidgets('step actions stay inside the dialog on a narrow screen', (
       tester,
     ) async {
-      // 308dp wide (small phone / enlarged display size) at 1.3x text scale:
-      // the type selector must shrink instead of the Row overflowing and
-      // painting the trailing actions outside the dialog card.
       tester.view.physicalSize = const Size(308 * 3, 700 * 3);
       tester.view.devicePixelRatio = 3;
       addTearDown(tester.view.reset);
@@ -110,14 +110,18 @@ void main() {
             home: Scaffold(
               body: Builder(
                 builder: (context) => ElevatedButton(
-                  onPressed: () => showDialog<(String, List<CustomKeyStep>)>(
-                    context: context,
-                    builder: (_) => const CustomKeyButtonEditorDialog(
-                      initialLabel: 'My Button',
-                      initialSteps: [
-                        CustomKeyStep(type: CustomKeyStepType.text, value: 'a'),
-                      ],
-                    ),
+                  onPressed: () => showMuxSheet<(String, List<CustomKeyStep>)>(
+                    context,
+                    builder: (context, controller) =>
+                        const CustomKeyButtonEditorDialog(
+                          initialLabel: 'My Button',
+                          initialSteps: [
+                            CustomKeyStep(
+                              type: CustomKeyStepType.text,
+                              value: 'a',
+                            ),
+                          ],
+                        ),
                   ),
                   child: const Text('Open'),
                 ),
@@ -131,19 +135,19 @@ void main() {
 
       expect(tester.takeException(), isNull);
 
+      final sheet = tester.getRect(find.byType(MuxSheet));
       final field = tester.getRect(find.byKey(const Key('step-value-0')));
       final delete = tester.getRect(find.byKey(const Key('step-delete-0')));
       final up = tester.getRect(find.byKey(const Key('step-up-0')));
-      expect(field.right - delete.right, closeTo(8, 0.5));
+      expect(field.width, greaterThan(200));
+      expect(field.right, closeTo(sheet.right - 12, 0.5));
+      expect(delete.right, closeTo(field.right, 0.5));
       expect(up.left, greaterThan(field.left));
     });
 
     testWidgets('type label stays legible on a phone-width dialog', (
       tester,
     ) async {
-      // 411dp phone at 2x text scale: the dialog content box (~283px) barely
-      // fits the row's fixed parts, so the clamped selector must still keep a
-      // readable label instead of collapsing to a bare arrow.
       tester.view.physicalSize = const Size(411 * 3, 891 * 3);
       tester.view.devicePixelRatio = 3;
       addTearDown(tester.view.reset);
@@ -155,14 +159,18 @@ void main() {
             home: Scaffold(
               body: Builder(
                 builder: (context) => ElevatedButton(
-                  onPressed: () => showDialog<(String, List<CustomKeyStep>)>(
-                    context: context,
-                    builder: (_) => const CustomKeyButtonEditorDialog(
-                      initialLabel: 'My Button',
-                      initialSteps: [
-                        CustomKeyStep(type: CustomKeyStepType.text, value: 'a'),
-                      ],
-                    ),
+                  onPressed: () => showMuxSheet<(String, List<CustomKeyStep>)>(
+                    context,
+                    builder: (context, controller) =>
+                        const CustomKeyButtonEditorDialog(
+                          initialLabel: 'My Button',
+                          initialSteps: [
+                            CustomKeyStep(
+                              type: CustomKeyStepType.text,
+                              value: 'a',
+                            ),
+                          ],
+                        ),
                   ),
                   child: const Text('Open'),
                 ),
@@ -178,15 +186,12 @@ void main() {
 
       final field = tester.getRect(find.byKey(const Key('step-value-0')));
       final delete = tester.getRect(find.byKey(const Key('step-delete-0')));
-      expect(delete.right, lessThan(field.right));
-      // Action tap targets are font-independent (40px), so the row's footprint
-      // does not grow with the system font.
-      expect(delete.width, closeTo(40, 0.5));
-      // The selected type stays legible instead of ellipsising to nothing.
+      expect(delete.right, closeTo(field.right, 0.5));
+      expect(delete.width, closeTo(44, 0.5));
       expect(tester.getSize(find.text('Text')).width, greaterThan(30));
     });
 
-    testWidgets('delete, cancel and save share one horizontal row', (
+    testWidgets('delete, add step and save share the footer row', (
       tester,
     ) async {
       await openDialog(
@@ -200,15 +205,15 @@ void main() {
       );
 
       final delete = tester.getRect(find.text('Delete'));
-      final cancel = tester.getRect(find.text('Cancel'));
+      final add = tester.getRect(find.text('+ Add step'));
       final save = tester.getRect(find.text('Save'));
-      // Same baseline row, left-to-right order, Delete pinned to the left.
-      expect(cancel.center.dy, closeTo(delete.center.dy, 1));
+      final cancel = tester.getRect(find.text('Cancel'));
+      expect(add.center.dy, closeTo(delete.center.dy, 1));
       expect(save.center.dy, closeTo(delete.center.dy, 1));
-      expect(delete.right, lessThan(cancel.left));
-      expect(cancel.right, lessThan(save.left));
-      // Labels are shown whole: a shrunk cell used to render "Dele"/"Can"/"S".
-      for (final label in ['Delete', 'Cancel', 'Save']) {
+      expect(delete.right, lessThan(add.left));
+      expect(add.right, lessThan(save.left));
+      expect(cancel.top, lessThan(delete.top));
+      for (final label in ['Delete', '+ Add step', 'Save', 'Cancel']) {
         final paragraph = tester.renderObject<RenderParagraph>(
           find.text(label),
         );
@@ -221,8 +226,6 @@ void main() {
     });
 
     testWidgets('action labels stay whole on a narrow dialog', (tester) async {
-      // 308dp phone at 1.3x text scale: the three buttons must still show full
-      // labels side by side instead of clipping to "Dele"/"Can"/"S".
       tester.view.physicalSize = const Size(308 * 3, 700 * 3);
       tester.view.devicePixelRatio = 3;
       addTearDown(tester.view.reset);
@@ -234,15 +237,19 @@ void main() {
             home: Scaffold(
               body: Builder(
                 builder: (context) => ElevatedButton(
-                  onPressed: () => showDialog<(String, List<CustomKeyStep>)>(
-                    context: context,
-                    builder: (_) => CustomKeyButtonEditorDialog(
-                      initialLabel: 'My Button',
-                      initialSteps: const [
-                        CustomKeyStep(type: CustomKeyStepType.text, value: 'a'),
-                      ],
-                      onDelete: () {},
-                    ),
+                  onPressed: () => showMuxSheet<(String, List<CustomKeyStep>)>(
+                    context,
+                    builder: (context, controller) =>
+                        CustomKeyButtonEditorDialog(
+                          initialLabel: 'My Button',
+                          initialSteps: const [
+                            CustomKeyStep(
+                              type: CustomKeyStepType.text,
+                              value: 'a',
+                            ),
+                          ],
+                          onDelete: () {},
+                        ),
                   ),
                   child: const Text('Open'),
                 ),
@@ -255,8 +262,8 @@ void main() {
       await tester.pumpAndSettle();
 
       expect(tester.takeException(), isNull);
-      final card = tester.getRect(find.byType(AlertDialog));
-      for (final label in ['Delete', 'Cancel', 'Save']) {
+      final sheet = tester.getRect(find.byType(MuxSheet));
+      for (final label in ['Delete', '+ Add step', 'Save', 'Cancel']) {
         final paragraph = tester.renderObject<RenderParagraph>(
           find.text(label),
         );
@@ -265,7 +272,11 @@ void main() {
           closeTo(paragraph.getMaxIntrinsicWidth(double.infinity), 0.5),
           reason: '$label is clipped',
         );
-        expect(tester.getRect(find.text(label)).right, lessThan(card.right));
+        final rect = tester.getRect(find.text(label));
+        expect(rect.left, greaterThanOrEqualTo(sheet.left));
+        expect(rect.right, lessThanOrEqualTo(sheet.right));
+        expect(rect.top, greaterThanOrEqualTo(sheet.top));
+        expect(rect.bottom, lessThanOrEqualTo(sheet.bottom));
       }
     });
   });

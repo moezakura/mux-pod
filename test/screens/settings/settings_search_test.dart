@@ -15,6 +15,7 @@ import 'package:flutter_test/flutter_test.dart';
 
 import 'package:flutter_muxpod/screens/settings/widgets/settings_section_header.dart';
 import 'package:flutter_muxpod/screens/settings/widgets/settings_search_field.dart';
+import 'package:flutter_muxpod/widgets/mux_button.dart';
 
 import 'test_helpers.dart';
 
@@ -110,7 +111,7 @@ void main() {
       expect(find.text('Try a different search term'), findsOneWidget);
 
       // 空状態のクリアボタンで一覧へ復帰
-      await tester.tap(find.widgetWithText(OutlinedButton, 'Clear search'));
+      await tester.tap(find.widgetWithText(MuxButton, 'Clear search'));
       await tester.pumpAndSettle();
       expect(find.text('Display'), findsOneWidget);
       expect(find.text('Behavior'), findsOneWidget);

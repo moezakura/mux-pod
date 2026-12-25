@@ -3,7 +3,9 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../l10n/l10n_ext.dart';
 import '../../../navigation/current_tab_provider.dart';
-import '../../../theme/design_colors.dart';
+import '../../../theme/mux_tokens.dart';
+import '../../../widgets/mux_press.dart';
+import '../../../widgets/mux_text_field.dart';
 import '../search/settings_search_provider.dart';
 
 /// 設定検索フィールド。
@@ -52,8 +54,7 @@ class _SettingsSearchFieldState extends ConsumerState<SettingsSearchField> {
 
   @override
   Widget build(BuildContext context) {
-    final isDark = Theme.of(context).brightness == Brightness.dark;
-    final colorScheme = Theme.of(context).colorScheme;
+    final tokens = context.mux;
     final l10n = context.l10n;
 
     // Provider が正: 外部（検索結果タイル・空状態のクリア等）からの変更を
@@ -73,56 +74,52 @@ class _SettingsSearchFieldState extends ConsumerState<SettingsSearchField> {
     });
 
     return Padding(
-      padding: const EdgeInsets.fromLTRB(16, 8, 16, 8),
-      child: TextField(
-        controller: _controller,
-        focusNode: _focusNode,
-        autofocus: false,
-        onChanged: (value) =>
-            ref.read(settingsSearchProvider.notifier).setQuery(value),
-        style: TextStyle(fontSize: 14, color: colorScheme.onSurface),
-        decoration: InputDecoration(
+      padding: const EdgeInsets.fromLTRB(
+        MuxSpacing.pagePad,
+        MuxSpacing.gapMd,
+        MuxSpacing.pagePad,
+        MuxSpacing.gapMd,
+      ),
+      child: SizedBox(
+        height: MuxSizes.ctlH,
+        child: MuxTextField(
+          controller: _controller,
+          focusNode: _focusNode,
+          autofocus: false,
           hintText: l10n.settingsSearchHint,
-          hintStyle: TextStyle(
-            fontSize: 14,
-            color: isDark
-                ? DesignColors.textMuted
-                : DesignColors.textMutedLight,
+          contentPadding: const EdgeInsets.symmetric(
+            vertical: MuxSpacing.touchGap,
           ),
-          prefixIcon: Icon(
-            Icons.search,
-            size: 20,
-            color: isDark
-                ? DesignColors.textMuted
-                : DesignColors.textMutedLight,
+          onChanged: (value) =>
+              ref.read(settingsSearchProvider.notifier).setQuery(value),
+          prefixIcon: SizedBox(
+            width: MuxSizes.ctlH,
+            height: MuxSizes.ctlH,
+            child: Center(
+              child: Icon(Icons.search, size: 17, color: tokens.t3),
+            ),
           ),
           suffixIcon: _controller.text.isNotEmpty
-              ? IconButton(
-                  icon: const Icon(Icons.clear, size: 16),
-                  tooltip: l10n.settingsClearSearch,
-                  onPressed: () {
-                    _controller.clear();
-                    ref.read(settingsSearchProvider.notifier).clear();
-                  },
-                  color: isDark
-                      ? DesignColors.textMuted
-                      : DesignColors.textMutedLight,
+              ? Tooltip(
+                  message: l10n.settingsClearSearch,
+                  excludeFromSemantics: true,
+                  child: MuxPress(
+                    borderRadius: MuxRadii.rCtl,
+                    semanticLabel: l10n.settingsClearSearch,
+                    onTap: () {
+                      _controller.clear();
+                      ref.read(settingsSearchProvider.notifier).clear();
+                    },
+                    child: SizedBox(
+                      width: MuxSizes.ctlH,
+                      height: MuxSizes.ctlH,
+                      child: Center(
+                        child: Icon(Icons.clear, size: 17, color: tokens.t3),
+                      ),
+                    ),
+                  ),
                 )
               : null,
-          filled: true,
-          fillColor: isDark ? DesignColors.inputDark : DesignColors.inputLight,
-          contentPadding: const EdgeInsets.symmetric(
-            horizontal: 12,
-            vertical: 8,
-          ),
-          border: OutlineInputBorder(
-            borderRadius: BorderRadius.circular(8),
-            borderSide: BorderSide.none,
-          ),
-          focusedBorder: OutlineInputBorder(
-            borderRadius: BorderRadius.circular(8),
-            borderSide: BorderSide(color: colorScheme.primary, width: 1),
-          ),
         ),
       ),
     );

@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../l10n/l10n_ext.dart';
+import '../../../theme/mux_tokens.dart';
 import '../sections/about_section.dart';
 import '../sections/behavior_section.dart';
 import '../sections/connection_section.dart';
@@ -11,8 +12,7 @@ import '../widgets/settings_section_header.dart';
 
 /// カテゴリの内容（タブレット右ペイン IndexedStack 子 / スマホ詳細 push 中身 共用）。
 ///
-/// 先頭にカテゴリ名ヘッダ（Semantics heading は P1-C4 で付与）を置き、
-/// その下に対応セクションを表示する。Behavior・About はフラット。
+/// 先頭にカテゴリ名ヘッダを置き、その下に対応セクションを表示する。
 class SettingsCategoryBody extends ConsumerWidget {
   final SettingsCategory category;
 
@@ -23,7 +23,9 @@ class SettingsCategoryBody extends ConsumerWidget {
     final l10n = context.l10n;
     return ListView(
       key: const Key('settingsScrollArea'),
-      padding: const EdgeInsets.only(bottom: 100),
+      padding: const EdgeInsets.only(
+        bottom: MuxSizes.bottomNav + MuxSizes.ctlH,
+      ),
       children: [
         SettingsSectionHeader(title: category.labelKey(l10n)),
         switch (category) {

@@ -1,22 +1,18 @@
 import 'package:flutter/material.dart';
-import 'package:google_fonts/google_fonts.dart';
 
 import '../../l10n/l10n_ext.dart';
 import '../../services/backend/domain/multiplexer_backend.dart'
     show MultiplexerBackendKind;
 import '../../services/backend/domain/multiplexer_session.dart'
     show MultiplexerSession;
-import '../../theme/design_colors.dart';
+import '../../theme/mux_tokens.dart';
+import '../../widgets/mux_badge.dart';
+import '../../widgets/mux_button.dart';
+import '../../widgets/mux_press.dart';
+import '../../widgets/mux_row.dart';
 
-/// カード展開時のセッション一覧パネル。
-///
-/// 元は `_ConnectionCardState._buildDomainExpandedContent`（private）。
-/// **provider を watch しない** StatelessWidget。導出済みの値
-/// （`liveWindowCounts`）とコールバックを props で受領する。
 class ExpandedSessionsPanel extends StatelessWidget {
   final List<MultiplexerSession> sessions;
-
-  /// アクティブセッション由来の最新ウィンドウ数（呼出側 State が導出）。
   final Map<String, int> liveWindowCounts;
   final bool isLoading;
   final String? sessionError;
@@ -25,12 +21,7 @@ class ExpandedSessionsPanel extends StatelessWidget {
   final VoidCallback onNewSession;
   final VoidCallback onEdit;
   final VoidCallback onDelete;
-
-  /// セッション行タップ（Terminal を開く）。実際の遷移は呼出側が行う。
   final void Function(String sessionName, String? sessionId) onSessionTap;
-
-  /// セッション行の Kill ボタン（tmux: kill / herdr: workspace close）。
-  /// [isLoading] 中は無効化される。
   final void Function(MultiplexerSession session) onKill;
 
   const ExpandedSessionsPanel({
@@ -52,163 +43,109 @@ class ExpandedSessionsPanel extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final isDark = Theme.of(context).brightness == Brightness.dark;
-    final colorScheme = Theme.of(context).colorScheme;
-    return Container(
-      decoration: BoxDecoration(
-        color: isDark ? const Color(0xFF15161C) : const Color(0xFFF8F9FA),
-        border: Border(
-          top: BorderSide(
-            color: isDark ? DesignColors.borderDark : DesignColors.borderLight,
+    final tokens = context.mux;
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        Padding(
+          padding: const EdgeInsets.only(top: 12, bottom: 4),
+          child: Row(
+            children: [
+              Expanded(
+                child: Text(
+                  context.l10n.connActiveSessions,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: tokens.textSection,
+                ),
+              ),
+              MuxIconButton(
+                icon: Icons.refresh,
+                tooltip: context.l10n.connReloadSessions,
+                onPressed: isLoading ? null : onReload,
+              ),
+            ],
           ),
         ),
-        borderRadius: const BorderRadius.vertical(bottom: Radius.circular(12)),
-      ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          // Sessions Section Header with Reload Button
-          Padding(
-            padding: const EdgeInsets.fromLTRB(16, 12, 16, 8),
-            child: Row(
-              children: [
-                Text(
-                  context.l10n.connActiveSessions,
-                  style: GoogleFonts.spaceGrotesk(
-                    fontSize: 10,
-                    fontWeight: FontWeight.w700,
-                    color: isDark
-                        ? DesignColors.textMuted
-                        : DesignColors.textMutedLight,
-                    letterSpacing: 1.5,
-                  ),
-                ),
-                const Spacer(),
-                SizedBox(
-                  width: 24,
-                  height: 24,
-                  child: IconButton(
-                    padding: EdgeInsets.zero,
-                    iconSize: 16,
-                    icon: Icon(
-                      Icons.refresh,
-                      color: isDark
-                          ? DesignColors.textMuted
-                          : DesignColors.textMutedLight,
-                    ),
-                    onPressed: isLoading ? null : onReload,
-                    tooltip: context.l10n.connReloadSessions,
-                  ),
-                ),
-              ],
-            ),
-          ),
-          // Sessions List
-          if (isLoading)
-            const Padding(
-              padding: EdgeInsets.all(16),
-              child: Center(
-                child: SizedBox(
-                  width: 20,
-                  height: 20,
-                  child: CircularProgressIndicator(strokeWidth: 2),
-                ),
-              ),
-            )
-          else if (sessionError != null)
-            Padding(
-              padding: const EdgeInsets.all(16),
-              child: Text(
-                sessionError!,
-                style: GoogleFonts.jetBrainsMono(
-                  fontSize: 12,
-                  color: DesignColors.error,
-                ),
-              ),
-            )
-          else if (sessions.isEmpty)
-            Padding(
-              padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
-              child: Text(
-                _isHerdr
-                    ? context.l10n.connNoWorkspacesFound
-                    : context.l10n.connNoSessionsFound,
-                style: GoogleFonts.jetBrainsMono(
-                  fontSize: 12,
-                  color: isDark
-                      ? DesignColors.textMuted
-                      : DesignColors.textMutedLight,
-                ),
-              ),
-            )
-          else
-            ..._buildSessionRows(context, colorScheme, isDark),
-          // New Session / New Workspace ボタン（Q-05: herdr でも有効化）
-          Padding(
-            padding: const EdgeInsets.fromLTRB(16, 8, 16, 8),
-            child: OutlinedButton.icon(
-              onPressed: onNewSession,
-              icon: const Icon(Icons.add, size: 16),
-              label: Text(
-                _isHerdr
-                    ? context.l10n.connNewWorkspace
-                    : context.l10n.connNewSession,
-              ),
-              style: OutlinedButton.styleFrom(
-                foregroundColor: colorScheme.primary.withValues(alpha: 0.8),
-                side: BorderSide(
-                  color: colorScheme.primary.withValues(alpha: 0.3),
-                  style: BorderStyle.solid,
-                ),
-                padding: const EdgeInsets.symmetric(vertical: 10),
-                minimumSize: const Size(double.infinity, 0),
+        if (isLoading)
+          const Padding(
+            padding: EdgeInsets.symmetric(vertical: 16),
+            child: Center(
+              child: SizedBox(
+                width: 20,
+                height: 20,
+                child: CircularProgressIndicator(strokeWidth: 2),
               ),
             ),
-          ),
-          Divider(
-            color: isDark ? DesignColors.borderDark : DesignColors.borderLight,
-            height: 1,
-          ),
-          // Action Buttons
+          )
+        else if (sessionError != null)
           Padding(
-            padding: const EdgeInsets.all(12),
-            child: Row(
-              children: [
-                Expanded(
-                  child: TextButton.icon(
-                    onPressed: onEdit,
-                    icon: const Icon(Icons.edit, size: 16),
-                    label: Text(context.l10n.connEdit),
-                    style: TextButton.styleFrom(
-                      foregroundColor: isDark
-                          ? DesignColors.textSecondary
-                          : DesignColors.textSecondaryLight,
-                    ),
-                  ),
-                ),
-                Expanded(
-                  child: TextButton.icon(
-                    onPressed: onDelete,
-                    icon: const Icon(Icons.delete, size: 16),
-                    label: Text(context.l10n.connDelete),
-                    style: TextButton.styleFrom(
-                      foregroundColor: DesignColors.error,
-                    ),
-                  ),
-                ),
-              ],
+            padding: const EdgeInsets.symmetric(vertical: 12),
+            child: Text(
+              sessionError!,
+              style: tokens.textMeta.copyWith(color: tokens.bad),
             ),
+          )
+        else if (sessions.isEmpty)
+          Padding(
+            padding: const EdgeInsets.symmetric(vertical: 12),
+            child: Text(
+              _isHerdr
+                  ? context.l10n.connNoWorkspacesFound
+                  : context.l10n.connNoSessionsFound,
+              style: tokens.textMeta,
+            ),
+          )
+        else
+          MuxSection(
+            showDivider: true,
+            dividerIndent: 34,
+            children: _buildSessionRows(),
           ),
-        ],
-      ),
+        Padding(
+          padding: const EdgeInsets.symmetric(vertical: 8),
+          child: MuxButton(
+            label: _isHerdr
+                ? context.l10n.connNewWorkspace
+                : context.l10n.connNewSession,
+            icon: Icons.add,
+            variant: MuxButtonVariant.primary,
+            expanded: true,
+            onPressed: onNewSession,
+          ),
+        ),
+        Container(height: 1, color: tokens.l1),
+        Padding(
+          padding: const EdgeInsets.symmetric(vertical: 8),
+          child: Row(
+            children: [
+              Expanded(
+                child: MuxButton(
+                  label: context.l10n.connEdit,
+                  icon: Icons.edit,
+                  variant: MuxButtonVariant.quiet,
+                  expanded: true,
+                  onPressed: onEdit,
+                ),
+              ),
+              const SizedBox(width: MuxSpacing.gapSm),
+              Expanded(
+                child: MuxButton(
+                  label: context.l10n.connDelete,
+                  icon: Icons.delete,
+                  variant: MuxButtonVariant.danger,
+                  expanded: true,
+                  onPressed: onDelete,
+                ),
+              ),
+            ],
+          ),
+        ),
+      ],
     );
   }
 
-  List<Widget> _buildSessionRows(
-    BuildContext context,
-    ColorScheme colorScheme,
-    bool isDark,
-  ) {
+  List<Widget> _buildSessionRows() {
     return sessions.map((session) {
       final windowCount =
           liveWindowCounts[session.id ?? session.name] ?? session.windowCount;
@@ -218,25 +155,17 @@ class ExpandedSessionsPanel extends StatelessWidget {
         onTap: () => onSessionTap(session.name, session.id),
         onKill: isLoading ? null : () => onKill(session),
         isHerdr: _isHerdr,
-        colorScheme: colorScheme,
-        isDark: isDark,
       );
     }).toList();
   }
 }
 
-/// 共通 domain のセッション行（terminal アイコン・名前・window 数・状態・Kill）。
-///
-/// 元は `_ConnectionCardState._buildDomainSessionItems`（private）。導出済みの
-/// [windowCount] とコールバックを props で受領する。
 class SessionRow extends StatelessWidget {
   final MultiplexerSession session;
   final int windowCount;
   final VoidCallback onTap;
   final VoidCallback? onKill;
   final bool isHerdr;
-  final ColorScheme colorScheme;
-  final bool isDark;
 
   const SessionRow({
     super.key,
@@ -245,114 +174,61 @@ class SessionRow extends StatelessWidget {
     required this.onTap,
     required this.onKill,
     required this.isHerdr,
-    required this.colorScheme,
-    required this.isDark,
   });
 
   @override
   Widget build(BuildContext context) {
+    final tokens = context.mux;
     final isAttached = session.attached;
-    return InkWell(
-      // タップで Terminal を開く（tmux / herdr とも mutation 可能な
-      // TerminalScreen に遷移する・Q-05）
+    return MuxPress(
       onTap: onTap,
-      child: Padding(
-        padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
-        child: Row(
-          children: [
-            Icon(
-              Icons.terminal,
-              size: 16,
-              color: isAttached
-                  ? colorScheme.primary
-                  : (isDark
-                        ? DesignColors.textMuted
-                        : DesignColors.textMutedLight),
-            ),
-            const SizedBox(width: 12),
-            Expanded(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text(
-                    session.name,
-                    style: GoogleFonts.spaceGrotesk(
-                      fontSize: 14,
-                      fontWeight: FontWeight.w500,
-                      color: colorScheme.onSurface,
+      borderRadius: 0,
+      semanticLabel: session.name,
+      child: ConstrainedBox(
+        constraints: const BoxConstraints(minHeight: MuxSizes.rowLg),
+        child: Padding(
+          padding: const EdgeInsets.symmetric(vertical: 6),
+          child: Row(
+            children: [
+              Icon(Icons.terminal, size: 20, color: tokens.t2),
+              const SizedBox(width: 14),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    Text(
+                      session.name,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: tokens.textBody,
                     ),
-                  ),
-                  Text(
-                    context.l10n.connWindowsCount(windowCount),
-                    style: GoogleFonts.jetBrainsMono(
-                      fontSize: 11,
-                      color: isDark
-                          ? DesignColors.textMuted
-                          : DesignColors.textMutedLight,
+                    Text(
+                      context.l10n.connWindowsCount(windowCount),
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: tokens.textMeta,
                     ),
-                  ),
-                ],
-              ),
-            ),
-            // Status Badge（Attached / Detached）
-            Container(
-              padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
-              decoration: BoxDecoration(
-                color: isAttached
-                    ? (isDark
-                          ? DesignColors.connectedCardDark.withValues(
-                              alpha: 0.5,
-                            )
-                          : DesignColors.connectedCardLight)
-                    : (isDark
-                          ? DesignColors.borderDark
-                          : DesignColors.borderLight),
-                borderRadius: BorderRadius.circular(4),
-                border: Border.all(
-                  color: isAttached
-                      ? (isDark
-                            ? DesignColors.connectedCardBorderDark.withValues(
-                                alpha: 0.7,
-                              )
-                            : DesignColors.connectedCardBorderLight)
-                      : (isDark
-                            ? DesignColors.borderDark
-                            : DesignColors.borderLight),
+                  ],
                 ),
               ),
-              child: Text(
-                isAttached
+              const SizedBox(width: MuxSpacing.gapSm),
+              MuxBadge(
+                label: isAttached
                     ? context.l10n.connAttached
                     : context.l10n.connDetached,
-                style: GoogleFonts.jetBrainsMono(
-                  fontSize: 10,
-                  fontWeight: FontWeight.w500,
-                  color: isAttached
-                      ? (isDark
-                            ? DesignColors.connectedCardTextDark
-                            : DesignColors.connectedCardTextLight)
-                      : (isDark
-                            ? DesignColors.textMuted
-                            : DesignColors.textMutedLight),
-                ),
+                tone: isAttached ? MuxTone.ok : MuxTone.muted,
               ),
-            ),
-            // Kill ボタン（tmux: Kill Session / herdr: Kill Workspace・Q-05）
-            const SizedBox(width: 4),
-            SizedBox(
-              width: 24,
-              height: 24,
-              child: IconButton(
-                padding: EdgeInsets.zero,
-                iconSize: 16,
-                icon: const Icon(Icons.delete, color: DesignColors.error),
-                onPressed: onKill,
+              MuxIconButton(
+                icon: Icons.delete,
                 tooltip: isHerdr
                     ? context.l10n.connKillWorkspaceTooltip
                     : context.l10n.connKillSessionTooltip,
+                onPressed: onKill,
+                color: tokens.bad,
               ),
-            ),
-          ],
+            ],
+          ),
         ),
       ),
     );

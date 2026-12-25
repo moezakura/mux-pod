@@ -4,10 +4,14 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../../l10n/app_localizations.dart';
 import '../../../l10n/l10n_ext.dart';
 import '../../../providers/settings_provider.dart';
+import '../../../theme/mux_tokens.dart';
 import '../../../widgets/dialogs/font_family_dialog.dart';
 import '../../../widgets/dialogs/font_size_dialog.dart';
 import '../../../widgets/dialogs/min_font_size_dialog.dart';
 import '../../../widgets/dialogs/theme_dialog.dart';
+import '../../../widgets/mux_row.dart';
+import '../../../widgets/mux_sheet.dart';
+import '../../../widgets/mux_switch.dart';
 import '../pickers/adjust_mode_picker.dart';
 import '../pickers/language_picker.dart';
 import '../pickers/orientation_picker.dart';
@@ -29,161 +33,199 @@ class DisplaySection extends ConsumerWidget {
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
         SettingsSectionHeader(title: l10n.settingsGroupAppearance),
-        ListTile(
-          leading: const Icon(Icons.dark_mode),
-          title: Text(l10n.settingsTheme),
-          subtitle: Text(settings.darkMode ? l10n.themeDark : l10n.themeLight),
-          onTap: () async {
-            final isDark = await showDialog<bool>(
-              context: context,
-              builder: (context) => ThemeDialog(isDarkMode: settings.darkMode),
-            );
-            if (isDark != null) {
-              ref.read(settingsProvider.notifier).setDarkMode(isDark);
-            }
-          },
-        ),
-        ListTile(
-          leading: const Icon(Icons.language),
-          title: Text(l10n.settingsLanguage),
-          subtitle: Text(_languageLabel(l10n, settings.language)),
-          onTap: () => showLanguagePicker(context, ref, settings.language),
-        ),
-        const Divider(),
-        SettingsSectionHeader(title: l10n.settingsGroupTerminal),
-        SwitchListTile(
-          secondary: const Icon(Icons.abc),
-          title: Text(l10n.settingsShowCursor),
-          subtitle: Text(l10n.settingsShowCursorDescription),
-          value: settings.showTerminalCursor,
-          onChanged: (value) {
-            ref.read(settingsProvider.notifier).setShowTerminalCursor(value);
-          },
-        ),
-        SwitchListTile(
-          secondary: const Icon(Icons.link),
-          title: Text(l10n.settingsOpenLinksDirectly),
-          subtitle: Text(l10n.settingsOpenLinksDirectlyDescription),
-          value: settings.openLinksDirectly,
-          onChanged: (value) {
-            ref.read(settingsProvider.notifier).setOpenLinksDirectly(value);
-          },
-        ),
-        SwitchListTile(
-          secondary: const Icon(Icons.science),
-          title: Text(l10n.settingsExperimentalHerdrCaretPositionTitle),
-          subtitle: Text(
-            l10n.settingsExperimentalHerdrCaretPositionDescription,
-          ),
-          value: settings.experimentalHerdrCaretPositionEnabled,
-          onChanged: (value) {
-            ref
-                .read(settingsProvider.notifier)
-                .setExperimentalHerdrCaretPositionEnabled(value);
-          },
-        ),
-        SwitchListTile(
-          secondary: const Icon(Icons.science),
-          title: Text(l10n.settingsExperimentalHerdrHyperlinksTitle),
-          subtitle: Text(l10n.settingsExperimentalHerdrHyperlinksDescription),
-          value: settings.experimentalHerdrHyperlinksEnabled,
-          onChanged: (value) {
-            ref
-                .read(settingsProvider.notifier)
-                .setExperimentalHerdrHyperlinksEnabled(value);
-          },
-        ),
-        ListTile(
-          leading: const Icon(Icons.tune),
-          title: Text(l10n.settingsAdjustMode),
-          subtitle: Text(_adjustModeLabel(l10n, settings.adjustMode)),
-          onTap: () => showAdjustModePicker(context, ref, settings.adjustMode),
-        ),
-        ListTile(
-          leading: const Icon(Icons.text_fields),
-          title: Text(l10n.settingsFontSize),
-          subtitle: Text(
-            settings.isAutoFit
-                ? l10n.settingsFontSizeAutoFit(settings.fontSize.toInt())
-                : '${settings.fontSize.toInt()} pt',
-          ),
-          enabled: !settings.isAutoFit,
-          onTap: settings.isAutoFit
-              ? null
-              : () async {
-                  final size = await showDialog<double>(
-                    context: context,
-                    builder: (context) =>
-                        FontSizeDialog(currentSize: settings.fontSize),
-                  );
-                  if (size != null) {
-                    ref.read(settingsProvider.notifier).setFontSize(size);
-                  }
-                },
-        ),
-        ListTile(
-          leading: const Icon(Icons.font_download),
-          title: Text(l10n.settingsFontFamily),
-          subtitle: Text(settings.fontFamily),
-          onTap: () async {
-            final family = await showDialog<String>(
-              context: context,
-              builder: (context) =>
-                  FontFamilyDialog(currentFamily: settings.fontFamily),
-            );
-            if (family != null) {
-              ref.read(settingsProvider.notifier).setFontFamily(family);
-            }
-          },
-        ),
-        ListTile(
-          leading: const Icon(Icons.format_size),
-          title: Text(l10n.settingsMinimumFontSize),
-          subtitle: Text(
-            settings.isAutoFit
-                ? l10n.settingsMinFontSizeAutoFitLimit(
-                    settings.minFontSize.toInt(),
-                  )
-                : l10n.settingsMinFontSizeNotUsed(settings.minFontSize.toInt()),
-          ),
-          enabled: settings.isAutoFit,
-          onTap: settings.isAutoFit
-              ? () async {
-                  final size = await showDialog<double>(
-                    context: context,
-                    builder: (context) =>
-                        MinFontSizeDialog(currentSize: settings.minFontSize),
-                  );
-                  if (size != null) {
-                    ref.read(settingsProvider.notifier).setMinFontSize(size);
-                  }
+        MuxSection(
+          children: [
+            MuxRow(
+              leading: const Icon(Icons.dark_mode),
+              title: l10n.settingsTheme,
+              subtitle: settings.darkMode ? l10n.themeDark : l10n.themeLight,
+              showChevron: true,
+              onTap: () async {
+                final isDark = await showMuxSheet<bool>(
+                  context,
+                  builder: (context, controller) =>
+                      ThemeDialog(isDarkMode: settings.darkMode),
+                );
+                if (isDark != null) {
+                  ref.read(settingsProvider.notifier).setDarkMode(isDark);
                 }
-              : null,
+              },
+            ),
+            MuxRow(
+              leading: const Icon(Icons.language),
+              title: l10n.settingsLanguage,
+              subtitle: _languageLabel(l10n, settings.language),
+              showChevron: true,
+              onTap: () => showLanguagePicker(context, ref, settings.language),
+            ),
+          ],
         ),
-        const Divider(),
+        const SizedBox(height: MuxSpacing.gapMd),
+        SettingsSectionHeader(title: l10n.settingsGroupTerminal),
+        MuxSection(
+          children: [
+            MuxRow(
+              leading: const Icon(Icons.abc),
+              title: l10n.settingsShowCursor,
+              subtitle: l10n.settingsShowCursorDescription,
+              trailing: MuxSwitch(
+                value: settings.showTerminalCursor,
+                onChanged: (value) {
+                  ref
+                      .read(settingsProvider.notifier)
+                      .setShowTerminalCursor(value);
+                },
+              ),
+            ),
+            MuxRow(
+              leading: const Icon(Icons.link),
+              title: l10n.settingsOpenLinksDirectly,
+              subtitle: l10n.settingsOpenLinksDirectlyDescription,
+              trailing: MuxSwitch(
+                value: settings.openLinksDirectly,
+                onChanged: (value) {
+                  ref
+                      .read(settingsProvider.notifier)
+                      .setOpenLinksDirectly(value);
+                },
+              ),
+            ),
+            MuxRow(
+              leading: const Icon(Icons.science),
+              title: l10n.settingsExperimentalHerdrCaretPositionTitle,
+              subtitle: l10n.settingsExperimentalHerdrCaretPositionDescription,
+              trailing: MuxSwitch(
+                value: settings.experimentalHerdrCaretPositionEnabled,
+                onChanged: (value) {
+                  ref
+                      .read(settingsProvider.notifier)
+                      .setExperimentalHerdrCaretPositionEnabled(value);
+                },
+              ),
+            ),
+            MuxRow(
+              leading: const Icon(Icons.science),
+              title: l10n.settingsExperimentalHerdrHyperlinksTitle,
+              subtitle: l10n.settingsExperimentalHerdrHyperlinksDescription,
+              trailing: MuxSwitch(
+                value: settings.experimentalHerdrHyperlinksEnabled,
+                onChanged: (value) {
+                  ref
+                      .read(settingsProvider.notifier)
+                      .setExperimentalHerdrHyperlinksEnabled(value);
+                },
+              ),
+            ),
+            MuxRow(
+              leading: const Icon(Icons.tune),
+              title: l10n.settingsAdjustMode,
+              subtitle: _adjustModeLabel(l10n, settings.adjustMode),
+              showChevron: true,
+              onTap: () =>
+                  showAdjustModePicker(context, ref, settings.adjustMode),
+            ),
+            MuxRow(
+              leading: const Icon(Icons.text_fields),
+              title: l10n.settingsFontSize,
+              subtitle: settings.isAutoFit
+                  ? l10n.settingsFontSizeAutoFit(settings.fontSize.toInt())
+                  : '${settings.fontSize.toInt()} pt',
+              enabled: !settings.isAutoFit,
+              showChevron: true,
+              onTap: settings.isAutoFit
+                  ? null
+                  : () async {
+                      final size = await showMuxSheet<double>(
+                        context,
+                        builder: (context, controller) =>
+                            FontSizeDialog(currentSize: settings.fontSize),
+                      );
+                      if (size != null) {
+                        ref.read(settingsProvider.notifier).setFontSize(size);
+                      }
+                    },
+            ),
+            MuxRow(
+              leading: const Icon(Icons.font_download),
+              title: l10n.settingsFontFamily,
+              subtitle: settings.fontFamily,
+              showChevron: true,
+              onTap: () async {
+                final family = await showMuxSheet<String>(
+                  context,
+                  builder: (context, controller) =>
+                      FontFamilyDialog(currentFamily: settings.fontFamily),
+                );
+                if (family != null) {
+                  ref.read(settingsProvider.notifier).setFontFamily(family);
+                }
+              },
+            ),
+            MuxRow(
+              leading: const Icon(Icons.format_size),
+              title: l10n.settingsMinimumFontSize,
+              subtitle: settings.isAutoFit
+                  ? l10n.settingsMinFontSizeAutoFitLimit(
+                      settings.minFontSize.toInt(),
+                    )
+                  : l10n.settingsMinFontSizeNotUsed(
+                      settings.minFontSize.toInt(),
+                    ),
+              enabled: settings.isAutoFit,
+              showChevron: true,
+              onTap: settings.isAutoFit
+                  ? () async {
+                      final size = await showMuxSheet<double>(
+                        context,
+                        builder: (context, controller) => MinFontSizeDialog(
+                          currentSize: settings.minFontSize,
+                        ),
+                      );
+                      if (size != null) {
+                        ref
+                            .read(settingsProvider.notifier)
+                            .setMinFontSize(size);
+                      }
+                    }
+                  : null,
+            ),
+          ],
+        ),
+        const SizedBox(height: MuxSpacing.gapMd),
         SettingsSectionHeader(title: l10n.settingsGroupScreen),
-        SwitchListTile(
-          secondary: const Icon(Icons.brightness_high),
-          title: Text(l10n.settingsKeepScreenOn),
-          subtitle: Text(l10n.settingsKeepScreenOnDescription),
-          value: settings.keepScreenOn,
-          onChanged: (value) {
-            ref.read(settingsProvider.notifier).setKeepScreenOn(value);
-          },
-        ),
-        ListTile(
-          leading: const Icon(Icons.screen_rotation),
-          title: Text(l10n.settingsScreenOrientation),
-          subtitle: Text(_orientationLabel(l10n, settings.screenOrientation)),
-          onTap: () =>
-              showOrientationPicker(context, ref, settings.screenOrientation),
-        ),
-        ListTile(
-          leading: const Icon(Icons.speed),
-          title: Text(l10n.settingsMaxRefreshRate),
-          subtitle: Text(_refreshRateLabel(l10n, settings.refreshRate)),
-          onTap: () =>
-              showRefreshRatePicker(context, ref, settings.refreshRate),
+        MuxSection(
+          children: [
+            MuxRow(
+              leading: const Icon(Icons.brightness_high),
+              title: l10n.settingsKeepScreenOn,
+              subtitle: l10n.settingsKeepScreenOnDescription,
+              trailing: MuxSwitch(
+                value: settings.keepScreenOn,
+                onChanged: (value) {
+                  ref.read(settingsProvider.notifier).setKeepScreenOn(value);
+                },
+              ),
+            ),
+            MuxRow(
+              leading: const Icon(Icons.screen_rotation),
+              title: l10n.settingsScreenOrientation,
+              subtitle: _orientationLabel(l10n, settings.screenOrientation),
+              showChevron: true,
+              onTap: () => showOrientationPicker(
+                context,
+                ref,
+                settings.screenOrientation,
+              ),
+            ),
+            MuxRow(
+              leading: const Icon(Icons.speed),
+              title: l10n.settingsMaxRefreshRate,
+              subtitle: _refreshRateLabel(l10n, settings.refreshRate),
+              showChevron: true,
+              onTap: () =>
+                  showRefreshRatePicker(context, ref, settings.refreshRate),
+            ),
+          ],
         ),
       ],
     );

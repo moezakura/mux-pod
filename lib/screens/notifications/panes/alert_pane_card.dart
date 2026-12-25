@@ -1,16 +1,14 @@
 import 'package:flutter/material.dart';
-import 'package:google_fonts/google_fonts.dart';
 
 import '../../../l10n/l10n_ext.dart';
 import '../../../providers/notification_panes_provider.dart';
-
-import '../../../theme/design_colors.dart';
+import '../../../theme/app_theme.dart';
+import '../../../theme/mux_tokens.dart';
+import '../../../widgets/mux_badge.dart';
+import '../../../widgets/mux_press.dart';
 import 'alert_flag_style.dart';
 
-/// アラートペインカード（通知一覧の 1 枚分の表示）。
-///
-/// タップ・スワイプ破棄のコールバックは親（[NotificationPanesScreen] の
-/// State）から props で受け取り、自身では状態を持たない表示専用 widget。
+/// Flat alert row with tap-to-jump and swipe-to-dismiss actions.
 class AlertPaneCard extends StatelessWidget {
   final AlertPane alert;
   final VoidCallback onTap;
@@ -25,190 +23,105 @@ class AlertPaneCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final isDark = Theme.of(context).brightness == Brightness.dark;
-    final colorScheme = Theme.of(context).colorScheme;
+    final tokens = context.mux;
+    final flag = alert.primaryFlag;
+    final tone = alertFlagTone(flag);
+    final mono = AppTheme.monoTextStyle.fontFamily;
+    final meta = [
+      context.l10n.notifWindowPosition(alert.windowIndex, alert.windowName),
+      context.l10n.notifPanePosition(alert.paneIndex),
+      if (alert.currentCommand != null) ' • ${alert.currentCommand}',
+    ].join();
 
     return Dismissible(
       key: Key(alert.key),
       direction: DismissDirection.endToStart,
       onDismissed: (_) => onDismiss(),
       background: Container(
+        color: tokens.badTint,
         alignment: Alignment.centerRight,
         padding: const EdgeInsets.only(right: 20),
-        decoration: BoxDecoration(
-          color: DesignColors.error.withValues(alpha: 0.2),
-          borderRadius: BorderRadius.circular(12),
-        ),
-        child: Column(
-          mainAxisAlignment: MainAxisAlignment.center,
+        child: Row(
+          mainAxisSize: MainAxisSize.min,
           children: [
-            const Icon(Icons.notifications_off, color: DesignColors.error),
-            const SizedBox(height: 4),
+            Icon(Icons.notifications_off, size: 18, color: tokens.badInk),
+            const SizedBox(width: 6),
             Text(
               context.l10n.notifDismiss,
-              style: GoogleFonts.spaceGrotesk(
-                fontSize: 11,
-                color: DesignColors.error,
-              ),
+              style: tokens.textCap.copyWith(color: tokens.badInk),
             ),
           ],
         ),
       ),
-      child: InkWell(
+      child: MuxPress(
+        borderRadius: 0,
         onTap: onTap,
-        borderRadius: BorderRadius.circular(12),
-        child: Container(
-          padding: const EdgeInsets.all(16),
-          decoration: BoxDecoration(
-            color: isDark
-                ? DesignColors.surfaceDark
-                : DesignColors.surfaceLight,
-            borderRadius: BorderRadius.circular(12),
-            border: Border.all(
-              color: isDark
-                  ? DesignColors.borderDark
-                  : DesignColors.borderLight,
-            ),
-            boxShadow: [
-              BoxShadow(
-                color: Colors.black.withValues(alpha: isDark ? 0.2 : 0.1),
-                blurRadius: 8,
-                offset: const Offset(0, 2),
-              ),
-            ],
-          ),
-          child: Row(
-            children: [
-              // Flag Icon
-              Container(
-                width: 48,
-                height: 48,
-                decoration: BoxDecoration(
-                  color: alertFlagBackgroundColor(alert.primaryFlag, isDark),
-                  borderRadius: BorderRadius.circular(12),
-                  border: Border.all(
-                    color: alertFlagBorderColor(alert.primaryFlag, isDark),
+        child: ConstrainedBox(
+          constraints: const BoxConstraints(minHeight: MuxSizes.rowLg),
+          child: Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 10),
+            child: Row(
+              children: [
+                Container(
+                  width: 32,
+                  height: 32,
+                  decoration: BoxDecoration(
+                    color: alertFlagBackgroundColor(tokens, flag),
+                    borderRadius: BorderRadius.circular(MuxRadii.rCtl),
+                    border: Border.all(
+                      color: alertFlagBorderColor(tokens, flag),
+                    ),
+                  ),
+                  child: Icon(
+                    alertFlagIcon(flag),
+                    size: 18,
+                    color: alertFlagIconColor(tokens, flag),
                   ),
                 ),
-                child: Icon(
-                  alertFlagIcon(alert.primaryFlag),
-                  size: 24,
-                  color: alertFlagIconColor(alert.primaryFlag),
-                ),
-              ),
-              const SizedBox(width: 16),
-              // Info
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(
-                      '${alert.connectionName}: ${alert.sessionName}',
-                      style: GoogleFonts.spaceGrotesk(
-                        fontSize: 16,
-                        fontWeight: FontWeight.w700,
-                        color: colorScheme.onSurface,
-                        letterSpacing: 0.3,
-                      ),
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                    ),
-                    const SizedBox(height: 4),
-                    Text(
-                      alert.host,
-                      style: GoogleFonts.jetBrainsMono(
-                        fontSize: 12,
-                        color: isDark
-                            ? DesignColors.textMuted
-                            : DesignColors.textMutedLight,
-                      ),
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                    ),
-                    const SizedBox(height: 4),
-                    Row(
-                      children: [
-                        Flexible(
-                          child: Text(
-                            context.l10n.notifWindowPosition(
-                              alert.windowIndex,
-                              alert.windowName,
-                            ),
-                            style: GoogleFonts.jetBrainsMono(
-                              fontSize: 11,
-                              color: isDark
-                                  ? DesignColors.textMuted
-                                  : DesignColors.textMutedLight,
-                            ),
-                            maxLines: 1,
-                            overflow: TextOverflow.ellipsis,
-                          ),
-                        ),
-                        Flexible(
-                          child: Text(
-                            context.l10n.notifPanePosition(alert.paneIndex),
-                            style: GoogleFonts.jetBrainsMono(
-                              fontSize: 11,
-                              color: isDark
-                                  ? DesignColors.textMuted
-                                  : DesignColors.textMutedLight,
-                            ),
-                            maxLines: 1,
-                            overflow: TextOverflow.ellipsis,
-                          ),
-                        ),
-                        if (alert.currentCommand != null) ...[
-                          Text(
-                            ' • ',
-                            style: GoogleFonts.jetBrainsMono(
-                              fontSize: 11,
-                              color: isDark
-                                  ? DesignColors.textMuted
-                                  : DesignColors.textMutedLight,
-                            ),
-                          ),
-                          Flexible(
+                const SizedBox(width: 12),
+                Expanded(
+                  child: Column(
+                    mainAxisSize: MainAxisSize.min,
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Row(
+                        children: [
+                          Expanded(
                             child: Text(
-                              alert.currentCommand!,
-                              style: GoogleFonts.jetBrainsMono(
-                                fontSize: 11,
-                                color: isDark
-                                    ? DesignColors.textMuted
-                                    : DesignColors.textMutedLight,
+                              '${alert.connectionName}: ${alert.sessionName}',
+                              style: tokens.textBody.copyWith(
+                                fontWeight: FontWeight.w500,
                               ),
                               maxLines: 1,
                               overflow: TextOverflow.ellipsis,
                             ),
                           ),
+                          const SizedBox(width: 8),
+                          MuxBadge(
+                            label: alertFlagLabel(context.l10n, flag),
+                            tone: tone,
+                          ),
                         ],
-                      ],
-                    ),
-                  ],
-                ),
-              ),
-              // Flag Badge
-              Container(
-                padding: const EdgeInsets.symmetric(
-                  horizontal: 10,
-                  vertical: 4,
-                ),
-                decoration: BoxDecoration(
-                  color: alertFlagBadgeBackground(alert.primaryFlag, isDark),
-                  borderRadius: BorderRadius.circular(6),
-                  border: Border.all(
-                    color: alertFlagBadgeBorder(alert.primaryFlag, isDark),
+                      ),
+                      const SizedBox(height: 2),
+                      Text(
+                        alert.host,
+                        style: tokens.textMeta.copyWith(fontFamily: mono),
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                      ),
+                      const SizedBox(height: 2),
+                      Text(
+                        meta,
+                        style: tokens.textMeta.copyWith(fontFamily: mono),
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                      ),
+                    ],
                   ),
                 ),
-                child: Text(
-                  alertFlagLabel(context.l10n, alert.primaryFlag),
-                  style: GoogleFonts.jetBrainsMono(
-                    fontSize: 11,
-                    fontWeight: FontWeight.w500,
-                    color: alertFlagIconColor(alert.primaryFlag),
-                  ),
-                ),
-              ),
-            ],
+              ],
+            ),
           ),
         ),
       ),

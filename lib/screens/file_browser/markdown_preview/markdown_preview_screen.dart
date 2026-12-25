@@ -6,7 +6,8 @@ import '../../../l10n/app_localizations.dart';
 import '../../../l10n/l10n_ext.dart';
 import '../../../providers/markdown_preview_provider.dart';
 import '../../../services/sftp/file_entry.dart';
-import '../../../theme/design_colors.dart';
+import '../../../theme/mux_tokens.dart';
+import '../../../widgets/mux_top_bar.dart';
 
 import 'markdown_preview_body.dart';
 import 'markdown_scroll_keys.dart';
@@ -107,14 +108,17 @@ class _MarkdownPreviewScreenState extends ConsumerState<MarkdownPreviewScreen> {
   @override
   Widget build(BuildContext context) {
     final state = ref.watch(markdownPreviewProvider);
-    final isDark = Theme.of(context).brightness == Brightness.dark;
     final l10n = context.l10n;
+    final canPop = ModalRoute.of(context)?.canPop ?? false;
 
     return Scaffold(
-      appBar: AppBar(title: Text(l10n.mdPreviewTitle)),
+      appBar: MuxTopBar(
+        title: l10n.mdPreviewTitle,
+        leading: canPop ? const MuxTopBarBackButton() : null,
+      ),
       body: Column(
         children: [
-          _buildToggleBar(context, l10n, isDark),
+          _buildToggleBar(context, l10n),
           Expanded(
             child: MarkdownPreviewBody(
               state: state,
@@ -133,11 +137,8 @@ class _MarkdownPreviewScreenState extends ConsumerState<MarkdownPreviewScreen> {
   // --- 各部位の構築 ---
 
   /// ファイル名 + Raw/Rendered トグルのバー。
-  Widget _buildToggleBar(
-    BuildContext context,
-    AppLocalizations l10n,
-    bool isDark,
-  ) {
+  Widget _buildToggleBar(BuildContext context, AppLocalizations l10n) {
+    final tokens = context.mux;
     return Padding(
       padding: const EdgeInsets.fromLTRB(16, 8, 16, 0),
       child: Row(
@@ -147,11 +148,9 @@ class _MarkdownPreviewScreenState extends ConsumerState<MarkdownPreviewScreen> {
               widget.entry.name,
               maxLines: 1,
               overflow: TextOverflow.ellipsis,
-              style: TextStyle(
-                fontSize: 12,
-                color: isDark
-                    ? DesignColors.textMuted
-                    : DesignColors.textMutedLight,
+              style: tokens.textCap.copyWith(
+                fontWeight: FontWeight.w400,
+                color: tokens.t3,
               ),
             ),
           ),

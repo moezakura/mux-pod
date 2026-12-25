@@ -5,6 +5,12 @@ import 'package:uuid/uuid.dart';
 import '../../l10n/l10n_ext.dart';
 import '../../providers/key_provider.dart';
 import '../../services/keychain/ssh_key_service.dart';
+import '../../theme/mux_tokens.dart';
+import '../../widgets/mux_badge.dart';
+import '../../widgets/mux_button.dart';
+import '../../widgets/mux_text_field.dart';
+import '../../widgets/mux_toast.dart';
+import '../../widgets/mux_top_bar.dart';
 
 /// SSH鍵生成画面
 class KeyGenerateScreen extends ConsumerStatefulWidget {
@@ -30,28 +36,37 @@ class _KeyGenerateScreenState extends ConsumerState<KeyGenerateScreen> {
 
   @override
   Widget build(BuildContext context) {
+    final tokens = context.mux;
+    final l10n = context.l10n;
+
     return Scaffold(
-      appBar: AppBar(title: Text(context.l10n.keyMgmtGenerateTitle)),
+      appBar: MuxTopBar(
+        title: l10n.keyMgmtGenerateTitle,
+        leading: const MuxTopBarBackButton(),
+      ),
       body: Form(
         key: _formKey,
         child: ListView(
-          padding: const EdgeInsets.all(16),
+          padding: const EdgeInsets.all(MuxSpacing.pagePad),
           children: [
-            TextFormField(
-              controller: _nameController,
-              decoration: InputDecoration(
-                labelText: context.l10n.keyMgmtKeyName,
-                hintText: context.l10n.keyMgmtKeyNameHint,
-              ),
-              validator: (value) {
-                if (value == null || value.isEmpty) {
-                  return context.l10n.keyMgmtNameRequired;
+            FormField<String>(
+              validator: (_) {
+                if (_nameController.text.isEmpty) {
+                  return l10n.keyMgmtNameRequired;
                 }
                 return null;
               },
+              builder: (field) {
+                return MuxTextField(
+                  controller: _nameController,
+                  label: l10n.keyMgmtKeyName,
+                  hintText: l10n.keyMgmtKeyNameHint,
+                  errorText: field.errorText,
+                );
+              },
             ),
             const SizedBox(height: 24),
-            Text(context.l10n.keyMgmtKeyType),
+            Text(l10n.keyMgmtKeyType, style: tokens.textSection),
             const SizedBox(height: 8),
             SegmentedButton<String>(
               segments: const [
@@ -67,46 +82,41 @@ class _KeyGenerateScreenState extends ConsumerState<KeyGenerateScreen> {
             ),
             if (_keyType == 'rsa') ...[
               const SizedBox(height: 16),
-              Text(context.l10n.keyMgmtRsaKeySize),
+              Text(l10n.keyMgmtRsaKeySize, style: tokens.textSection),
               Slider(
                 value: _rsaBits.toDouble(),
                 min: 2048,
                 max: 4096,
                 divisions: 2,
-                label: context.l10n.keyMgmtBits(_rsaBits),
+                label: l10n.keyMgmtBits(_rsaBits),
                 onChanged: (value) {
                   setState(() {
                     _rsaBits = value.toInt();
                   });
                 },
               ),
-              Center(child: Text(context.l10n.keyMgmtBits(_rsaBits))),
+              Center(
+                child: Text(l10n.keyMgmtBits(_rsaBits), style: tokens.textMeta),
+              ),
             ],
             const SizedBox(height: 32),
-            FilledButton(
-              onPressed: _isGenerating ? null : _generate,
-              child: _isGenerating
-                  ? Row(
-                      mainAxisSize: MainAxisSize.min,
-                      children: [
-                        const SizedBox(
-                          width: 20,
-                          height: 20,
-                          child: CircularProgressIndicator(strokeWidth: 2),
-                        ),
-                        if (_statusMessage != null) ...[
-                          const SizedBox(width: 12),
-                          Text(_statusMessage!),
-                        ],
-                      ],
-                    )
-                  : Text(context.l10n.keyMgmtGenerate),
+            MuxButton(
+              label: l10n.keyMgmtGenerate,
+              variant: MuxButtonVariant.primary,
+              expanded: true,
+              minHeight: 50,
+              busy: _isGenerating,
+              onPressed: _generate,
             ),
+            if (_isGenerating && _statusMessage != null) ...[
+              const SizedBox(height: MuxSpacing.gapMd),
+              Center(child: Text(_statusMessage!, style: tokens.textMeta)),
+            ],
             if (_keyType == 'rsa') ...[
               const SizedBox(height: 8),
               Text(
-                context.l10n.keyMgmtRsaGenerationNote,
-                style: Theme.of(context).textTheme.bodySmall,
+                l10n.keyMgmtRsaGenerationNote,
+                style: tokens.textMeta,
                 textAlign: TextAlign.center,
               ),
             ],
@@ -169,17 +179,18 @@ class _KeyGenerateScreenState extends ConsumerState<KeyGenerateScreen> {
 
       if (mounted) {
         Navigator.pop(context);
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text(context.l10n.keyMgmtGeneratedSuccess(name))),
+        showMuxToast(
+          context,
+          message: context.l10n.keyMgmtGeneratedSuccess(name),
+          tone: MuxTone.ok,
         );
       }
     } catch (e) {
       if (mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(
-            content: Text(context.l10n.keyMgmtGenerateFailed('$e')),
-            backgroundColor: Theme.of(context).colorScheme.error,
-          ),
+        showMuxToast(
+          context,
+          message: context.l10n.keyMgmtGenerateFailed('$e'),
+          tone: MuxTone.bad,
         );
       }
     } finally {

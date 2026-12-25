@@ -7,7 +7,8 @@ import '../../../providers/markdown_preview_provider.dart';
 import '../../../utils/external_links.dart';
 
 import '../../../theme/app_theme.dart';
-import '../../../theme/design_colors.dart';
+import '../../../theme/mux_tokens.dart';
+import '../../../widgets/mux_button.dart';
 import '../widgets/sftp_markdown_image.dart';
 import 'markdown_code_block.dart';
 import 'markdown_scroll_keys.dart';
@@ -49,6 +50,7 @@ class MarkdownPreviewBody extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final isDark = Theme.of(context).brightness == Brightness.dark;
+    final tokens = context.mux;
     final l10n = context.l10n;
 
     if (state.isLoading) {
@@ -64,27 +66,19 @@ class MarkdownPreviewBody extends StatelessWidget {
           child: Column(
             mainAxisSize: MainAxisSize.min,
             children: [
-              Icon(
-                Icons.warning_amber_rounded,
-                size: 48,
-                color: DesignColors.error,
-              ),
+              Icon(Icons.warning_amber_rounded, size: 48, color: tokens.bad),
               const SizedBox(height: 16),
               Text(
                 state.error!,
                 textAlign: TextAlign.center,
-                style: TextStyle(
-                  fontSize: 14,
-                  color: isDark
-                      ? DesignColors.textPrimary
-                      : DesignColors.textPrimaryLight,
-                ),
+                style: tokens.textBody.copyWith(fontSize: 14, color: tokens.t1),
               ),
               const SizedBox(height: 24),
-              ElevatedButton.icon(
+              MuxButton(
+                label: l10n.mdRetry,
+                icon: Icons.refresh,
+                variant: MuxButtonVariant.primary,
                 onPressed: onReload,
-                icon: const Icon(Icons.refresh, size: 18),
-                label: Text(l10n.mdRetry),
               ),
             ],
           ),
@@ -101,32 +95,17 @@ class MarkdownPreviewBody extends StatelessWidget {
           child: Column(
             mainAxisSize: MainAxisSize.min,
             children: [
-              const Icon(
-                Icons.error_outline,
-                size: 48,
-                color: DesignColors.warning,
-              ),
+              Icon(Icons.error_outline, size: 48, color: tokens.warn),
               const SizedBox(height: 16),
               Text(
                 l10n.mdFileTooLargeTitle,
-                style: TextStyle(
-                  fontSize: 16,
-                  fontWeight: FontWeight.w600,
-                  color: isDark
-                      ? DesignColors.textPrimary
-                      : DesignColors.textPrimaryLight,
-                ),
+                style: tokens.textTitle.copyWith(fontSize: 16),
               ),
               const SizedBox(height: 8),
               Text(
                 l10n.mdFileTooLargeMessage(state.size ?? 0),
                 textAlign: TextAlign.center,
-                style: TextStyle(
-                  fontSize: 13,
-                  color: isDark
-                      ? DesignColors.textMuted
-                      : DesignColors.textMutedLight,
-                ),
+                style: tokens.textMeta.copyWith(color: tokens.t3),
               ),
             ],
           ),
@@ -147,20 +126,13 @@ class MarkdownPreviewBody extends StatelessWidget {
               Icon(
                 Icons.insert_drive_file_outlined,
                 size: 48,
-                color: isDark
-                    ? DesignColors.textMuted
-                    : DesignColors.textMutedLight,
+                color: tokens.t3,
               ),
               const SizedBox(height: 16),
               Text(
                 l10n.mdBinaryFile,
                 textAlign: TextAlign.center,
-                style: TextStyle(
-                  fontSize: 14,
-                  color: isDark
-                      ? DesignColors.textMuted
-                      : DesignColors.textMutedLight,
-                ),
+                style: tokens.textMeta.copyWith(fontSize: 14, color: tokens.t3),
               ),
             ],
           ),
@@ -173,22 +145,11 @@ class MarkdownPreviewBody extends StatelessWidget {
         child: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
-            Icon(
-              Icons.article_outlined,
-              size: 48,
-              color: isDark
-                  ? DesignColors.textMuted
-                  : DesignColors.textMutedLight,
-            ),
+            Icon(Icons.article_outlined, size: 48, color: tokens.t3),
             const SizedBox(height: 16),
             Text(
               l10n.mdEmpty,
-              style: TextStyle(
-                fontSize: 14,
-                color: isDark
-                    ? DesignColors.textMuted
-                    : DesignColors.textMutedLight,
-              ),
+              style: tokens.textMeta.copyWith(fontSize: 14, color: tokens.t3),
             ),
           ],
         ),
@@ -198,43 +159,31 @@ class MarkdownPreviewBody extends StatelessWidget {
     // 本文表示（能動ビューのみ構築・切詰めバナーは本文があるときだけ）
     return Column(
       children: [
-        if (state.isTruncated) _buildTruncatedBanner(context, isDark, l10n),
+        if (state.isTruncated) _buildTruncatedBanner(context, l10n),
         Expanded(
           child: showRendered
               ? _buildRenderedView(context, state, isDark)
-              : _buildRawView(state, isDark),
+              : _buildRawView(context, state),
         ),
       ],
     );
   }
 
   /// 切詰め保険発動時のバナー（size 不明時のみ・合意#1・M-4）。
-  Widget _buildTruncatedBanner(
-    BuildContext context,
-    bool isDark,
-    AppLocalizations l10n,
-  ) {
+  Widget _buildTruncatedBanner(BuildContext context, AppLocalizations l10n) {
+    final tokens = context.mux;
     return Container(
       width: double.infinity,
-      color: DesignColors.warning.withValues(alpha: 0.15),
+      color: tokens.warnTint,
       padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
       child: Row(
         children: [
-          const Icon(
-            Icons.warning_amber_rounded,
-            size: 16,
-            color: DesignColors.warning,
-          ),
+          Icon(Icons.warning_amber_rounded, size: 16, color: tokens.warn),
           const SizedBox(width: 8),
           Expanded(
             child: Text(
               l10n.mdTruncatedMessage,
-              style: TextStyle(
-                fontSize: 12,
-                color: isDark
-                    ? DesignColors.textSecondary
-                    : DesignColors.textSecondaryLight,
-              ),
+              style: tokens.textMeta.copyWith(fontSize: 12, color: tokens.t2),
             ),
           ),
         ],
@@ -265,19 +214,15 @@ class MarkdownPreviewBody extends StatelessWidget {
   }
 
   /// Raw ビュー（生テキスト・per-view scroll controller 付き）。
-  Widget _buildRawView(MarkdownPreviewState state, bool isDark) {
+  Widget _buildRawView(BuildContext context, MarkdownPreviewState state) {
+    final tokens = context.mux;
     return SingleChildScrollView(
       key: MarkdownScrollKeys.rawScrollKey,
       controller: rawController,
       padding: const EdgeInsets.all(16),
       child: SelectableText(
         state.content,
-        style: AppTheme.monoTextStyle.copyWith(
-          fontSize: 13,
-          color: isDark
-              ? DesignColors.textPrimary
-              : DesignColors.textPrimaryLight,
-        ),
+        style: AppTheme.monoTextStyle.copyWith(fontSize: 13, color: tokens.t1),
       ),
     );
   }

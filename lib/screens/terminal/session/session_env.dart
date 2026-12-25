@@ -208,6 +208,9 @@ class SessionEnv {
   /// root がセット: 再接続成功（`onReconnectSuccess`）。
   void Function()? onReconnectSuccess;
 
+  /// root がセット: Retry ボタンからの再接続（setup 未完了なら full setup）。
+  Future<void> Function()? onRetryConnection;
+
   /// root がセット: リスナー設定後の後続処理（転送リスナー登録等）。
   void Function()? afterListenersSetup;
 

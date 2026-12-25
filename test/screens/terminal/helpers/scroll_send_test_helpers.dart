@@ -7,6 +7,7 @@ import 'package:flutter_muxpod/providers/settings_provider.dart';
 import 'package:flutter_muxpod/screens/terminal/terminal_screen.dart';
 import 'package:flutter_muxpod/screens/terminal/widgets/ansi_text_view.dart';
 import 'package:flutter_muxpod/screens/terminal/widgets/terminal_zoom.dart';
+import 'package:flutter_muxpod/widgets/mux_row.dart';
 
 /// 1 ティック = `_lineHeight × 1.5` = (fontSize 10 × 1.4) × 1.5 = 21.0px。
 /// fontSize 10・adjustMode 'none' に固定して、整数倍が浮動小数点誤差なく
@@ -49,12 +50,25 @@ double currentZoom(WidgetTester tester) {
   return container.read(settingsProvider).zoomFactor;
 }
 
-/// 設定メニュー → モード ListTile をタップしてモードを切り替える。
+/// 設定シート内のモード行をタップしてモードを切り替える。
+Future<void> tapModeLabel(WidgetTester tester, String modeLabel) async {
+  final label = find.text(modeLabel);
+  await tester.ensureVisible(label);
+  await tester.pump();
+  await tester.tap(label);
+  await tester.pump();
+  await tester.pump();
+  await tester.pump();
+  await tester.pump(const Duration(milliseconds: 350));
+  await tester.pump();
+}
+
+/// 設定メニュー → モード行をタップしてモードを切り替える。
 Future<void> enterMode(WidgetTester tester, String modeLabel) async {
-  await tester.tap(find.byIcon(Icons.settings));
-  await tester.pumpAndSettle();
-  await tester.tap(find.text(modeLabel));
-  await tester.pumpAndSettle();
+  await tester.tap(find.byIcon(Icons.more_horiz));
+  await tester.pump();
+  await tester.pump(const Duration(milliseconds: 350));
+  await tapModeLabel(tester, modeLabel);
 }
 
 /// scrollSend 中に指定ティック数ぶん上ドラッグして累積する。
@@ -67,14 +81,21 @@ Future<void> dragUpTicks(WidgetTester tester, int ticks) async {
   await tester.pump();
 }
 
-/// 設定メニューで該当モードの ListTile が選択状態（check アイコン付き）か検証する。
+/// 設定シートで該当モードの MuxRow が選択状態（check アイコン付き）か検証する。
 void expectSelectedMode(WidgetTester tester, String label, bool selected) {
-  final tile = find.ancestor(
+  final rowFinder = find.ancestor(
     of: find.text(label),
-    matching: find.byType(ListTile),
+    matching: find.byType(MuxRow),
+  );
+  expect(rowFinder, findsOneWidget, reason: '$label のモード行が存在すること');
+  final row = tester.widget<MuxRow>(rowFinder);
+  expect(
+    row.selected,
+    selected,
+    reason: '$label は選択${selected ? 'されている' : 'されていない'}こと',
   );
   expect(
-    find.descendant(of: tile, matching: find.byIcon(Icons.check)),
+    find.descendant(of: rowFinder, matching: find.byIcon(Icons.check)),
     selected ? findsOneWidget : findsNothing,
     reason: '$label は選択${selected ? 'されている' : 'されていない'}こと',
   );

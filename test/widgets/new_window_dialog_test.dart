@@ -1,6 +1,8 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_muxpod/l10n/app_localizations.dart';
 import 'package:flutter_muxpod/widgets/dialogs/new_window_dialog.dart';
+import 'package:flutter_muxpod/widgets/mux_sheet.dart';
+import 'package:flutter_muxpod/widgets/mux_text_field.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 void main() {
@@ -17,9 +19,9 @@ void main() {
             body: Builder(
               builder: (context) => ElevatedButton(
                 onPressed: () async {
-                  final result = await showDialog<NewWindowRequest>(
-                    context: context,
-                    builder: (_) => const NewWindowDialog(
+                  final result = await showMuxSheet<NewWindowRequest>(
+                    context,
+                    builder: (_, _) => const NewWindowDialog(
                       existingWindowNames: ['logs', 'build'],
                     ),
                   );
@@ -71,8 +73,8 @@ void main() {
       NewWindowRequest? result;
       await openDialog(tester, onResult: (r) => result = r);
 
-      await tester.enterText(find.byType(TextFormField).at(0), 'editor');
-      await tester.enterText(find.byType(TextFormField).at(1), ' make test ');
+      await tester.enterText(find.byType(MuxTextField).at(0), 'editor');
+      await tester.enterText(find.byType(MuxTextField).at(1), ' make test ');
       await tester.tap(find.text('Create'));
       await tester.pumpAndSettle();
 
@@ -86,7 +88,7 @@ void main() {
       NewWindowRequest? result;
       await openDialog(tester, onResult: (r) => result = r);
 
-      await tester.enterText(find.byType(TextFormField).at(0), 'build2');
+      await tester.enterText(find.byType(MuxTextField).at(0), 'build2');
       await tester.tap(find.text('Create'));
       await tester.pumpAndSettle();
 
@@ -109,7 +111,7 @@ void main() {
         },
       );
 
-      await tester.enterText(find.byType(TextFormField).at(0), 'bad name');
+      await tester.enterText(find.byType(MuxTextField).at(0), 'bad name');
       await tester.tap(find.text('Create'));
       await tester.pumpAndSettle();
 
@@ -126,7 +128,7 @@ void main() {
       var completed = false;
       await openDialog(tester, onResult: (_) => completed = true);
 
-      await tester.enterText(find.byType(TextFormField).at(0), 'logs');
+      await tester.enterText(find.byType(MuxTextField).at(0), 'logs');
       await tester.tap(find.text('Create'));
       await tester.pumpAndSettle();
 
@@ -146,7 +148,7 @@ void main() {
         },
       );
 
-      await tester.enterText(find.byType(TextFormField).at(0), 'editor');
+      await tester.enterText(find.byType(MuxTextField).at(0), 'editor');
       await tester.tap(find.text('Cancel'));
       await tester.pumpAndSettle();
 

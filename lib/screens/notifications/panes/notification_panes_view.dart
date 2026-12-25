@@ -1,20 +1,28 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:google_fonts/google_fonts.dart';
 
+import '../../../l10n/l10n_ext.dart';
 import '../../../providers/active_session_provider.dart';
 import '../../../providers/notification_panes_provider.dart';
-import '../../../l10n/l10n_ext.dart';
-
-import '../../../theme/design_colors.dart';
+import '../../../services/tmux/tmux_models.dart';
+import '../../../theme/mux_tokens.dart';
+import '../../../widgets/mux_button.dart';
+import '../../../widgets/mux_press.dart';
+import '../../../widgets/mux_top_bar.dart';
 import '../../terminal/terminal_screen.dart';
-
 import 'alert_pane_card.dart';
 
-/// 通知ペイン一覧画面（tmuxのactivity/bell/silenceフラグベース）。
-///
-/// 単一の状態所有者（`_isRefreshing`・refresh 開始・解放オーケストレーション
-/// を保持する State）と、表示部品 [AlertPaneCard] への合成を行う画面ルート。
+enum _AlertFlagFilter {
+  all(null),
+  bell(TmuxWindowFlag.bell),
+  activity(TmuxWindowFlag.activity),
+  silence(TmuxWindowFlag.silence);
+
+  const _AlertFlagFilter(this.flag);
+
+  final TmuxWindowFlag? flag;
+}
+
 class NotificationPanesScreen extends ConsumerStatefulWidget {
   const NotificationPanesScreen({super.key});
 
@@ -26,6 +34,7 @@ class NotificationPanesScreen extends ConsumerStatefulWidget {
 class _NotificationPanesScreenState
     extends ConsumerState<NotificationPanesScreen> {
   bool _isRefreshing = false;
+  _AlertFlagFilter _filter = _AlertFlagFilter.all;
 
   @override
   void initState() {
@@ -50,7 +59,6 @@ class _NotificationPanesScreenState
   Future<void> _openAlertPane(AlertPane alert) async {
     final notifier = ref.read(alertPanesProvider.notifier);
 
-    // ローカルリストから同一ウィンドウのアラートを除去
     final windowKey = alert.windowKey;
     final currentPanes = ref.read(alertPanesProvider).alertPanes;
     for (final a in currentPanes) {
@@ -59,7 +67,6 @@ class _NotificationPanesScreenState
       }
     }
 
-    // tmux側のウィンドウフラグをクリア（バックグラウンド）
     notifier.clearWindowFlag(alert);
 
     ref
@@ -93,49 +100,75 @@ class _NotificationPanesScreenState
   void _dismissAlert(AlertPane alert) {
     final notifier = ref.read(alertPanesProvider.notifier);
     notifier.dismiss(alert.key);
-    // tmux側のフラグもクリア
     notifier.clearWindowFlag(alert);
   }
 
   @override
   Widget build(BuildContext context) {
     final alertState = ref.watch(alertPanesProvider);
-    final isDark = Theme.of(context).brightness == Brightness.dark;
-    final colorScheme = Theme.of(context).colorScheme;
+    final tokens = context.mux;
+    final alerts = alertState.alertPanes
+        .where(
+          (alert) => _filter.flag == null || alert.primaryFlag == _filter.flag,
+        )
+        .toList(growable: false);
 
     return Scaffold(
+      appBar: MuxTopBar(
+        title: context.l10n.notifAlerts,
+        actions: [_buildRefreshAction(context)],
+        bottom: _AlertFilterBar(
+          selected: _filter,
+          onSelected: (filter) => setState(() => _filter = filter),
+        ),
+      ),
       body: RefreshIndicator(
         onRefresh: _refresh,
-        color: DesignColors.primary,
+        color: tokens.accent,
+        backgroundColor: tokens.bg3,
         child: CustomScrollView(
           physics: const AlwaysScrollableScrollPhysics(),
           slivers: [
-            _buildAppBar(context, isDark, colorScheme),
             if (alertState.isLoading && alertState.alertPanes.isEmpty)
-              const SliverFillRemaining(
-                child: Center(child: CircularProgressIndicator()),
-              )
-            else if (alertState.alertPanes.isEmpty)
               SliverFillRemaining(
                 hasScrollBody: false,
-                child: _buildEmptyState(context, isDark),
+                child: Center(
+                  child: SizedBox(
+                    width: 20,
+                    height: 20,
+                    child: CircularProgressIndicator(
+                      strokeWidth: 2,
+                      color: tokens.t3,
+                    ),
+                  ),
+                ),
+              )
+            else if (alerts.isEmpty)
+              SliverFillRemaining(
+                hasScrollBody: false,
+                child: _buildEmptyState(context),
               )
             else
-              SliverPadding(
-                padding: const EdgeInsets.symmetric(horizontal: 16),
-                sliver: SliverList(
-                  delegate: SliverChildBuilderDelegate((context, index) {
-                    final alert = alertState.alertPanes[index];
-                    return Padding(
-                      padding: const EdgeInsets.only(bottom: 12),
-                      child: AlertPaneCard(
+              SliverList(
+                delegate: SliverChildBuilderDelegate((context, index) {
+                  final alert = alerts[index];
+                  return Column(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      AlertPaneCard(
                         alert: alert,
                         onTap: () => _openAlertPane(alert),
                         onDismiss: () => _dismissAlert(alert),
                       ),
-                    );
-                  }, childCount: alertState.alertPanes.length),
-                ),
+                      if (index < alerts.length - 1)
+                        Container(
+                          height: 1,
+                          margin: const EdgeInsets.only(left: 60),
+                          color: tokens.l1,
+                        ),
+                    ],
+                  );
+                }, childCount: alerts.length),
               ),
             const SliverToBoxAdapter(child: SizedBox(height: 80)),
           ],
@@ -144,92 +177,152 @@ class _NotificationPanesScreenState
     );
   }
 
-  Widget _buildAppBar(
-    BuildContext context,
-    bool isDark,
-    ColorScheme colorScheme,
-  ) {
-    return SliverAppBar(
-      floating: true,
-      pinned: true,
-      expandedHeight: 100,
-      backgroundColor: isDark
-          ? DesignColors.backgroundDark.withValues(alpha: 0.95)
-          : DesignColors.backgroundLight.withValues(alpha: 0.95),
-      surfaceTintColor: Colors.transparent,
-      flexibleSpace: FlexibleSpaceBar(
-        titlePadding: const EdgeInsets.only(left: 24, bottom: 16),
-        title: Text(
-          context.l10n.notifAlerts,
-          style: GoogleFonts.spaceGrotesk(
-            fontSize: 24,
-            fontWeight: FontWeight.w700,
-            color: colorScheme.onSurface,
-            letterSpacing: -0.5,
+  Widget _buildRefreshAction(BuildContext context) {
+    final tokens = context.mux;
+    final label = context.l10n.notifRefreshAlerts;
+    final button = MuxIconButton(
+      icon: Icons.refresh,
+      tooltip: label,
+      color: _isRefreshing ? tokens.bg3 : null,
+      onPressed: _isRefreshing ? null : _refresh,
+    );
+    if (!_isRefreshing) return button;
+    return Stack(
+      alignment: Alignment.center,
+      children: [
+        button,
+        IgnorePointer(
+          child: SizedBox(
+            width: 17,
+            height: 17,
+            child: CircularProgressIndicator(strokeWidth: 2, color: tokens.t3),
           ),
         ),
-      ),
-      actions: [
-        IconButton(
-          icon: _isRefreshing
-              ? SizedBox(
-                  width: 20,
-                  height: 20,
-                  child: CircularProgressIndicator(
-                    strokeWidth: 2,
-                    color: isDark
-                        ? DesignColors.textSecondary
-                        : DesignColors.textSecondaryLight,
-                  ),
-                )
-              : Icon(
-                  Icons.refresh,
-                  color: isDark
-                      ? DesignColors.textSecondary
-                      : DesignColors.textSecondaryLight,
-                ),
-          onPressed: _isRefreshing ? null : _refresh,
-          tooltip: context.l10n.notifRefreshAlerts,
-        ),
-        const SizedBox(width: 8),
       ],
     );
   }
 
-  Widget _buildEmptyState(BuildContext context, bool isDark) {
+  Widget _buildEmptyState(BuildContext context) {
+    final tokens = context.mux;
     return Center(
-      child: Column(
-        mainAxisAlignment: MainAxisAlignment.center,
+      child: Padding(
+        padding: const EdgeInsets.symmetric(horizontal: 32),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          mainAxisAlignment: MainAxisAlignment.center,
+          children: [
+            Icon(Icons.notifications_none, size: 40, color: tokens.t3),
+            const SizedBox(height: 12),
+            Text(
+              context.l10n.notifNoAlerts,
+              textAlign: TextAlign.center,
+              style: tokens.textSub.copyWith(color: tokens.t1),
+            ),
+            const SizedBox(height: 4),
+            Text(
+              context.l10n.notifAllPanesQuiet,
+              textAlign: TextAlign.center,
+              style: tokens.textMeta,
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+class _AlertFilterBar extends StatelessWidget implements PreferredSizeWidget {
+  const _AlertFilterBar({required this.selected, required this.onSelected});
+
+  final _AlertFlagFilter selected;
+  final ValueChanged<_AlertFlagFilter> onSelected;
+
+  @override
+  Size get preferredSize => const Size.fromHeight(45);
+
+  @override
+  Widget build(BuildContext context) {
+    final tokens = context.mux;
+    return Container(
+      height: 45,
+      padding: const EdgeInsets.symmetric(horizontal: 12),
+      decoration: BoxDecoration(
+        border: Border(bottom: BorderSide(color: tokens.l1)),
+      ),
+      child: Row(
         children: [
-          Icon(
-            Icons.notifications_none,
-            size: 64,
-            color: isDark
-                ? DesignColors.textMuted
-                : DesignColors.textMutedLight,
-          ),
-          const SizedBox(height: 16),
-          Text(
-            context.l10n.notifNoAlerts,
-            style: GoogleFonts.spaceGrotesk(
-              fontSize: 18,
-              fontWeight: FontWeight.w600,
-              color: isDark
-                  ? DesignColors.textSecondary
-                  : DesignColors.textSecondaryLight,
+          for (final filter in _AlertFlagFilter.values)
+            Expanded(
+              child: Padding(
+                padding: const EdgeInsets.symmetric(horizontal: 4),
+                child: _AlertFilterPlate(
+                  filter: filter,
+                  selected: filter == selected,
+                  onTap: () => onSelected(filter),
+                ),
+              ),
             ),
-          ),
-          const SizedBox(height: 8),
-          Text(
-            context.l10n.notifAllPanesQuiet,
-            style: GoogleFonts.spaceGrotesk(
-              fontSize: 14,
-              color: isDark
-                  ? DesignColors.textMuted
-                  : DesignColors.textMutedLight,
-            ),
-          ),
         ],
+      ),
+    );
+  }
+}
+
+class _AlertFilterPlate extends StatelessWidget {
+  const _AlertFilterPlate({
+    required this.filter,
+    required this.selected,
+    required this.onTap,
+  });
+
+  final _AlertFlagFilter filter;
+  final bool selected;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final tokens = context.mux;
+    final label = switch (filter) {
+      _AlertFlagFilter.all => context.l10n.notifFilterAll,
+      _AlertFlagFilter.bell => context.l10n.notifFlagBell,
+      _AlertFlagFilter.activity => context.l10n.notifFlagActivity,
+      _AlertFlagFilter.silence => context.l10n.notifFlagSilence,
+    };
+
+    return Semantics(
+      button: true,
+      selected: selected,
+      label: label,
+      child: MuxPress(
+        borderRadius: MuxRadii.rCtl,
+        onTap: onTap,
+        child: ExcludeSemantics(
+          child: SizedBox(
+            height: 44,
+            child: Center(
+              child: AnimatedContainer(
+                duration: MuxMotion.pressFade,
+                curve: MuxMotion.out,
+                height: 32,
+                width: double.infinity,
+                alignment: Alignment.center,
+                decoration: BoxDecoration(
+                  color: selected ? tokens.fill3 : null,
+                  borderRadius: BorderRadius.circular(MuxRadii.rCtl),
+                ),
+                child: Text(
+                  label,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: tokens.textMeta.copyWith(
+                    color: selected ? tokens.t1 : tokens.t3,
+                    fontWeight: selected ? FontWeight.w600 : FontWeight.w500,
+                  ),
+                ),
+              ),
+            ),
+          ),
+        ),
       ),
     );
   }

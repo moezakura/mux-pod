@@ -77,6 +77,8 @@ class TerminalSpecialKeysArea extends ConsumerWidget {
   final VoidCallback? onImagePickRequested;
   final void Function(CustomKeyButton)? onCustomButtonEdit;
   final VoidCallback? onManageCustomKeys;
+  final VoidCallback? onHistory;
+  final VoidCallback? onHideKeyboard;
 
   const TerminalSpecialKeysArea({
     super.key,
@@ -88,6 +90,8 @@ class TerminalSpecialKeysArea extends ConsumerWidget {
     this.onImagePickRequested,
     this.onCustomButtonEdit,
     this.onManageCustomKeys,
+    this.onHistory,
+    this.onHideKeyboard,
   });
 
   @override
@@ -115,6 +119,8 @@ class TerminalSpecialKeysArea extends ConsumerWidget {
       rows: customKeys.rows,
       onCustomButtonEdit: onCustomButtonEdit,
       onManageButtons: onManageCustomKeys,
+      onHistory: onHistory,
+      onHideKeyboard: onHideKeyboard,
     );
   }
 }

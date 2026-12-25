@@ -1,6 +1,8 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_muxpod/l10n/app_localizations.dart';
 import 'package:flutter_muxpod/widgets/dialogs/rename_window_dialog.dart';
+import 'package:flutter_muxpod/widgets/mux_sheet.dart';
+import 'package:flutter_muxpod/widgets/mux_text_field.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 void main() {
@@ -17,9 +19,9 @@ void main() {
             body: Builder(
               builder: (context) => ElevatedButton(
                 onPressed: () async {
-                  final result = await showDialog<String>(
-                    context: context,
-                    builder: (_) => const RenameWindowDialog(
+                  final result = await showMuxSheet<String>(
+                    context,
+                    builder: (_, _) => const RenameWindowDialog(
                       currentName: 'main',
                       otherWindowNames: ['logs', 'build'],
                     ),
@@ -54,7 +56,7 @@ void main() {
         },
       );
 
-      await tester.enterText(find.byType(TextFormField), '');
+      await tester.enterText(find.byType(MuxTextField), '');
       await tester.tap(find.text('Rename'));
       await tester.pumpAndSettle();
 
@@ -67,7 +69,7 @@ void main() {
     testWidgets('duplicate name shows already exists error', (tester) async {
       await openDialog(tester, onResult: (_) {});
 
-      await tester.enterText(find.byType(TextFormField), 'logs');
+      await tester.enterText(find.byType(MuxTextField), 'logs');
       await tester.tap(find.text('Rename'));
       await tester.pumpAndSettle();
 
@@ -78,7 +80,7 @@ void main() {
       String? result;
       await openDialog(tester, onResult: (r) => result = r);
 
-      await tester.enterText(find.byType(TextFormField), 'new-name');
+      await tester.enterText(find.byType(MuxTextField), 'new-name');
       await tester.tap(find.text('Rename'));
       await tester.pumpAndSettle();
 

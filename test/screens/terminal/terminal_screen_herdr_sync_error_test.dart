@@ -93,7 +93,7 @@ void main() {
 
       await tester.tap(find.text('Pane 1'));
       await tester.pump();
-      await tester.pump(const Duration(milliseconds: 300));
+      await tester.pump(const Duration(milliseconds: 400));
       expect(find.text('Select Pane'), findsOneWidget);
 
       await tester.tap(find.byIcon(Icons.more_vert).first);
@@ -103,6 +103,7 @@ void main() {
       await tester.tap(find.text('Close Pane'));
       await tester.pump();
       await tester.pump(const Duration(milliseconds: 250));
+      await tester.pump(const Duration(milliseconds: 400));
       await tester.tap(find.text('Close'));
       await tester.pump();
       await tester.pump(const Duration(milliseconds: 100));

@@ -230,7 +230,7 @@ void main() {
       expect(container.read(tmuxProvider).activeSessionName, isNotNull);
 
       // 設定メニュー → Disconnect で切断（TERM-DIALOG-011 と同じ経路）。
-      await tester.tap(find.byIcon(Icons.settings));
+      await tester.tap(find.byIcon(Icons.more_horiz));
       await tester.pumpAndSettle();
       await tester.tap(find.text('Disconnect'));
       await tester.pumpAndSettle();

@@ -10,10 +10,12 @@ import 'package:flutter_muxpod/providers/ssh_provider.dart';
 import 'package:flutter_muxpod/providers/tmux_provider.dart';
 import 'package:flutter_muxpod/screens/terminal/terminal_screen.dart';
 import 'package:flutter_muxpod/widgets/multiplexer_tiles.dart';
+import 'package:flutter_muxpod/widgets/mux_sheet.dart';
 
 import '../../fixtures/tmux/tmux_parser_fixtures.dart';
 import '../../helpers/fake_ssh_notifier.dart';
 import '../../helpers/terminal_test_scaffold.dart';
+import 'helpers/terminal_mux_sheet_pumps.dart';
 
 void main() {
   group('TerminalScreen remaining contracts', () {
@@ -22,11 +24,12 @@ void main() {
     ) async {
       final client = await TerminalTestScaffold.pumpTerminalScreen(tester);
       await tester.tap(find.text('Pane 0'));
-      await tester.pumpAndSettle();
+      await pumpMuxSheetOpen(tester);
       await tester.tap(find.byKey(const ValueKey('terminal-pane-layout-%0')));
       await tester.pump();
+      await tester.pump(const Duration(milliseconds: 250));
       await tester.tap(find.byKey(const ValueKey('terminal-split-right-%0')));
-      await tester.pumpAndSettle();
+      await pumpMuxSheetClosed(tester);
       expect(
         client.execCommands.any(
           (c) => c.contains('split-window') && c.contains('%0'),
@@ -96,15 +99,14 @@ void main() {
     ) async {
       final client = await TerminalTestScaffold.pumpTerminalScreen(tester);
       await tester.tap(find.text('Pane 0'));
-      await tester.pumpAndSettle();
+      await pumpMuxSheetOpen(tester);
       await tester.tap(find.byTooltip('Resize Pane'));
-      await tester.pump(const Duration(milliseconds: 250));
-      await tester.pumpAndSettle();
+      await pumpCloseThenOpen(tester);
       expect(find.text('Selected: Pane 0 (80x24)'), findsOneWidget);
       await tester.tap(find.text('Resize'));
-      await tester.pumpAndSettle();
+      await pumpMuxSheetClosed(tester);
       await tester.tap(find.text('Resize'));
-      await tester.pumpAndSettle();
+      await pumpMuxSheetClosed(tester);
       expect(
         client.execCommands.any(
           (c) => c.contains('resize-pane') && c.contains('%0'),
@@ -118,15 +120,14 @@ void main() {
     ) async {
       final client = await TerminalTestScaffold.pumpTerminalScreen(tester);
       await tester.tap(find.text('shell'));
-      await tester.pumpAndSettle();
+      await pumpMuxSheetOpen(tester);
       await tester.tap(find.byTooltip('Resize Window'));
-      await tester.pump(const Duration(milliseconds: 250));
-      await tester.pumpAndSettle();
+      await pumpCloseThenOpen(tester);
       expect(find.textContaining('Selected: shell'), findsOneWidget);
       await tester.tap(find.text('Resize'));
-      await tester.pumpAndSettle();
+      await pumpMuxSheetClosed(tester);
       await tester.tap(find.text('Resize'));
-      await tester.pumpAndSettle();
+      await pumpMuxSheetClosed(tester);
       expect(
         client.execCommands.any(
           (c) => c.contains('resize-window') && c.contains('mysession:0'),
@@ -171,14 +172,16 @@ void main() {
         tester.element(find.byType(TerminalScreen)),
       );
       final notifier = container.read(sshProvider.notifier) as FakeSshNotifier;
-      await tester.tap(find.byIcon(Icons.settings));
-      await tester.pumpAndSettle();
+      await tester.tap(find.byIcon(Icons.more_horiz));
+      await pumpMuxSheetOpen(tester);
+      await tester.ensureVisible(find.text('Disconnect'));
+      await tester.pump();
       await tester.tap(find.text('Disconnect'));
-      await tester.pumpAndSettle();
+      await pumpCloseThenOpen(tester);
       expect(find.text('Disconnect?'), findsOneWidget);
       expect(notifier.client, isNotNull);
       await tester.tap(find.text('Close'));
-      await tester.pumpAndSettle();
+      await pumpMuxSheetClosed(tester);
       expect(notifier.client, isNull);
     });
 
@@ -196,11 +199,11 @@ void main() {
       );
       final notifier = container.read(sshProvider.notifier) as FakeSshNotifier;
       await tester.tap(find.text('Pane 0'));
-      await tester.pumpAndSettle();
+      await pumpMuxSheetOpen(tester);
       await tester.longPress(find.text('bash').last);
-      await tester.pumpAndSettle();
+      await pumpCloseThenOpen(tester);
       await tester.tap(find.text('Close'));
-      await tester.pumpAndSettle();
+      await pumpMuxSheetClosed(tester);
       expect(notifier.client, isNull);
     });
 
@@ -225,11 +228,11 @@ void main() {
         final notifier =
             container.read(sshProvider.notifier) as FakeSshNotifier;
         await tester.tap(find.text('Pane 0'));
-        await tester.pumpAndSettle();
+        await pumpMuxSheetOpen(tester);
         await tester.longPress(find.text('bash').last);
-        await tester.pumpAndSettle();
+        await pumpCloseThenOpen(tester);
         await tester.tap(find.text('Close'));
-        await tester.pumpAndSettle();
+        await pumpMuxSheetClosed(tester);
 
         expect(notifier.client, isNotNull);
       },
@@ -277,16 +280,14 @@ void main() {
         (tester) async {
           final client = await TerminalTestScaffold.pumpTerminalScreen(tester);
 
-          // session セグメントタップ → Select Session シート（M-6: タイトル統一）
-          await tester.tap(find.text('mysession'));
-          await tester.pumpAndSettle();
+          await openSessionSelectorViaPaneTabSheet(tester);
           expect(find.text('Select Session'), findsOneWidget);
           expect(find.text('mysession'), findsWidgets);
           expect(find.text('other'), findsOneWidget);
 
           // session タップ → 選択確定 + シート即閉じ（元 tmux 挙動）
           await tester.tap(find.text('other'));
-          await tester.pumpAndSettle();
+          await pumpMuxSheetClosed(tester);
           expect(find.text('Select Session'), findsNothing);
           expect(find.text('Select Window'), findsNothing);
           final container = ProviderScope.containerOf(
@@ -308,13 +309,13 @@ void main() {
 
           // window セグメントタップ → Select Window シート
           await tester.tap(find.text('shell'));
-          await tester.pumpAndSettle();
+          await pumpMuxSheetOpen(tester);
           expect(find.text('Select Window'), findsOneWidget);
           expect(find.text('0: shell'), findsOneWidget);
 
           // window タップ → select-window 発行 + シート即閉じ
           await tester.tap(find.text('0: shell'));
-          await tester.pumpAndSettle();
+          await pumpMuxSheetClosed(tester);
           expect(find.text('Select Window'), findsNothing);
           expect(find.text('Select Pane'), findsNothing);
           expect(
@@ -332,14 +333,14 @@ void main() {
 
         // pane セグメントタップ → Select Pane シート
         await tester.tap(find.text('Pane 0'));
-        await tester.pumpAndSettle();
+        await pumpMuxSheetOpen(tester);
         expect(find.text('Select Pane'), findsOneWidget);
         expect(find.text('bash'), findsOneWidget);
         expect(find.text('vim'), findsOneWidget);
 
         // pane タップ → select-pane 発行 + シート即閉じ
         await tester.tap(find.text('vim'));
-        await tester.pumpAndSettle();
+        await pumpMuxSheetClosed(tester);
         expect(find.text('Select Pane'), findsNothing);
         expect(
           client.execCommands.any(
@@ -355,8 +356,7 @@ void main() {
         await TerminalTestScaffold.pumpTerminalScreen(tester);
 
         // session セレクタ: アクティブ session（mysession）が強調される
-        await tester.tap(find.text('mysession'));
-        await tester.pumpAndSettle();
+        await openSessionSelectorViaPaneTabSheet(tester);
         final sessions = tester
             .widgetList<MultiplexerSessionTile>(
               find.byType(MultiplexerSessionTile),
@@ -370,9 +370,9 @@ void main() {
 
         // シートを閉じてから window セレクタを開く
         await tester.tapAt(const Offset(20, 100));
-        await tester.pumpAndSettle();
+        await pumpMuxSheetClosed(tester);
         await tester.tap(find.text('shell'));
-        await tester.pumpAndSettle();
+        await pumpMuxSheetOpen(tester);
         final windows = tester
             .widgetList<MultiplexerWindowTile>(
               find.byType(MultiplexerWindowTile),
@@ -384,9 +384,9 @@ void main() {
 
         // シートを閉じてから pane セレクタを開く
         await tester.tapAt(const Offset(20, 100));
-        await tester.pumpAndSettle();
+        await pumpMuxSheetClosed(tester);
         await tester.tap(find.text('Pane 0'));
-        await tester.pumpAndSettle();
+        await pumpMuxSheetOpen(tester);
         final panes = tester
             .widgetList<MultiplexerPaneTile>(find.byType(MultiplexerPaneTile))
             .toList();
@@ -402,18 +402,31 @@ void main() {
       ) async {
         await TerminalTestScaffold.pumpTerminalScreen(tester);
 
-        // window シート: New Window / Resize Window ヘッダーボタン + PopupMenu
+        // window シート: New Window / Resize Window ヘッダーボタン + タイルメニュー
         await tester.tap(find.text('shell'));
-        await tester.pumpAndSettle();
-        expect(find.byTooltip('New Window'), findsOneWidget);
-        expect(find.byTooltip('Resize Window'), findsOneWidget);
-        expect(find.byType(PopupMenuButton<String>), findsOneWidget);
+        await pumpMuxSheetOpen(tester);
+        final sheet = find.byType(MuxSheet);
+        expect(
+          find.descendant(of: sheet, matching: find.byTooltip('New Window')),
+          findsOneWidget,
+        );
+        expect(
+          find.descendant(of: sheet, matching: find.byTooltip('Resize Window')),
+          findsOneWidget,
+        );
+        expect(
+          find.descendant(
+            of: find.byType(MultiplexerWindowTile),
+            matching: find.byIcon(Icons.more_vert),
+          ),
+          findsOneWidget,
+        );
 
         // シートを閉じて pane シートを開く: Resize Pane ヘッダーボタン
         await tester.tapAt(const Offset(20, 100));
-        await tester.pumpAndSettle();
+        await pumpMuxSheetClosed(tester);
         await tester.tap(find.text('Pane 0'));
-        await tester.pumpAndSettle();
+        await pumpMuxSheetOpen(tester);
         expect(find.byTooltip('Resize Pane'), findsOneWidget);
       });
 
@@ -423,10 +436,9 @@ void main() {
         final client = await TerminalTestScaffold.pumpTerminalScreen(tester);
 
         // session 選択: シート即閉じ + session 切替
-        await tester.tap(find.text('mysession'));
-        await tester.pumpAndSettle();
+        await openSessionSelectorViaPaneTabSheet(tester);
         await tester.tap(find.text('other'));
-        await tester.pumpAndSettle();
+        await pumpMuxSheetClosed(tester);
         expect(find.text('Select Session'), findsNothing);
         final container = ProviderScope.containerOf(
           tester.element(find.byType(TerminalScreen)),
@@ -439,10 +451,10 @@ void main() {
 
         // パンくずが更新され、window セグメント（logs）から window 選択
         await tester.tap(find.text('logs'));
-        await tester.pumpAndSettle();
+        await pumpMuxSheetOpen(tester);
         expect(find.text('Select Window'), findsOneWidget);
         await tester.tap(find.text('0: logs'));
-        await tester.pumpAndSettle();
+        await pumpMuxSheetClosed(tester);
         expect(find.text('Select Window'), findsNothing);
         expect(
           client.execCommands.any(
@@ -453,10 +465,10 @@ void main() {
 
         // pane セグメントから pane 選択: tail で確定しシートが閉じる
         await tester.tap(find.text('Pane 0'));
-        await tester.pumpAndSettle();
+        await pumpMuxSheetOpen(tester);
         expect(find.text('Select Pane'), findsOneWidget);
         await tester.tap(find.text('tail'));
-        await tester.pumpAndSettle();
+        await pumpMuxSheetClosed(tester);
         expect(
           client.execCommands.any(
             (c) => c.contains('select-pane') && c.contains('%10'),

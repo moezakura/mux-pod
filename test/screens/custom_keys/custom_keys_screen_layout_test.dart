@@ -4,6 +4,8 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:flutter_muxpod/providers/custom_keys_provider.dart';
 import 'package:flutter_muxpod/services/custom_keys/custom_key_button.dart';
+import 'package:flutter_muxpod/widgets/mux_button.dart';
+import 'package:flutter_muxpod/widgets/mux_row.dart';
 import 'helpers/custom_keys_screen_pump.dart';
 
 void main() {
@@ -181,10 +183,9 @@ void main() {
         200,
         scrollable: find.byType(Scrollable).first,
       );
-      final button = tester.widget<TextButton>(
-        find.byKey(const Key('add-row')),
-      );
-      expect(button.onPressed, isNull);
+      final row = tester.widget<MuxRow>(find.byKey(const Key('add-row')));
+      expect(row.enabled, isFalse);
+      expect(row.onTap, isNull);
     });
 
     // Defends the delete-row contract: the strip goes, the chips come back as
@@ -245,9 +246,9 @@ void main() {
 
       await tester.tap(find.byKey(const Key('row-3-add')));
       await tester.pumpAndSettle();
-      await tester.enterText(find.byKey(const Key('label-field')), 'InRow4');
-      await tester.enterText(find.byKey(const Key('step-value-0')), 'x');
-      await tester.tap(find.text('Save'));
+      await enterField(tester, const Key('label-field'), 'InRow4');
+      await enterField(tester, const Key('step-value-0'), 'x');
+      await tester.tap(find.widgetWithText(MuxButton, 'Save'));
       await tester.pumpAndSettle();
 
       final s = container.read(customKeysProvider);

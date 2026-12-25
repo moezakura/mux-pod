@@ -13,13 +13,12 @@ library;
 
 import 'dart:async';
 
-import 'package:flutter/material.dart';
-
 import '../../providers/tmux_provider.dart';
 import '../../services/backend/domain/pane_frame_reader.dart'
     show PaneHyperlinks;
 import 'widgets/ansi_terminal_model.dart' show TerminalMode;
 import '../../services/tmux/tmux_facade.dart';
+import '../../widgets/mux_sheet.dart';
 import 'download_snackbar_display.dart' show downloadSnackBarDisplay;
 import 'herdr/herdr_controller.dart';
 import 'herdr/herdr_env.dart';
@@ -244,6 +243,7 @@ class TerminalScreenAdapter implements TerminalPortSource {
     env.onInitialConnect = connection.connectAndSetup;
     env.afterListenersSetup = transfer.ensureListeners;
     env.onReconnectSuccess = connection.onReconnectSuccess;
+    env.onRetryConnection = connection.retryConnection;
     env.onResumePolling = resize.onResumed;
     env.onPausePolling = () => herdr.scrollbackLinkReader?.cancelPending();
     env.onDisconnect = () => herdr.scrollbackLinkReader?.cancelPending();
@@ -284,9 +284,9 @@ class TerminalScreenAdapter implements TerminalPortSource {
   }
 
   Future<String?> _showLabelInputDialog(HerdrLabelDialogArgs args) async {
-    return showDialog<String>(
-      context: access.context,
-      builder: (_) => HerdrLabelInputDialog(
+    return showMuxSheet<String>(
+      access.context,
+      builder: (buildContext, controller) => HerdrLabelInputDialog(
         title: args.title,
         labelText: args.labelText,
         hintText: args.hintText,

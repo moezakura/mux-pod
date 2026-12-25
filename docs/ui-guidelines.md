@@ -1,5 +1,10 @@
 # MuxPod UI/UXガイドライン
 
+> **UI刷新の正本:** Tern スタイルへの UI 刷新では
+> [`docs/tern-style-ui/README.md`](tern-style-ui/README.md) が視覚トークン・
+> コンポーネント・画面仕様の正本です。このファイルのカラーパレット・角丸・
+> Material Design 3 の記述は旧ガイドラインであり、新規 UI には適用しません。
+
 ## カラーパレット
 
 Material Design 3 ダークテーマベース。

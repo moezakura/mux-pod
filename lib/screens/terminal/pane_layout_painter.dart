@@ -1,6 +1,9 @@
 import 'package:flutter/material.dart';
 
+import '../../l10n/l10n_ext.dart';
 import '../../services/backend/domain/multiplexer_pane.dart';
+import '../../theme/mux_tokens.dart';
+import '../../widgets/mux_press.dart';
 
 /// ペインレイアウトを描画するCustomPainter
 ///
@@ -13,12 +16,16 @@ class _PaneLayoutPainter extends CustomPainter {
   // inventory: LEGACY-0080
   final Color activeColor;
   final bool isDark;
+  final Color inactiveFill;
+  final Color inactiveBorder;
 
   _PaneLayoutPainter({
     required this.panes,
     this.activePaneId,
     required this.activeColor,
     required this.isDark,
+    required this.inactiveFill,
+    required this.inactiveBorder,
   });
 
   @override
@@ -68,16 +75,12 @@ class _PaneLayoutPainter extends CustomPainter {
 
       // 背景
       final bgPaint = Paint()
-        ..color = isActive
-            ? activeColor.withValues(alpha: 0.3)
-            : (isDark ? Colors.black45 : Colors.grey.shade300);
+        ..color = isActive ? activeColor.withValues(alpha: 0.3) : inactiveFill;
       canvas.drawRect(rect, bgPaint);
 
       // 枠線
       final borderPaint = Paint()
-        ..color = isActive
-            ? activeColor
-            : (isDark ? Colors.white30 : Colors.grey.shade500)
+        ..color = isActive ? activeColor : inactiveBorder
         ..style = PaintingStyle.stroke
         ..strokeWidth = isActive ? 1.5 : 1.0;
       canvas.drawRect(rect, borderPaint);
@@ -93,7 +96,9 @@ class _PaneLayoutPainter extends CustomPainter {
     // rect だけが変化した resize でも描画更新できるようにする。
     if (activePaneId != oldDelegate.activePaneId ||
         activeColor != oldDelegate.activeColor ||
-        isDark != oldDelegate.isDark) {
+        isDark != oldDelegate.isDark ||
+        inactiveFill != oldDelegate.inactiveFill ||
+        inactiveBorder != oldDelegate.inactiveBorder) {
       return true;
     }
     if (panes.length != oldDelegate.panes.length) return true;
@@ -151,13 +156,15 @@ class PaneIndicatorShell extends StatelessWidget {
       return const SizedBox.shrink();
     }
 
-    final isDark = Theme.of(context).brightness == Brightness.dark;
-    final colorScheme = Theme.of(context).colorScheme;
+    final tokens = context.mux;
+    final isDark = tokens.brightness == Brightness.dark;
 
     // インジケーター全体のサイズ
     const double indicatorSize = 48.0;
 
-    return GestureDetector(
+    return MuxPress(
+      borderRadius: MuxRadii.rCtl,
+      semanticLabel: context.l10n.termSelectPane,
       onTap: onTap,
       child: Opacity(
         opacity: 0.5,
@@ -166,7 +173,7 @@ class PaneIndicatorShell extends StatelessWidget {
           height: indicatorSize,
           padding: const EdgeInsets.all(2),
           decoration: BoxDecoration(
-            color: isDark ? Colors.black26 : Colors.black12,
+            color: tokens.fill2,
             borderRadius: BorderRadius.circular(4),
           ),
           child: CustomPaint(
@@ -174,8 +181,10 @@ class PaneIndicatorShell extends StatelessWidget {
             painter: _PaneLayoutPainter(
               panes: panes,
               activePaneId: activePaneId,
-              activeColor: colorScheme.primary,
+              activeColor: tokens.accent,
               isDark: isDark,
+              inactiveFill: tokens.bg1.withValues(alpha: isDark ? 0.5 : 0.08),
+              inactiveBorder: tokens.t3.withValues(alpha: 0.5),
             ),
           ),
         ),

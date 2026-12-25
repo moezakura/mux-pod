@@ -60,6 +60,12 @@ class SessionRuntimeController {
   String? connectionError;
   bool isConnecting = false;
 
+  /// 初回接続〜backend セットアップが完了したか。
+  ///
+  /// false の間は SSH transport だけを再接続しても端末は復元できないため、
+  /// Retry は `connectAndSetup` を再実行する。
+  bool isSetupComplete = false;
+
   // ---- 能力・backend----
   PaneWriter? paneWriter;
   PaneContentReader? paneReader;

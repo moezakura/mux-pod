@@ -99,14 +99,14 @@ void main() {
       await tester.tap(find.text('Herdr'));
       await tester.pumpAndSettle();
 
-      await tester.enterText(find.byType(TextFormField).at(0), 'Herdr Host');
-      await tester.enterText(find.byType(TextFormField).at(1), 'host');
-      await tester.enterText(find.byType(TextFormField).at(3), 'user');
+      await tester.enterText(find.byType(TextField).at(0), 'Herdr Host');
+      await tester.enterText(find.byType(TextField).at(1), 'host');
+      await tester.enterText(find.byType(TextField).at(3), 'user');
       await tester.enterText(
-        find.byType(TextFormField).at(4),
+        find.byType(TextField).at(4),
         '/usr/local/bin/herdr',
       );
-      await tester.enterText(find.byType(TextFormField).at(6), 'password');
+      await tester.enterText(find.byType(TextField).at(6), 'password');
       await tester.pump();
 
       await tester.tap(find.text('TEST CONNECTION'));
@@ -126,14 +126,14 @@ void main() {
     ) async {
       await _pumpForm(tester);
 
-      await tester.enterText(find.byType(TextFormField).at(0), 'Test');
-      await tester.enterText(find.byType(TextFormField).at(1), 'host');
-      await tester.enterText(find.byType(TextFormField).at(3), 'user');
+      await tester.enterText(find.byType(TextField).at(0), 'Test');
+      await tester.enterText(find.byType(TextField).at(1), 'host');
+      await tester.enterText(find.byType(TextField).at(3), 'user');
       await tester.enterText(
-        find.byType(TextFormField).at(4),
+        find.byType(TextField).at(4),
         '/usr/local/bin/tmux',
       );
-      await tester.enterText(find.byType(TextFormField).at(6), 'password');
+      await tester.enterText(find.byType(TextField).at(6), 'password');
       await tester.pump();
 
       await tester.tap(find.text('TEST CONNECTION'));

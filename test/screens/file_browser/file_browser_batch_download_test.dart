@@ -3,6 +3,7 @@ import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:flutter_muxpod/providers/download_provider.dart';
 import 'package:flutter_muxpod/services/download/file_destination.dart';
+import 'package:flutter_muxpod/widgets/mux_switch.dart';
 import '../../helpers/fake_ssh_client.dart';
 import 'helpers/download_flow_harness.dart';
 
@@ -144,6 +145,7 @@ void main() {
             DownloadPhase.awaitingOverwrite,
       );
       await waitForText(tester, 'File already exists');
+      await tester.pump(const Duration(milliseconds: 400));
 
       // Overwrite 決定（転送開始・進捗シートがアニメーションするため
       // pumpAndSettle は使わず、pump + runAsync で完了まで進める）。
@@ -199,9 +201,10 @@ void main() {
             DownloadPhase.awaitingOverwrite,
       );
       await waitForText(tester, 'File already exists');
+      await tester.pump(const Duration(milliseconds: 400));
 
       // Overwrite + 全ファイルに適用
-      await tester.tap(find.text('Apply to all'));
+      await tester.tap(find.byType(MuxSwitch));
       await tester.pump();
       await tester.tap(find.text('Overwrite'));
       await tester.pump();
@@ -252,6 +255,8 @@ void main() {
             container.read(downloadProvider).phase ==
             DownloadPhase.awaitingOverwrite,
       );
+      await waitForText(tester, 'File already exists');
+      await tester.pump(const Duration(milliseconds: 400));
 
       // barrier（ダイアログ外）タップ = dismiss → 戻り値 null → バッチ中断。
       await tester.tapAt(const Offset(5, 5));

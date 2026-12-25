@@ -2,6 +2,12 @@ import 'package:flutter/material.dart';
 
 import '../../../l10n/l10n_ext.dart';
 import '../../../providers/key_provider.dart';
+import '../../../theme/mux_tokens.dart';
+import '../../../widgets/mux_badge.dart';
+import '../../../widgets/mux_button.dart';
+import '../../../widgets/mux_press.dart';
+import '../../../widgets/mux_row.dart';
+import '../../../widgets/mux_sheet.dart';
 
 /// SSH鍵を表示するタイルウィジェット
 class KeyTile extends StatelessWidget {
@@ -20,87 +26,110 @@ class KeyTile extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return ListTile(
-      leading: CircleAvatar(child: Icon(_getKeyTypeIcon())),
-      title: Text(keyMeta.name),
-      subtitle: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Row(
+    final tokens = context.mux;
+
+    return MuxPress(
+      borderRadius: 0,
+      onTap: onTap,
+      child: ConstrainedBox(
+        constraints: const BoxConstraints(minHeight: MuxSizes.rowLg),
+        child: Padding(
+          padding: const EdgeInsets.only(left: 28, right: 8),
+          child: Row(
             children: [
-              Text(
-                _getKeyTypeLabel(),
-                style: Theme.of(context).textTheme.bodySmall,
-              ),
-              const SizedBox(width: 8),
-              _buildSourceBadge(context),
-              if (!keyMeta.isAvailable) ...[
-                const SizedBox(width: 4),
-                _buildUnavailableBadge(context),
-              ],
-              if (keyMeta.hasPassphrase) ...[
-                const SizedBox(width: 4),
-                Icon(
-                  Icons.lock,
-                  size: 12,
-                  color: Theme.of(context).colorScheme.outline,
+              Icon(_getKeyTypeIcon(), size: 20, color: tokens.t2),
+              const SizedBox(width: 14),
+              Expanded(
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  mainAxisAlignment: MainAxisAlignment.center,
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      keyMeta.name,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: tokens.textBody,
+                    ),
+                    Row(
+                      children: [
+                        Text(_getKeyTypeLabel(), style: tokens.textMeta),
+                        const SizedBox(width: 8),
+                        _buildSourceBadge(context),
+                        if (!keyMeta.isAvailable) ...[
+                          const SizedBox(width: MuxSpacing.gapSm),
+                          _buildUnavailableBadge(context),
+                        ],
+                        if (keyMeta.hasPassphrase) ...[
+                          const SizedBox(width: MuxSpacing.gapSm),
+                          Icon(Icons.lock, size: 12, color: tokens.t3),
+                        ],
+                      ],
+                    ),
+                    if (keyMeta.fingerprint != null)
+                      Text(
+                        keyMeta.fingerprint!,
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: tokens.textMeta.copyWith(
+                          fontFamily: 'monospace',
+                          color: tokens.t3,
+                        ),
+                      ),
+                  ],
                 ),
-              ],
+              ),
+              const SizedBox(width: MuxSpacing.gapXs),
+              MuxIconButton(
+                icon: Icons.more_horiz,
+                tooltip: MaterialLocalizations.of(context).showMenuTooltip,
+                iconSize: 20,
+                color: tokens.t3,
+                size: MuxSizes.ctlH,
+                onPressed: () => _showActions(context),
+              ),
             ],
           ),
-          if (keyMeta.fingerprint != null) ...[
-            const SizedBox(height: 2),
-            Text(
-              keyMeta.fingerprint!,
-              style: Theme.of(context).textTheme.bodySmall?.copyWith(
-                fontFamily: 'monospace',
-                fontSize: 10,
-                color: Theme.of(context).colorScheme.outline,
-              ),
-              maxLines: 1,
-              overflow: TextOverflow.ellipsis,
-            ),
-          ],
-        ],
+        ),
       ),
-      trailing: PopupMenuButton<String>(
-        onSelected: (value) {
-          switch (value) {
-            case 'copy':
-              onCopyPublicKey?.call();
-            case 'delete':
-              onDelete?.call();
-          }
-        },
-        itemBuilder: (context) => [
-          PopupMenuItem(
-            value: 'copy',
-            child: Row(
+    );
+  }
+
+  Future<void> _showActions(BuildContext context) async {
+    final l10n = context.l10n;
+    final action = await showMuxSheet<String>(
+      context,
+      builder: (sheetContext, controller) {
+        return MuxSheet(
+          padding: EdgeInsets.zero,
+          child: SafeArea(
+            top: false,
+            child: MuxSection(
               children: [
-                const Icon(Icons.copy),
-                const SizedBox(width: 8),
-                Text(context.l10n.keyMgmtCopyPublicKey),
-              ],
-            ),
-          ),
-          PopupMenuItem(
-            value: 'delete',
-            child: Row(
-              children: [
-                Icon(Icons.delete, color: Theme.of(context).colorScheme.error),
-                const SizedBox(width: 8),
-                Text(
-                  context.l10n.keyMgmtDelete,
-                  style: TextStyle(color: Theme.of(context).colorScheme.error),
+                MuxRow(
+                  leading: const Icon(Icons.copy),
+                  title: l10n.keyMgmtCopyPublicKey,
+                  onTap: () => controller.close('copy'),
+                ),
+                MuxRow(
+                  leading: const Icon(Icons.delete),
+                  title: l10n.keyMgmtDelete,
+                  destructive: true,
+                  onTap: () => controller.close('delete'),
                 ),
               ],
             ),
           ),
-        ],
-      ),
-      isThreeLine: keyMeta.fingerprint != null,
-      onTap: onTap,
+        );
+      },
     );
+    if (!context.mounted) return;
+    switch (action) {
+      case 'copy':
+        onCopyPublicKey?.call();
+      case 'delete':
+        onDelete?.call();
+    }
   }
 
   IconData _getKeyTypeIcon() {
@@ -124,44 +153,16 @@ class KeyTile extends StatelessWidget {
 
   Widget _buildSourceBadge(BuildContext context) {
     final isGenerated = keyMeta.source == KeySource.generated;
-    return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 1),
-      decoration: BoxDecoration(
-        color: isGenerated
-            ? Theme.of(context).colorScheme.primaryContainer
-            : Theme.of(context).colorScheme.secondaryContainer,
-        borderRadius: BorderRadius.circular(8),
-      ),
-      child: Text(
-        isGenerated
-            ? context.l10n.keyMgmtGenerated
-            : context.l10n.keyMgmtImported,
-        style: Theme.of(context).textTheme.labelSmall?.copyWith(
-          fontSize: 9,
-          color: isGenerated
-              ? Theme.of(context).colorScheme.onPrimaryContainer
-              : Theme.of(context).colorScheme.onSecondaryContainer,
-        ),
-      ),
+    return MuxBadge(
+      label: isGenerated
+          ? context.l10n.keyMgmtGenerated
+          : context.l10n.keyMgmtImported,
+      tone: isGenerated ? MuxTone.accent : MuxTone.muted,
     );
   }
 
   /// 破損鍵（秘密鍵を読み出せない鍵）のバッジ
   Widget _buildUnavailableBadge(BuildContext context) {
-    final colorScheme = Theme.of(context).colorScheme;
-    return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 1),
-      decoration: BoxDecoration(
-        color: colorScheme.errorContainer,
-        borderRadius: BorderRadius.circular(8),
-      ),
-      child: Text(
-        context.l10n.keyMgmtUnavailable,
-        style: Theme.of(context).textTheme.labelSmall?.copyWith(
-          fontSize: 9,
-          color: colorScheme.onErrorContainer,
-        ),
-      ),
-    );
+    return MuxBadge(label: context.l10n.keyMgmtUnavailable, tone: MuxTone.bad);
   }
 }

@@ -1,8 +1,9 @@
-// ignore_for_file: deprecated_member_use
-
 import 'package:flutter/material.dart';
 
 import '../../l10n/l10n_ext.dart';
+import '../../theme/mux_tokens.dart';
+import '../mux_row.dart';
+import '../mux_sheet.dart';
 
 /// 最小フォントサイズ選択ダイアログ
 ///
@@ -32,40 +33,38 @@ class _MinFontSizeDialogState extends State<MinFontSizeDialog> {
   @override
   Widget build(BuildContext context) {
     final l10n = context.l10n;
-    return AlertDialog(
-      title: Text(l10n.minFontSizeTitle),
-      content: SingleChildScrollView(
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            Padding(
-              padding: const EdgeInsets.only(bottom: 8.0),
-              child: Text(
-                l10n.minFontSizeDescription,
-                style: const TextStyle(fontSize: 12, color: Colors.grey),
-              ),
-            ),
-            ..._minFontSizes.map((size) {
-              return RadioListTile<double>(
-                title: Text('${size.toInt()} pt'),
-                value: size,
-                groupValue: _selectedSize,
-                onChanged: (value) {
-                  if (value != null) {
-                    Navigator.pop(context, value);
-                  }
-                },
-              );
-            }),
-          ],
-        ),
+    final tokens = context.mux;
+    return MuxSheet(
+      title: l10n.minFontSizeTitle,
+      cancelLabel: l10n.commonCancel,
+      onCancel: () => Navigator.pop(context),
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Padding(
+            padding: const EdgeInsets.only(bottom: 8),
+            child: Text(l10n.minFontSizeDescription, style: tokens.textMeta),
+          ),
+          MuxSection(
+            children: [
+              for (final size in _minFontSizes)
+                MuxRow(
+                  title: '${size.toInt()} pt',
+                  selected: size == _selectedSize,
+                  trailing: size == _selectedSize
+                      ? Icon(
+                          Icons.check_rounded,
+                          size: 20,
+                          color: tokens.accentInk,
+                        )
+                      : null,
+                  onTap: () => Navigator.pop(context, size),
+                ),
+            ],
+          ),
+        ],
       ),
-      actions: [
-        TextButton(
-          onPressed: () => Navigator.pop(context),
-          child: Text(l10n.commonCancel),
-        ),
-      ],
     );
   }
 }

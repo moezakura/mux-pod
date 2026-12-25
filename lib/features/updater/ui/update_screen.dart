@@ -6,6 +6,11 @@ import 'package:url_launcher/url_launcher.dart';
 
 import '../../../l10n/l10n_ext.dart';
 import '../../../services/version_info.dart';
+import '../../../theme/mux_tokens.dart';
+import '../../../widgets/mux_button.dart';
+import '../../../widgets/mux_row.dart';
+import '../../../widgets/mux_switch.dart';
+import '../../../widgets/mux_top_bar.dart';
 import '../update_controller.dart';
 import 'update_messages.dart';
 
@@ -24,46 +29,70 @@ class UpdateScreen extends ConsumerWidget {
     final release = state.release;
     final lastChecked = state.lastChecked;
 
+    final tokens = context.mux;
+
     return Scaffold(
-      appBar: AppBar(title: Text(l10n.updaterTitle)),
+      appBar: MuxTopBar(
+        title: l10n.updaterTitle,
+        leading: const MuxTopBarBackButton(),
+      ),
       body: ListView(
-        padding: const EdgeInsets.symmetric(vertical: 8),
+        padding: const EdgeInsets.only(
+          top: MuxSpacing.gapMd,
+          bottom: MuxSpacing.pagePad,
+        ),
         children: [
-          ListTile(
-            leading: const Icon(Icons.info_outline),
-            title: Text(l10n.settingsVersion),
-            subtitle: Text(VersionInfo.version),
+          MuxSection(
+            children: [
+              MuxRow(
+                leading: const Icon(Icons.info_outline),
+                title: l10n.settingsVersion,
+                subtitle: VersionInfo.version,
+              ),
+            ],
           ),
           _StatusCard(state: state),
-          SwitchListTile(
-            secondary: const Icon(Icons.update),
-            title: Text(l10n.updaterAutoCheck),
-            subtitle: Text(l10n.updaterAutoCheckDescription),
-            value: state.autoCheck,
-            onChanged: controller.setAutoCheck,
-          ),
-          ListTile(
-            leading: const Icon(Icons.schedule),
-            title: Text(
-              lastChecked == null
-                  ? l10n.updaterNeverChecked
-                  : l10n.updaterLastChecked(
-                      DateFormat.yMMMd().add_jm().format(lastChecked),
-                    ),
-            ),
-            subtitle: Text(l10n.updaterSource(controller.source.repo)),
+          MuxSection(
+            children: [
+              MuxRow(
+                leading: const Icon(Icons.update),
+                title: l10n.updaterAutoCheck,
+                subtitle: l10n.updaterAutoCheckDescription,
+                trailing: MuxSwitch(
+                  value: state.autoCheck,
+                  semanticLabel: l10n.updaterAutoCheck,
+                  onChanged: controller.setAutoCheck,
+                ),
+                onTap: () => controller.setAutoCheck(!state.autoCheck),
+              ),
+              MuxRow(
+                leading: const Icon(Icons.schedule),
+                title: lastChecked == null
+                    ? l10n.updaterNeverChecked
+                    : l10n.updaterLastChecked(
+                        DateFormat.yMMMd().add_jm().format(lastChecked),
+                      ),
+                subtitle: l10n.updaterSource(controller.source.repo),
+              ),
+            ],
           ),
           if (release != null && release.notes.trim().isNotEmpty) ...[
-            const Divider(),
             Padding(
-              padding: const EdgeInsets.fromLTRB(16, 8, 16, 4),
+              padding: const EdgeInsets.fromLTRB(
+                MuxSpacing.pagePad,
+                MuxSpacing.gapLg,
+                MuxSpacing.pagePad,
+                MuxSpacing.gapSm,
+              ),
               child: Text(
                 l10n.updaterReleaseNotes(release.tag),
-                style: Theme.of(context).textTheme.titleMedium,
+                style: tokens.textSection,
               ),
             ),
             Padding(
-              padding: const EdgeInsets.symmetric(horizontal: 16),
+              padding: const EdgeInsets.symmetric(
+                horizontal: MuxSpacing.pagePad,
+              ),
               child: MarkdownBody(
                 data: release.notes,
                 onTapLink: (_, href, _) => _open(href),
@@ -71,10 +100,14 @@ class UpdateScreen extends ConsumerWidget {
             ),
           ],
           if (release != null)
-            ListTile(
-              leading: const Icon(Icons.open_in_new),
-              title: Text(l10n.updaterViewOnGitHub),
-              onTap: () => _open(release.htmlUrl.toString()),
+            MuxSection(
+              children: [
+                MuxRow(
+                  leading: const Icon(Icons.open_in_new),
+                  title: l10n.updaterViewOnGitHub,
+                  onTap: () => _open(release.htmlUrl.toString()),
+                ),
+              ],
             ),
         ],
       ),
@@ -96,7 +129,7 @@ class _StatusCard extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final l10n = context.l10n;
-    final theme = Theme.of(context);
+    final tokens = context.mux;
     final controller = ref.read(updateControllerProvider.notifier);
     final tag = state.release?.tag ?? '';
 
@@ -125,106 +158,129 @@ class _StatusCard extends ConsumerWidget {
     final error = state.error;
     final report = state.report;
 
-    return Card(
-      margin: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
-      child: Padding(
-        padding: const EdgeInsets.all(16),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            Row(
-              children: [
-                Icon(
-                  icon,
-                  color: state.phase == UpdatePhase.failed
-                      ? theme.colorScheme.error
-                      : theme.colorScheme.primary,
+    return Container(
+      margin: const EdgeInsets.symmetric(
+        horizontal: MuxSpacing.pagePad,
+        vertical: MuxSpacing.gapMd,
+      ),
+      padding: const EdgeInsets.all(MuxSpacing.gapLg),
+      decoration: BoxDecoration(
+        color: tokens.bg4,
+        borderRadius: BorderRadius.circular(MuxRadii.rCard),
+        border: Border.all(color: tokens.l1),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Row(
+            children: [
+              Icon(
+                icon,
+                color: state.phase == UpdatePhase.failed
+                    ? tokens.bad
+                    : tokens.accent,
+              ),
+              const SizedBox(width: MuxSpacing.touchGap),
+              Expanded(
+                child: Text(
+                  title,
+                  style: tokens.textSub.copyWith(fontWeight: FontWeight.w600),
                 ),
-                const SizedBox(width: 12),
-                Expanded(
-                  child: Text(title, style: theme.textTheme.titleMedium),
-                ),
-              ],
-            ),
-            if (state.phase == UpdatePhase.downloading) ...[
-              const SizedBox(height: 12),
-              LinearProgressIndicator(value: state.progress),
-            ],
-            if (state.phase == UpdatePhase.checking ||
-                state.phase == UpdatePhase.verifying) ...[
-              const SizedBox(height: 12),
-              const LinearProgressIndicator(),
-            ],
-            if (error != null) ...[
-              const SizedBox(height: 8),
-              Text(
-                updateErrorMessage(l10n, error),
-                style: TextStyle(color: theme.colorScheme.error),
               ),
             ],
-            if (report != null) ...[
-              const SizedBox(height: 8),
-              _Check(
-                ok: true,
-                text: report.keyRotated
-                    ? l10n.updaterCheckSignatureRotated
-                    : l10n.updaterCheckSignature,
-              ),
-              _Check(ok: true, text: l10n.updaterCheckVersion),
-              _Check(
-                ok: report.checksumVerified,
-                text: report.checksumVerified
-                    ? l10n.updaterCheckChecksum
-                    : l10n.updaterCheckChecksumMissing,
-              ),
-            ],
-            if (state.needsInstallPermission) ...[
-              const SizedBox(height: 8),
-              Text(l10n.updaterInstallPermission),
-            ],
-            const SizedBox(height: 12),
-            Wrap(
-              alignment: WrapAlignment.end,
-              spacing: 8,
-              children: switch (state.phase) {
-                UpdatePhase.unsupported => const [],
-                UpdatePhase.idle || UpdatePhase.upToDate => [
-                  FilledButton.tonal(
-                    onPressed: controller.check,
-                    child: Text(l10n.updaterCheckNow),
-                  ),
-                ],
-                UpdatePhase.available => [
-                  FilledButton(
-                    onPressed: controller.download,
-                    child: Text(l10n.updaterDownload),
-                  ),
-                ],
-                UpdatePhase.downloading => [
-                  TextButton(
-                    onPressed: controller.cancelDownload,
-                    child: Text(l10n.updaterCancel),
-                  ),
-                ],
-                UpdatePhase.ready => [
-                  FilledButton(
-                    onPressed: controller.install,
-                    child: Text(l10n.updaterInstall),
-                  ),
-                ],
-                UpdatePhase.failed => [
-                  FilledButton.tonal(
-                    onPressed: controller.retry,
-                    child: Text(l10n.updaterRetry),
-                  ),
-                ],
-                UpdatePhase.checking ||
-                UpdatePhase.verifying ||
-                UpdatePhase.installing => const [],
-              },
+          ),
+          if (state.phase == UpdatePhase.downloading) ...[
+            const SizedBox(height: MuxSpacing.touchGap),
+            LinearProgressIndicator(
+              value: state.progress,
+              color: tokens.accent,
+              backgroundColor: tokens.fill3,
             ),
           ],
-        ),
+          if (state.phase == UpdatePhase.checking ||
+              state.phase == UpdatePhase.verifying) ...[
+            const SizedBox(height: MuxSpacing.touchGap),
+            LinearProgressIndicator(
+              color: tokens.accent,
+              backgroundColor: tokens.fill3,
+            ),
+          ],
+          if (error != null) ...[
+            const SizedBox(height: 8),
+            Text(
+              updateErrorMessage(l10n, error),
+              style: tokens.textBody.copyWith(color: tokens.bad),
+            ),
+          ],
+          if (report != null) ...[
+            const SizedBox(height: 8),
+            _Check(
+              ok: true,
+              text: report.keyRotated
+                  ? l10n.updaterCheckSignatureRotated
+                  : l10n.updaterCheckSignature,
+            ),
+            _Check(ok: true, text: l10n.updaterCheckVersion),
+            _Check(
+              ok: report.checksumVerified,
+              text: report.checksumVerified
+                  ? l10n.updaterCheckChecksum
+                  : l10n.updaterCheckChecksumMissing,
+            ),
+          ],
+          if (state.needsInstallPermission) ...[
+            const SizedBox(height: 8),
+            Text(
+              l10n.updaterInstallPermission,
+              style: tokens.textBody.copyWith(color: tokens.warn),
+            ),
+          ],
+          const SizedBox(height: MuxSpacing.touchGap),
+          Wrap(
+            alignment: WrapAlignment.end,
+            spacing: MuxSpacing.gapSm,
+            runSpacing: MuxSpacing.gapSm,
+            children: switch (state.phase) {
+              UpdatePhase.unsupported => const [],
+              UpdatePhase.idle || UpdatePhase.upToDate => [
+                MuxButton(
+                  label: l10n.updaterCheckNow,
+                  onPressed: controller.check,
+                ),
+              ],
+              UpdatePhase.available => [
+                MuxButton(
+                  label: l10n.updaterDownload,
+                  variant: MuxButtonVariant.primary,
+                  onPressed: controller.download,
+                ),
+              ],
+              UpdatePhase.downloading => [
+                MuxButton(
+                  label: l10n.updaterCancel,
+                  variant: MuxButtonVariant.quiet,
+                  onPressed: controller.cancelDownload,
+                ),
+              ],
+              UpdatePhase.ready => [
+                MuxButton(
+                  label: l10n.updaterInstall,
+                  variant: MuxButtonVariant.primary,
+                  onPressed: controller.install,
+                ),
+              ],
+              UpdatePhase.failed => [
+                MuxButton(
+                  label: l10n.updaterRetry,
+                  onPressed: controller.retry,
+                ),
+              ],
+              UpdatePhase.checking ||
+              UpdatePhase.verifying ||
+              UpdatePhase.installing => const [],
+            },
+          ),
+        ],
       ),
     );
   }
@@ -238,7 +294,7 @@ class _Check extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final theme = Theme.of(context);
+    final tokens = context.mux;
     return Padding(
       padding: const EdgeInsets.symmetric(vertical: 2),
       child: Row(
@@ -246,10 +302,10 @@ class _Check extends StatelessWidget {
           Icon(
             ok ? Icons.check : Icons.remove,
             size: 18,
-            color: ok ? theme.colorScheme.primary : theme.disabledColor,
+            color: ok ? tokens.accent : tokens.t4,
           ),
           const SizedBox(width: 8),
-          Expanded(child: Text(text, style: theme.textTheme.bodyMedium)),
+          Expanded(child: Text(text, style: tokens.textBody)),
         ],
       ),
     );

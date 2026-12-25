@@ -6,7 +6,7 @@ import '../../../l10n/app_localizations.dart';
 import '../../../services/backend/domain/multiplexer_pane.dart';
 import '../../../services/tmux/tmux_models.dart';
 import '../../../services/tmux/tmux_to_domain.dart';
-import '../../../theme/design_colors.dart';
+import '../../../theme/mux_tokens.dart';
 import 'pane_resize_simulator.dart';
 
 /// ペインレイアウトのグリッドプレビュー（resize ダイアログ間共有の内部部品）。
@@ -57,6 +57,7 @@ class PaneGridPreview extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     if (allPanes.isEmpty) return const SizedBox.shrink();
+    final tokens = context.mux;
 
     // リサイズシミュレーション（絶対 cols/rows・tmux と同一経路）。
     final List<MultiplexerPane> panes;
@@ -93,9 +94,9 @@ class PaneGridPreview extends StatelessWidget {
       height: 120,
       clipBehavior: Clip.hardEdge,
       decoration: BoxDecoration(
-        color: DesignColors.canvasDark,
+        color: tokens.bg2,
         borderRadius: BorderRadius.circular(8),
-        border: Border.all(color: DesignColors.borderDark),
+        border: Border.all(color: tokens.l2),
       ),
       child: LayoutBuilder(
         builder: (context, constraints) {
@@ -118,10 +119,7 @@ class PaneGridPreview extends StatelessWidget {
                     right: 0,
                     child: Text(
                       l10n.resizeEstimated,
-                      style: const TextStyle(
-                        fontSize: 10,
-                        color: DesignColors.textMuted,
-                      ),
+                      style: tokens.textCap.copyWith(color: tokens.t3),
                     ),
                   ),
                 ...panes.map((pane) {
@@ -145,13 +143,11 @@ class PaneGridPreview extends StatelessWidget {
                     child: Container(
                       decoration: BoxDecoration(
                         color: isTarget
-                            ? DesignColors.primary.withValues(alpha: 0.25)
-                            : DesignColors.surfaceDark,
+                            ? tokens.accent.withValues(alpha: 0.25)
+                            : tokens.bg4,
                         borderRadius: BorderRadius.circular(4),
                         border: Border.all(
-                          color: isTarget
-                              ? DesignColors.primary
-                              : DesignColors.borderDark,
+                          color: isTarget ? tokens.accent : tokens.l2,
                           width: isTarget ? 2 : 1,
                         ),
                       ),
@@ -163,11 +159,8 @@ class PaneGridPreview extends StatelessWidget {
                           child: Text(
                             '${pane.index}\n$sizeLabel',
                             textAlign: TextAlign.center,
-                            style: TextStyle(
-                              fontSize: 10,
-                              color: isTarget
-                                  ? DesignColors.primary
-                                  : DesignColors.textSecondary,
+                            style: tokens.textCap.copyWith(
+                              color: isTarget ? tokens.accent : tokens.t2,
                             ),
                           ),
                         ),
@@ -217,13 +210,14 @@ class WindowGridPreview extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final tokens = context.mux;
     return Container(
       height: 120,
       clipBehavior: Clip.hardEdge,
       decoration: BoxDecoration(
-        color: DesignColors.canvasDark,
+        color: tokens.bg2,
         borderRadius: BorderRadius.circular(8),
-        border: Border.all(color: DesignColors.primary, width: 2),
+        border: Border.all(color: tokens.accent, width: 2),
       ),
       child: Column(
         children: [
@@ -231,18 +225,17 @@ class WindowGridPreview extends StatelessWidget {
           Container(
             width: double.infinity,
             padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
-            decoration: const BoxDecoration(
-              color: DesignColors.surfaceDark,
-              borderRadius: BorderRadius.only(
+            decoration: BoxDecoration(
+              color: tokens.bg4,
+              borderRadius: const BorderRadius.only(
                 topLeft: Radius.circular(6),
                 topRight: Radius.circular(6),
               ),
             ),
             child: Text(
               '${window.name}  ${currentCols}x$currentRows',
-              style: const TextStyle(
-                fontSize: 11,
-                color: DesignColors.primary,
+              style: tokens.textCap.copyWith(
+                color: tokens.accent,
                 fontWeight: FontWeight.w600,
               ),
             ),
@@ -264,7 +257,7 @@ class WindowGridPreview extends StatelessWidget {
 
 /// サイドバー付きレイアウトプレビュー（herdr PTY 用・内部部品）。
 ///
-/// - 全体を**水色の枠**（[DesignColors.primary] width 2）で囲む
+/// - 全体を**水色の枠**（[MuxTokens.accent] width 2）で囲む
 /// - ヘッダーに「**Herdr (PTY)  cols x rows**」を表示（tmux の
 ///   `'${window.name}  ${currentCols}x$currentRows'` の構造を踏襲）
 /// - 本体: 外枠 = 新しい PTY サイズ（cols x rows）の矩形・**サイドバー**（左端の
@@ -299,13 +292,14 @@ class HerdrLayoutPreview extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final tokens = context.mux;
     return Container(
       height: 120,
       clipBehavior: Clip.hardEdge,
       decoration: BoxDecoration(
-        color: DesignColors.canvasDark,
+        color: tokens.bg2,
         borderRadius: BorderRadius.circular(8),
-        border: Border.all(color: DesignColors.primary, width: 2),
+        border: Border.all(color: tokens.accent, width: 2),
       ),
       child: Column(
         children: [
@@ -313,18 +307,17 @@ class HerdrLayoutPreview extends StatelessWidget {
           Container(
             width: double.infinity,
             padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
-            decoration: const BoxDecoration(
-              color: DesignColors.surfaceDark,
-              borderRadius: BorderRadius.only(
+            decoration: BoxDecoration(
+              color: tokens.bg4,
+              borderRadius: const BorderRadius.only(
                 topLeft: Radius.circular(6),
                 topRight: Radius.circular(6),
               ),
             ),
             child: Text(
               l10n.resizeHerdrPtyHeader(cols, rows),
-              style: const TextStyle(
-                fontSize: 11,
-                color: DesignColors.primary,
+              style: tokens.textCap.copyWith(
+                color: tokens.accent,
                 fontWeight: FontWeight.w600,
               ),
             ),
@@ -360,9 +353,9 @@ class HerdrLayoutPreview extends StatelessWidget {
                       height: previewH,
                       child: Container(
                         decoration: BoxDecoration(
-                          color: DesignColors.primary.withValues(alpha: 0.15),
+                          color: tokens.accent.withValues(alpha: 0.15),
                           border: Border.all(
-                            color: DesignColors.primary.withValues(alpha: 0.5),
+                            color: tokens.accent.withValues(alpha: 0.5),
                           ),
                           borderRadius: BorderRadius.circular(4),
                         ),
@@ -376,12 +369,9 @@ class HerdrLayoutPreview extends StatelessWidget {
                       height: previewH,
                       child: Container(
                         decoration: BoxDecoration(
-                          color: DesignColors.borderDark.withValues(alpha: 0.7),
+                          color: tokens.l2.withValues(alpha: 0.7),
                           border: Border(
-                            right: BorderSide(
-                              color: DesignColors.primary,
-                              width: 1,
-                            ),
+                            right: BorderSide(color: tokens.accent, width: 1),
                           ),
                           borderRadius: const BorderRadius.horizontal(
                             left: Radius.circular(4),
@@ -397,12 +387,9 @@ class HerdrLayoutPreview extends StatelessWidget {
                       height: tabRowH,
                       child: Container(
                         decoration: BoxDecoration(
-                          color: DesignColors.borderDark.withValues(alpha: 0.7),
+                          color: tokens.l2.withValues(alpha: 0.7),
                           border: Border(
-                            bottom: BorderSide(
-                              color: DesignColors.primary,
-                              width: 1,
-                            ),
+                            bottom: BorderSide(color: tokens.accent, width: 1),
                           ),
                           borderRadius: const BorderRadius.vertical(
                             top: Radius.circular(4),
@@ -419,10 +406,9 @@ class HerdrLayoutPreview extends StatelessWidget {
                       child: Center(
                         child: Text(
                           l10n.resizePanelLabel,
-                          style: TextStyle(
-                            fontSize: 10,
+                          style: tokens.textCap.copyWith(
                             fontWeight: FontWeight.w600,
-                            color: DesignColors.primary.withValues(alpha: 0.7),
+                            color: tokens.accent.withValues(alpha: 0.7),
                           ),
                         ),
                       ),

@@ -5,6 +5,7 @@ import 'package:flutter/rendering.dart' show RenderParagraph;
 
 import '../../../../services/terminal/ansi_parser.dart';
 import '../../../../services/terminal/font_calculator.dart';
+import '../../../../theme/mux_tokens.dart';
 import '../../../../utils/external_links.dart';
 import 'ansi_display_model.dart';
 import 'ansi_link_probe.dart';
@@ -355,7 +356,10 @@ class _AnsiLineRowState extends State<AnsiLineRow>
               caretCharOffset: charOffset,
               padColumns: padColumns,
               caret: visible
-                  ? AnsiDisplayModel.caretSpan(widget.fontSize)
+                  ? AnsiDisplayModel.caretSpan(
+                      widget.fontSize,
+                      context.mux.accent,
+                    )
                   : null,
               // H2: blink off 相（caret == null → lineToTextSpan 委譲）でも
               // resolver が透過される（レンダラ実装）。on/off 両相で発火する。

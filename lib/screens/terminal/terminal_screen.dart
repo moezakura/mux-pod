@@ -25,9 +25,11 @@ export 'input_dialog_content.dart' show buildInputDialogContentForTesting;
 
 import 'herdr/herdr_types.dart' show HerdrSyncTargetPolicy;
 
+import '../../l10n/l10n_ext.dart';
 import '../../providers/settings_provider.dart';
 import '../../providers/ssh_provider.dart';
 import '../../providers/tmux_provider.dart';
+import '../../services/backend/domain/multiplexer_backend.dart';
 import '../../services/backend/domain/pane_content_reader.dart';
 import '../../services/backend/domain/pane_frame_reader.dart'
     show PaneHyperlinks;
@@ -46,11 +48,18 @@ import '../../widgets/scroll_to_bottom_button.dart'
     show ScrollToBottomButtonState;
 import '../settings/settings_screen.dart' show SettingsScreen;
 import 'input/terminal_input_mode.dart' show ScrollModeSource;
-import 'selector_launch.dart' show SelectorLaunchActions;
+import 'pane_tab_sheet.dart' show showPaneTabSheet;
+import 'selector_launch.dart'
+    show
+        SelectorLaunchActions,
+        showPaneSelectorTap,
+        showResizePaneChooserTap,
+        showResizeWindowChooserTap,
+        showSessionSelectorTap,
+        showWindowSelectorTap;
 import 'selector_sheet.dart' show SelectorContext;
 import 'terminal_reconnect_panel.dart' show TerminalReconnectPanel;
 import 'terminal_screen_access_impl.dart' show TerminalScreenAccessImpl;
-import 'terminal_menu.dart' show TerminalMenu;
 import 'terminal_root_bindings.dart' show TerminalScreenAdapter;
 import 'terminal_view_shell.dart' show TerminalViewShell;
 import 'widgets/ansi_text_view.dart' show AnsiTextViewState;
@@ -452,10 +461,205 @@ class _TerminalScreenState extends ConsumerState<TerminalScreen>
     };
   }
 
+  void _openSettings(BuildContext context) {
+    Navigator.of(
+      context,
+    ).push(MaterialPageRoute(builder: (_) => const SettingsScreen()));
+  }
+
+  void _showPaneTabSheet(
+    BuildContext context,
+    SelectorLaunchActions tmuxActions,
+  ) {
+    final input = _adapter.input;
+    final runtime = _adapter.runtime;
+    final l10n = context.l10n;
+    final isHerdr = runtime.backendKind == MultiplexerBackendKind.herdr;
+    final tmux = ref.read(tmuxProvider);
+    final activeSession = tmux.activeSession;
+    final activeWindow = tmux.activeWindow;
+    final activePane = tmux.activePane;
+    final display = _adapter.herdr.displayNotifier.value;
+    final sshState = (runtime.sshState as SshState?) ?? const SshState();
+
+    final titleParts = <String?>[
+      if (isHerdr) display?.tabLabel ?? display?.tabId,
+      if (!isHerdr && activePane != null) l10n.termPaneLabel(activePane.index),
+    ];
+    final title =
+        titleParts.whereType<String>().where((p) => p.isNotEmpty).firstOrNull ??
+        l10n.termTerminalOptions;
+    final subtitleParts = <String?>[
+      if (!isHerdr) activeWindow?.name,
+      if (!isHerdr) activeSession?.name,
+      if (isHerdr) display?.workspaceLabel,
+      if (isHerdr) widget.sessionName,
+    ];
+    final subtitle = subtitleParts
+        .whereType<String>()
+        .where((p) => p.isNotEmpty)
+        .toSet()
+        .join(' · ');
+
+    showPaneTabSheet(
+      context: context,
+      mode: input.mode,
+      isZoomed: input.isZoomed,
+      effectiveZoom: input.effectiveZoom,
+      onExitToNormalMode: input.exitToNormalMode,
+      onEnterScrollSendMode: input.enterScrollSendMode,
+      onEnterSelectMode: input.enterSelectMode,
+      onResetZoom: () {
+        ref.read(settingsProvider.notifier).setZoomFactor(1.0);
+        _adapter.ports.resetZoom();
+        setState(() => input.setZoomScale(1.0));
+      },
+      onOpenSettings: () => _openSettings(context),
+      onDisconnect: () =>
+          _adapter.connection.showDisconnectConfirmation(context),
+      onSheetClosed: () => _adapter.ports.showScrollToBottomButton(),
+      title: title,
+      subtitle: subtitle.isEmpty ? null : subtitle,
+      paneSectionTitle: l10n.termThisPane,
+      windowSectionTitle: isHerdr ? l10n.termThisTab : l10n.termThisWindow,
+      onFileBrowser: () => _adapter.transfer.handleFileBrowser(),
+      onNewWindow: isHerdr
+          ? _adapter.herdr.showTabSelector
+          : tmuxActions.canTabCrud && activeSession != null
+          ? () => _adapter.mutations.showCreateWindowDialog(activeSession)
+          : null,
+      onSwitchPane: isHerdr
+          ? _adapter.herdr.showPaneSelector
+          : () => showPaneSelectorTap(
+              context,
+              tmuxActions,
+              tmux,
+              showResizePaneChooser: () =>
+                  showResizePaneChooserTap(context, tmuxActions, tmux),
+            ),
+      onSwitchWindow: isHerdr
+          ? _adapter.herdr.showTabSelector
+          : () => showWindowSelectorTap(
+              context,
+              tmuxActions,
+              tmux,
+              showResizeWindowChooser: () =>
+                  showResizeWindowChooserTap(context, tmuxActions, tmux),
+            ),
+      onSwitchSession: isHerdr
+          ? _adapter.herdr.showWorkspaceSelector
+          : () => showSessionSelectorTap(context, tmuxActions, tmux),
+      onResizePane: isHerdr
+          ? _adapter.herdr.showPaneSelector
+          : tmuxActions.canResize
+          ? () => showResizePaneChooserTap(context, tmuxActions, tmux)
+          : null,
+      onResizeWindow: !isHerdr && tmuxActions.canResize
+          ? () => showResizeWindowChooserTap(context, tmuxActions, tmux)
+          : null,
+      onRenameWindow: isHerdr
+          ? _adapter.herdr.showTabSelector
+          : tmuxActions.canRename &&
+                activeSession != null &&
+                activeWindow != null
+          ? () => _adapter.teardown.showRenameWindowDialog(
+              activeSession,
+              activeWindow,
+            )
+          : null,
+      onClosePane: isHerdr
+          ? _adapter.herdr.showPaneSelector
+          : tmuxActions.canClose && activeWindow != null && activePane != null
+          ? () => _adapter.teardown.confirmAndKillPane(
+              paneId: activePane.id,
+              paneTitle: l10n.termPaneLabel(activePane.index),
+              isLastPane: activeWindow.panes.length == 1,
+              isLastWindow: (activeSession?.windows.length ?? 1) == 1,
+            )
+          : null,
+      onCloseWindow: isHerdr
+          ? _adapter.herdr.showTabSelector
+          : tmuxActions.canClose &&
+                activeSession != null &&
+                activeWindow != null
+          ? () => _adapter.teardown.confirmAndKillWindow(
+              sessionName: activeSession.name,
+              windowIndex: activeWindow.index,
+              windowName: activeWindow.name,
+              isLastWindow: activeSession.windows.length == 1,
+            )
+          : null,
+      onSplitRight:
+          !isHerdr && tmuxActions.canSplitPane && tmux.activePaneId != null
+          ? () => _adapter.mutations.splitPane(
+              tmux.activePaneId!,
+              SplitDirection.horizontal,
+            )
+          : null,
+      onSplitDown:
+          !isHerdr && tmuxActions.canSplitPane && tmux.activePaneId != null
+          ? () => _adapter.mutations.splitPane(
+              tmux.activePaneId!,
+              SplitDirection.vertical,
+            )
+          : null,
+      onInputDialog: () => input.showInputDialog(context),
+      onPaste: () => input.pasteFromClipboard(),
+      canPaste: runtime.can(const PaneCapabilities(paste: true)),
+      onReconnect: sshState.isConnected
+          ? null
+          : () => _adapter.connection.retryConnection(),
+      isSafe: () => mounted && !_isDisposed,
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     final input = _adapter.input;
     final runtime = _adapter.runtime;
+    final tmuxActions = SelectorLaunchActions(
+      contextOf: () {
+        final tmux = ref.read(tmuxProvider);
+        return SelectorContext(
+          sessionName: tmux.activeSessionName,
+          sessionId: tmux.activeSession?.id,
+          windowIndex: tmux.activeWindowIndex,
+          windowId: tmux.activeWindow?.id,
+          paneId: tmux.activePaneId,
+        );
+      },
+      onSelectSession: _adapter.mutations.selectSession,
+      onSelectWindow: _adapter.mutations.selectWindow,
+      onSelectPane: _adapter.mutations.selectPane,
+      onSplitPane: (paneId, direction) =>
+          _adapter.mutations.splitPane(paneId, direction),
+      onResizePane: (pane) => _adapter.resize.handleResizePane(pane),
+      onResizeWindow: (window) => _adapter.resize.handleResizeWindow(window),
+      onConfirmKillWindow: _adapter.teardown.confirmAndKillWindow,
+      onConfirmKillPane: _adapter.teardown.confirmAndKillPane,
+      onRenameWindow: (session, window) =>
+          _adapter.teardown.showRenameWindowDialog(session, window),
+      onCreateWindow: (session) =>
+          _adapter.mutations.showCreateWindowDialog(session),
+      canTabCrud: runtime.can(const PaneCapabilities(tabCrud: true)),
+      canResize: runtime.can(const PaneCapabilities(resize: true)),
+      canRename: runtime.can(const PaneCapabilities(rename: true)),
+      canClose: runtime.can(const PaneCapabilities(close: true)),
+      canSplitPane: runtime.canSplitPane,
+      isSafe: () => mounted && !_isDisposed,
+      onSheetClosed: () => _adapter.ports.showScrollToBottomButton(),
+    );
+    final canTabCrud = runtime.can(const PaneCapabilities(tabCrud: true));
+    final onNewWindow = canTabCrud
+        ? runtime.backendKind == MultiplexerBackendKind.herdr
+              ? _adapter.herdr.showTabSelector
+              : () {
+                  final session = ref.read(tmuxProvider).activeSession;
+                  if (session != null) {
+                    _adapter.mutations.showCreateWindowDialog(session);
+                  }
+                }
+        : null;
     return TerminalViewShell(
       viewNotifier: runtime.viewNotifier,
       herdrDisplayNotifier: _adapter.herdr.displayNotifier,
@@ -498,64 +702,21 @@ class _TerminalScreenState extends ConsumerState<TerminalScreen>
       onBottomTap: input.scrollToBottomFollowing,
       onBottomLongPress: input.lockBottom,
       onScrollNotification: input.scrollFollow.onScrollNotification,
-      tmuxActions: SelectorLaunchActions(
-        contextOf: () {
-          final tmux = ref.read(tmuxProvider);
-          return SelectorContext(
-            sessionName: tmux.activeSessionName,
-            sessionId: tmux.activeSession?.id,
-            windowIndex: tmux.activeWindowIndex,
-            windowId: tmux.activeWindow?.id,
-            paneId: tmux.activePaneId,
-          );
-        },
-        onSelectSession: _adapter.mutations.selectSession,
-        onSelectWindow: _adapter.mutations.selectWindow,
-        onSelectPane: _adapter.mutations.selectPane,
-        onSplitPane: (paneId, direction) =>
-            _adapter.mutations.splitPane(paneId, direction),
-        onResizePane: (pane) => _adapter.resize.handleResizePane(pane),
-        onResizeWindow: (window) => _adapter.resize.handleResizeWindow(window),
-        onConfirmKillWindow: _adapter.teardown.confirmAndKillWindow,
-        onConfirmKillPane: _adapter.teardown.confirmAndKillPane,
-        onRenameWindow: (session, window) =>
-            _adapter.teardown.showRenameWindowDialog(session, window),
-        onCreateWindow: (session) =>
-            _adapter.mutations.showCreateWindowDialog(session),
-        canTabCrud: runtime.can(const PaneCapabilities(tabCrud: true)),
-        canResize: runtime.can(const PaneCapabilities(resize: true)),
-        canRename: runtime.can(const PaneCapabilities(rename: true)),
-        canClose: runtime.can(const PaneCapabilities(close: true)),
-        canSplitPane: runtime.canSplitPane,
-        isSafe: () => mounted && !_isDisposed,
-        onSheetClosed: () => _adapter.ports.showScrollToBottomButton(),
-      ),
+      tmuxActions: tmuxActions,
       onHerdrWorkspaceTap: _adapter.herdr.showWorkspaceSelector,
       onHerdrTabTap: _adapter.herdr.showTabSelector,
       onHerdrPaneTap: _adapter.herdr.showPaneSelector,
       onHerdrPaneIndicatorTap: _adapter.herdr.showPaneSelector,
-      onMenuOpen: () => TerminalMenu.show(
-        context: context,
-        mode: input.mode,
-        isZoomed: input.isZoomed,
-        effectiveZoom: input.effectiveZoom,
-        onExitToNormalMode: input.exitToNormalMode,
-        onEnterScrollSendMode: input.enterScrollSendMode,
-        onEnterSelectMode: input.enterSelectMode,
-        onResetZoom: () {
-          ref.read(settingsProvider.notifier).setZoomFactor(1.0);
-          _adapter.ports.resetZoom();
-          setState(() => input.setZoomScale(1.0));
-        },
-        onOpenSettings: () => Navigator.of(
-          context,
-        ).push(MaterialPageRoute(builder: (_) => const SettingsScreen())),
-        onDisconnect: () =>
-            _adapter.connection.showDisconnectConfirmation(context),
-        onSheetClosed: () => _adapter.ports.showScrollToBottomButton(),
-      ),
+      onMenuOpen: () => _showPaneTabSheet(context, tmuxActions),
+      onSettingsOpen: () => _openSettings(context),
+      onNewWindow: onNewWindow,
+      onEnterSelectMode: input.enterSelectMode,
+      onHistory: input.enterSelectMode,
+      onPaste: () => input.pasteFromClipboard(),
+      canPaste: runtime.can(const PaneCapabilities(paste: true)),
+      onHideKeyboard: () => FocusManager.instance.primaryFocus?.unfocus(),
       onFileBrowser: () => _adapter.transfer.handleFileBrowser(),
-      onRetryNow: () => ref.read(sshProvider.notifier).reconnectNow(),
+      onRetryNow: () => _adapter.connection.retryConnection(),
       headerLink: _reconnectUi.headerLink,
       reconnectIndicatorKey: _reconnectUi.indicatorKey,
       reconnectCountdown: _reconnectUi.countdown.remaining,

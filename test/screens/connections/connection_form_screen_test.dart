@@ -13,6 +13,9 @@ import 'package:flutter_muxpod/services/backend/multiplexer_config.dart';
 import 'package:flutter_muxpod/services/connection/proxy_config.dart';
 import 'package:flutter_muxpod/services/keychain/secure_storage.dart';
 import 'package:flutter_muxpod/services/ssh/ssh_client.dart';
+import 'package:flutter_muxpod/widgets/mux_button.dart';
+import 'package:flutter_muxpod/widgets/mux_switch.dart';
+import 'package:flutter_muxpod/widgets/mux_text_field.dart';
 
 import '../../helpers/fake_ssh_client.dart';
 
@@ -138,14 +141,14 @@ void main() {
     testWidgets('creates a new connection and saves it', (tester) async {
       final harness = await _pumpForm(tester);
 
-      await tester.enterText(find.byType(TextFormField).at(0), 'Production');
-      await tester.enterText(find.byType(TextFormField).at(1), '192.168.1.1');
-      await tester.enterText(find.byType(TextFormField).at(3), 'user');
+      await tester.enterText(find.byType(TextField).at(0), 'Production');
+      await tester.enterText(find.byType(TextField).at(1), '192.168.1.1');
+      await tester.enterText(find.byType(TextField).at(3), 'user');
       await tester.enterText(
-        find.byType(TextFormField).at(4),
+        find.byType(TextField).at(4),
         '/opt/homebrew/bin/tmux',
       );
-      await tester.enterText(find.byType(TextFormField).at(6), 'secret');
+      await tester.enterText(find.byType(TextField).at(6), 'secret');
       await tester.pump();
 
       await tester.tap(find.text('Save'));
@@ -176,9 +179,9 @@ void main() {
         initialConnections: [existing],
       );
 
-      final multiplexerField = find.byType(TextFormField).at(4);
+      final multiplexerField = find.byType(TextField).at(4);
       expect(
-        tester.widget<TextFormField>(multiplexerField).controller?.text,
+        tester.widget<TextField>(multiplexerField).controller?.text,
         '/old/tmux',
       );
 
@@ -208,14 +211,14 @@ void main() {
       await tester.tap(find.text('Herdr'));
       await tester.pumpAndSettle();
 
-      await tester.enterText(find.byType(TextFormField).at(0), 'Herdr Host');
-      await tester.enterText(find.byType(TextFormField).at(1), '192.168.1.2');
-      await tester.enterText(find.byType(TextFormField).at(3), 'user');
+      await tester.enterText(find.byType(TextField).at(0), 'Herdr Host');
+      await tester.enterText(find.byType(TextField).at(1), '192.168.1.2');
+      await tester.enterText(find.byType(TextField).at(3), 'user');
       await tester.enterText(
-        find.byType(TextFormField).at(4),
+        find.byType(TextField).at(4),
         '/usr/local/bin/herdr',
       );
-      await tester.enterText(find.byType(TextFormField).at(6), 'secret');
+      await tester.enterText(find.byType(TextField).at(6), 'secret');
       await tester.pump();
 
       await tester.tap(find.text('Save'));
@@ -238,14 +241,14 @@ void main() {
         await tester.tap(find.text('Herdr'));
         await tester.pumpAndSettle();
 
-        await tester.enterText(find.byType(TextFormField).at(0), 'Herdr Host');
-        await tester.enterText(find.byType(TextFormField).at(1), 'host');
-        await tester.enterText(find.byType(TextFormField).at(3), 'user');
+        await tester.enterText(find.byType(TextField).at(0), 'Herdr Host');
+        await tester.enterText(find.byType(TextField).at(1), 'host');
+        await tester.enterText(find.byType(TextField).at(3), 'user');
         await tester.enterText(
-          find.byType(TextFormField).at(4),
+          find.byType(TextField).at(4),
           '/usr/local/bin/herdr',
         );
-        await tester.enterText(find.byType(TextFormField).at(6), 'password');
+        await tester.enterText(find.byType(TextField).at(6), 'password');
         await tester.pump();
 
         await tester.tap(find.text('TEST CONNECTION'));
@@ -280,14 +283,14 @@ void main() {
       await tester.tap(find.text('Herdr'));
       await tester.pumpAndSettle();
 
-      await tester.enterText(find.byType(TextFormField).at(0), 'Herdr Host');
-      await tester.enterText(find.byType(TextFormField).at(1), 'host');
-      await tester.enterText(find.byType(TextFormField).at(3), 'user');
+      await tester.enterText(find.byType(TextField).at(0), 'Herdr Host');
+      await tester.enterText(find.byType(TextField).at(1), 'host');
+      await tester.enterText(find.byType(TextField).at(3), 'user');
       await tester.enterText(
-        find.byType(TextFormField).at(4),
+        find.byType(TextField).at(4),
         '/usr/local/bin/herdr',
       );
-      await tester.enterText(find.byType(TextFormField).at(6), 'password');
+      await tester.enterText(find.byType(TextField).at(6), 'password');
       await tester.pump();
 
       await tester.tap(find.text('TEST CONNECTION'));
@@ -306,13 +309,13 @@ void main() {
     ) async {
       final harness = await _pumpForm(tester);
 
-      await tester.enterText(find.byType(TextFormField).at(0), 'Test');
-      await tester.enterText(find.byType(TextFormField).at(1), 'host');
-      await tester.enterText(find.byType(TextFormField).at(3), 'user');
-      await tester.enterText(find.byType(TextFormField).at(6), 'password');
+      await tester.enterText(find.byType(TextField).at(0), 'Test');
+      await tester.enterText(find.byType(TextField).at(1), 'host');
+      await tester.enterText(find.byType(TextField).at(3), 'user');
+      await tester.enterText(find.byType(TextField).at(6), 'password');
       await tester.pump();
 
-      final multiplexerField = find.byType(TextFormField).at(4);
+      final multiplexerField = find.byType(TextField).at(4);
       await tester.enterText(multiplexerField, 'relative/path');
       await tester.tap(find.text('Save'));
       await tester.pumpAndSettle();
@@ -341,14 +344,14 @@ void main() {
     testWidgets('connection test flow shows SnackBar success', (tester) async {
       final harness = await _pumpForm(tester);
 
-      await tester.enterText(find.byType(TextFormField).at(0), 'Test');
-      await tester.enterText(find.byType(TextFormField).at(1), 'host');
-      await tester.enterText(find.byType(TextFormField).at(3), 'user');
+      await tester.enterText(find.byType(TextField).at(0), 'Test');
+      await tester.enterText(find.byType(TextField).at(1), 'host');
+      await tester.enterText(find.byType(TextField).at(3), 'user');
       await tester.enterText(
-        find.byType(TextFormField).at(4),
+        find.byType(TextField).at(4),
         '/usr/local/bin/tmux',
       );
-      await tester.enterText(find.byType(TextFormField).at(6), 'password');
+      await tester.enterText(find.byType(TextField).at(6), 'password');
       await tester.pump();
 
       await tester.tap(find.text('TEST CONNECTION'));
@@ -387,9 +390,9 @@ void main() {
 
       await _pumpForm(tester);
 
-      await tester.enterText(find.byType(TextFormField).at(0), 'Test');
-      await tester.enterText(find.byType(TextFormField).at(1), 'host');
-      await tester.enterText(find.byType(TextFormField).at(3), 'user');
+      await tester.enterText(find.byType(TextField).at(0), 'Test');
+      await tester.enterText(find.byType(TextField).at(1), 'host');
+      await tester.enterText(find.byType(TextField).at(3), 'user');
       await tester.pump();
 
       // 認証方式を Private Key に切り替え
@@ -432,9 +435,9 @@ void main() {
 
       await _pumpForm(tester);
 
-      await tester.enterText(find.byType(TextFormField).at(0), 'Test');
-      await tester.enterText(find.byType(TextFormField).at(1), 'host');
-      await tester.enterText(find.byType(TextFormField).at(3), 'user');
+      await tester.enterText(find.byType(TextField).at(0), 'Test');
+      await tester.enterText(find.byType(TextField).at(1), 'host');
+      await tester.enterText(find.byType(TextField).at(3), 'user');
       await tester.pump();
 
       // 認証方式を Private Key に切り替え
@@ -458,10 +461,10 @@ void main() {
   group('ConnectionFormScreen proxy & keepalive', () {
     Future<_FormHarness> fillBasicTarget(WidgetTester tester) async {
       final harness = await _pumpForm(tester);
-      await tester.enterText(find.byType(TextFormField).at(0), 'Jumped');
-      await tester.enterText(find.byType(TextFormField).at(1), '192.168.1.1');
-      await tester.enterText(find.byType(TextFormField).at(3), 'user');
-      await tester.enterText(find.byType(TextFormField).at(6), 'secret');
+      await tester.enterText(find.byType(TextField).at(0), 'Jumped');
+      await tester.enterText(find.byType(TextField).at(1), '192.168.1.1');
+      await tester.enterText(find.byType(TextField).at(3), 'user');
+      await tester.enterText(find.byType(TextField).at(6), 'secret');
       await tester.pump();
       return harness;
     }
@@ -500,10 +503,10 @@ void main() {
         final client = _TestSshClient();
         await _pumpForm(tester, client: client);
 
-        await tester.enterText(find.byType(TextFormField).at(0), 'Jumped');
-        await tester.enterText(find.byType(TextFormField).at(1), '192.168.1.1');
-        await tester.enterText(find.byType(TextFormField).at(3), 'user');
-        await tester.enterText(find.byType(TextFormField).at(6), 'secret');
+        await tester.enterText(find.byType(TextField).at(0), 'Jumped');
+        await tester.enterText(find.byType(TextField).at(1), '192.168.1.1');
+        await tester.enterText(find.byType(TextField).at(3), 'user');
+        await tester.enterText(find.byType(TextField).at(6), 'secret');
         await tester.pump();
 
         await enableProxy(tester);
@@ -562,7 +565,7 @@ void main() {
       );
 
       // スイッチが on で hop 2 行が復元される。
-      final switchWidget = tester.widget<Switch>(
+      final switchWidget = tester.widget<MuxSwitch>(
         find.byKey(const Key('proxy_enable_switch')),
       );
       expect(switchWidget.value, isTrue);
@@ -571,35 +574,35 @@ void main() {
 
       expect(
         tester
-            .widget<TextFormField>(find.byKey(const Key('proxy_hop_host_0')))
+            .widget<MuxTextField>(find.byKey(const Key('proxy_hop_host_0')))
             .controller!
             .text,
         'jump1.example.com',
       );
       expect(
         tester
-            .widget<TextFormField>(find.byKey(const Key('proxy_hop_port_0')))
+            .widget<MuxTextField>(find.byKey(const Key('proxy_hop_port_0')))
             .controller!
             .text,
         '2200',
       );
       expect(
         tester
-            .widget<TextFormField>(find.byKey(const Key('proxy_hop_host_1')))
+            .widget<MuxTextField>(find.byKey(const Key('proxy_hop_host_1')))
             .controller!
             .text,
         'jump2.example.com',
       );
       expect(
         tester
-            .widget<TextFormField>(find.byKey(const Key('proxy_forward_host')))
+            .widget<MuxTextField>(find.byKey(const Key('proxy_forward_host')))
             .controller!
             .text,
         '10.0.0.5',
       );
       expect(
         tester
-            .widget<TextFormField>(find.byKey(const Key('proxy_forward_port')))
+            .widget<MuxTextField>(find.byKey(const Key('proxy_forward_port')))
             .controller!
             .text,
         '2222',
@@ -607,7 +610,7 @@ void main() {
       // keepalive の逆流。
       expect(
         tester
-            .widget<TextFormField>(
+            .widget<MuxTextField>(
               find.byKey(const Key('keepalive_timeout_field')),
             )
             .controller!
@@ -770,7 +773,7 @@ void main() {
       expect(find.byKey(const Key('proxy_hop_host_4')), findsOneWidget);
 
       // 上限 5: 追加ボタンは無効化される。
-      final addButton = tester.widget<OutlinedButton>(
+      final addButton = tester.widget<MuxButton>(
         find.byKey(const Key('proxy_add_hop')),
       );
       expect(addButton.onPressed, isNull);

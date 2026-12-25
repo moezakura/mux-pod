@@ -4,6 +4,7 @@ import '../../helpers/terminal_test_scaffold.dart';
 import 'helpers/herdr_snapshot_fixtures.dart';
 import 'helpers/herdr_layout_fixtures.dart';
 import 'helpers/herdr_test_helpers.dart';
+import 'helpers/terminal_mux_sheet_pumps.dart';
 
 void main() {
   group('TerminalScreen herdr (backend flow / display)', () {
@@ -31,11 +32,7 @@ void main() {
         expect(find.byIcon(Icons.tab), findsOneWidget);
         expect(find.text('Pane 1'), findsOneWidget);
 
-        // T4: セッション（workspace）セグメントのタップで共通シートの
-        // workspace 一覧（第 1 段）が開く
-        await tester.tap(find.text('lab-ws1'));
-        await tester.pump();
-        await tester.pump(const Duration(milliseconds: 300));
+        await openSessionSelectorViaPaneTabSheet(tester);
         expect(find.text('Select Session'), findsOneWidget);
       },
     );

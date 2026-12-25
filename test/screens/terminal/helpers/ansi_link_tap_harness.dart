@@ -24,7 +24,7 @@ import 'package:flutter_muxpod/screens/terminal/terminal_view_shell.dart';
 import 'package:flutter_muxpod/screens/terminal/widgets/ansi_text_view.dart';
 import 'package:flutter_muxpod/services/backend/domain/pane_frame_reader.dart';
 import 'package:flutter_muxpod/services/herdr/hyperlink/scrollback_link_cache.dart';
-import 'package:flutter_muxpod/theme/design_colors.dart';
+import 'package:flutter_muxpod/theme/mux_tokens.dart';
 
 import '../../../helpers/fake_settings_notifier.dart';
 
@@ -320,9 +320,9 @@ List<TapGestureRecognizer> collectRecognizers(WidgetTester tester) {
   return recognizers;
 }
 
-/// キャレット（DesignColors.primary の細棒）の Finder。
+/// キャレット（accent token の細棒）の Finder。
 Finder get caretBarFinder => find.byWidgetPredicate(
-  (widget) => widget is ColoredBox && widget.color == DesignColors.primary,
+  (widget) => widget is ColoredBox && widget.color == MuxTokens.light.accent,
 );
 
 /// キャレット点滅の表示相を決定的に固定する（on / off）。

@@ -44,7 +44,16 @@ class SshNotifier extends Notifier<SshState> {
 
   /// 再接続ポリシー（バックオフ・ネットワーク監視）
   late final SshReconnectPolicy _reconnectPolicy = SshReconnectPolicy(
-    reconnectAction: () => _orchestrator.reconnectConnection(),
+    reconnectAction: () async {
+      final connected = await _orchestrator.reconnectConnection();
+      if (connected) _reconnectPolicy.notifyReconnectSucceeded();
+      return connected;
+    },
+    forceReconnectAction: () async {
+      final connected = await _orchestrator.reconnectConnection(force: true);
+      if (connected) _reconnectPolicy.notifyReconnectSucceeded();
+      return connected;
+    },
     hasLastConnection: () => _orchestrator.hasCachedConnection,
     getState: () => state,
     updateState: (transform) {

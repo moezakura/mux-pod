@@ -1,11 +1,10 @@
 import 'package:flutter/material.dart';
 
-import '../../../theme/design_colors.dart';
+import '../../../theme/mux_tokens.dart';
+import '../../../widgets/mux_button.dart';
+import '../../../widgets/mux_press.dart';
+import '../../../widgets/mux_text_field.dart';
 
-/// パスバー（Breadcrumb）
-///
-/// 現在のパスをセグメントとして表示し、各セグメントをタップして
-/// そのディレクトリにジャンプできる。長押しで直接パス入力モード。
 class PathBar extends StatefulWidget {
   final String currentPath;
   final ValueChanged<String> onPathSelected;
@@ -46,27 +45,18 @@ class _PathBarState extends State<PathBar> {
 
   @override
   Widget build(BuildContext context) {
-    final isDark = Theme.of(context).brightness == Brightness.dark;
-    final bgColor = isDark ? DesignColors.canvasDark : DesignColors.canvasLight;
-
+    final tokens = context.mux;
     return Container(
       width: double.infinity,
       padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
-      color: bgColor,
-      child: _isEditing
-          ? _buildEditMode(context, isDark)
-          : _buildBreadcrumb(isDark),
+      color: tokens.bg2,
+      child: _isEditing ? _buildEditMode(context) : _buildBreadcrumb(context),
     );
   }
 
-  Widget _buildBreadcrumb(bool isDark) {
+  Widget _buildBreadcrumb(BuildContext context) {
+    final tokens = context.mux;
     final segments = _pathSegments(widget.currentPath);
-    final textColor = isDark
-        ? DesignColors.textSecondary
-        : DesignColors.textSecondaryLight;
-    final activeColor = isDark
-        ? DesignColors.textPrimary
-        : DesignColors.textPrimaryLight;
 
     return GestureDetector(
       onLongPress: () => setState(() => _isEditing = true),
@@ -79,11 +69,11 @@ class _PathBarState extends State<PathBar> {
               if (i > 0)
                 Padding(
                   padding: const EdgeInsets.symmetric(horizontal: 2),
-                  child: Icon(Icons.chevron_right, size: 16, color: textColor),
+                  child: Icon(Icons.chevron_right, size: 16, color: tokens.t2),
                 ),
-              InkWell(
+              MuxPress(
                 onTap: () => widget.onPathSelected(segments[i].path),
-                borderRadius: BorderRadius.circular(4),
+                borderRadius: MuxRadii.rChip,
                 child: Padding(
                   padding: const EdgeInsets.symmetric(
                     horizontal: 4,
@@ -91,9 +81,8 @@ class _PathBarState extends State<PathBar> {
                   ),
                   child: Text(
                     segments[i].label,
-                    style: TextStyle(
-                      fontSize: 13,
-                      color: i == segments.length - 1 ? activeColor : textColor,
+                    style: tokens.textMeta.copyWith(
+                      color: i == segments.length - 1 ? tokens.t1 : tokens.t2,
                       fontWeight: i == segments.length - 1
                           ? FontWeight.w600
                           : FontWeight.w400,
@@ -108,37 +97,16 @@ class _PathBarState extends State<PathBar> {
     );
   }
 
-  Widget _buildEditMode(BuildContext context, bool isDark) {
-    final borderColor = isDark
-        ? DesignColors.borderDark
-        : DesignColors.borderLight;
-
+  Widget _buildEditMode(BuildContext context) {
     return Row(
       children: [
         Expanded(
-          child: TextField(
+          child: MuxTextField(
             controller: _controller,
             autofocus: true,
-            style: TextStyle(
-              fontSize: 13,
-              color: isDark
-                  ? DesignColors.textPrimary
-                  : DesignColors.textPrimaryLight,
-            ),
-            decoration: InputDecoration(
-              isDense: true,
-              contentPadding: const EdgeInsets.symmetric(
-                horizontal: 8,
-                vertical: 8,
-              ),
-              border: OutlineInputBorder(
-                borderRadius: BorderRadius.circular(8),
-                borderSide: BorderSide(color: borderColor),
-              ),
-              focusedBorder: OutlineInputBorder(
-                borderRadius: BorderRadius.circular(8),
-                borderSide: const BorderSide(color: DesignColors.primary),
-              ),
+            contentPadding: const EdgeInsets.symmetric(
+              horizontal: 8,
+              vertical: 8,
             ),
             onSubmitted: (value) {
               setState(() => _isEditing = false);
@@ -149,14 +117,15 @@ class _PathBarState extends State<PathBar> {
           ),
         ),
         const SizedBox(width: 8),
-        IconButton(
-          icon: const Icon(Icons.close, size: 20),
+        MuxIconButton(
+          icon: Icons.close,
+          tooltip: MaterialLocalizations.of(context).closeButtonTooltip,
+          size: 32,
+          iconSize: 20,
           onPressed: () {
             setState(() => _isEditing = false);
             _controller.text = widget.currentPath;
           },
-          constraints: const BoxConstraints(minWidth: 32, minHeight: 32),
-          padding: EdgeInsets.zero,
         ),
       ],
     );

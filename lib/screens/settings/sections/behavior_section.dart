@@ -4,7 +4,9 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../../l10n/app_localizations.dart';
 import '../../../l10n/l10n_ext.dart';
 import '../../../providers/settings_provider.dart';
-import '../../../theme/design_colors.dart';
+import '../../../theme/mux_tokens.dart';
+import '../../../widgets/mux_row.dart';
+import '../../../widgets/mux_switch.dart';
 import '../../custom_keys/custom_keys_screen.dart';
 import '../pickers/overlay_position_picker.dart';
 import '../pickers/scroll_send_input_picker.dart';
@@ -23,172 +25,218 @@ class BehaviorSection extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final settings = ref.watch(settingsProvider);
     final l10n = context.l10n;
+    final tokens = context.mux;
 
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
         SettingsSectionHeader(title: l10n.settingsGroupKeyOverlay),
-        SwitchListTile(
-          secondary: const Icon(Icons.visibility),
-          title: Text(l10n.settingsKeyOverlay),
-          subtitle: Text(l10n.settingsKeyOverlayDescription),
-          value: settings.showKeyOverlay,
-          onChanged: (value) {
-            ref.read(settingsProvider.notifier).setShowKeyOverlay(value);
-          },
-        ),
-        if (settings.showKeyOverlay) ...[
-          SwitchListTile(
-            secondary: const Icon(Icons.keyboard),
-            title: Text(l10n.settingsModifierKeys),
-            subtitle: Text(l10n.settingsModifierKeysDescription),
-            value: settings.keyOverlayModifier,
-            onChanged: (value) {
-              ref.read(settingsProvider.notifier).setKeyOverlayModifier(value);
-            },
-          ),
-          SwitchListTile(
-            secondary: const Icon(Icons.space_bar),
-            title: Text(l10n.settingsSpecialKeys),
-            subtitle: Text(l10n.settingsSpecialKeysDescription),
-            value: settings.keyOverlaySpecial,
-            onChanged: (value) {
-              ref.read(settingsProvider.notifier).setKeyOverlaySpecial(value);
-            },
-          ),
-          SwitchListTile(
-            secondary: const Icon(Icons.arrow_upward),
-            title: Text(l10n.settingsArrowKeys),
-            subtitle: Text(l10n.settingsArrowKeysDescription),
-            value: settings.keyOverlayArrow,
-            onChanged: (value) {
-              ref.read(settingsProvider.notifier).setKeyOverlayArrow(value);
-            },
-          ),
-          SwitchListTile(
-            secondary: const Icon(Icons.shortcut),
-            title: Text(l10n.settingsShortcutKeys),
-            subtitle: Text(l10n.settingsShortcutKeysDescription),
-            value: settings.keyOverlayShortcut,
-            onChanged: (value) {
-              ref.read(settingsProvider.notifier).setKeyOverlayShortcut(value);
-            },
-          ),
-          ListTile(
-            leading: const Icon(Icons.place),
-            title: Text(l10n.settingsOverlayPosition),
-            subtitle: Text(switch (settings.keyOverlayPosition) {
-              'center' => l10n.settingsOverlayPositionCenter,
-              'belowHeader' => l10n.settingsOverlayPositionBelowHeader,
-              _ => l10n.settingsOverlayPositionAboveKeyboard,
-            }),
-            onTap: () => showOverlayPositionPicker(
-              context,
-              ref,
-              settings.keyOverlayPosition,
+        MuxSection(
+          children: [
+            MuxRow(
+              leading: const Icon(Icons.visibility),
+              title: l10n.settingsKeyOverlay,
+              subtitle: l10n.settingsKeyOverlayDescription,
+              trailing: MuxSwitch(
+                value: settings.showKeyOverlay,
+                onChanged: (value) {
+                  ref.read(settingsProvider.notifier).setShowKeyOverlay(value);
+                },
+              ),
             ),
-          ),
-        ],
-        const Divider(),
+            if (settings.showKeyOverlay) ...[
+              MuxRow(
+                leading: const Icon(Icons.keyboard),
+                title: l10n.settingsModifierKeys,
+                subtitle: l10n.settingsModifierKeysDescription,
+                trailing: MuxSwitch(
+                  value: settings.keyOverlayModifier,
+                  onChanged: (value) {
+                    ref
+                        .read(settingsProvider.notifier)
+                        .setKeyOverlayModifier(value);
+                  },
+                ),
+              ),
+              MuxRow(
+                leading: const Icon(Icons.space_bar),
+                title: l10n.settingsSpecialKeys,
+                subtitle: l10n.settingsSpecialKeysDescription,
+                trailing: MuxSwitch(
+                  value: settings.keyOverlaySpecial,
+                  onChanged: (value) {
+                    ref
+                        .read(settingsProvider.notifier)
+                        .setKeyOverlaySpecial(value);
+                  },
+                ),
+              ),
+              MuxRow(
+                leading: const Icon(Icons.arrow_upward),
+                title: l10n.settingsArrowKeys,
+                subtitle: l10n.settingsArrowKeysDescription,
+                trailing: MuxSwitch(
+                  value: settings.keyOverlayArrow,
+                  onChanged: (value) {
+                    ref
+                        .read(settingsProvider.notifier)
+                        .setKeyOverlayArrow(value);
+                  },
+                ),
+              ),
+              MuxRow(
+                leading: const Icon(Icons.shortcut),
+                title: l10n.settingsShortcutKeys,
+                subtitle: l10n.settingsShortcutKeysDescription,
+                trailing: MuxSwitch(
+                  value: settings.keyOverlayShortcut,
+                  onChanged: (value) {
+                    ref
+                        .read(settingsProvider.notifier)
+                        .setKeyOverlayShortcut(value);
+                  },
+                ),
+              ),
+              MuxRow(
+                leading: const Icon(Icons.place),
+                title: l10n.settingsOverlayPosition,
+                subtitle: switch (settings.keyOverlayPosition) {
+                  'center' => l10n.settingsOverlayPositionCenter,
+                  'belowHeader' => l10n.settingsOverlayPositionBelowHeader,
+                  _ => l10n.settingsOverlayPositionAboveKeyboard,
+                },
+                showChevron: true,
+                onTap: () => showOverlayPositionPicker(
+                  context,
+                  ref,
+                  settings.keyOverlayPosition,
+                ),
+              ),
+            ],
+          ],
+        ),
+        const SizedBox(height: MuxSpacing.gapMd),
         SettingsSectionHeader(title: l10n.settingsGroupInput),
-        ListTile(
-          leading: const Icon(Icons.apps),
-          title: Text(l10n.settingsCustomButtons),
-          subtitle: Text(l10n.settingsCustomButtonsDescription),
-          onTap: () => Navigator.of(
-            context,
-          ).push(MaterialPageRoute(builder: (_) => const CustomKeysScreen())),
-        ),
-        // CJK Mode: iOSのCJK系IMEでDirectInputが多重送信される場合の
-        // 回避手段として旧来（v0.7.0-pre4）の確定送信挙動へ戻す（iOSのみ表示）
-        if (Theme.of(context).platform == TargetPlatform.iOS)
-          SwitchListTile(
-            secondary: const Icon(Icons.translate),
-            title: Text(l10n.settingsCjkMode),
-            subtitle: Text(l10n.settingsCjkModeDescription),
-            value: settings.cjkMode,
-            onChanged: (value) {
-              ref.read(settingsProvider.notifier).setCjkMode(value);
-            },
-          ),
-        // DirectInput: Enter送信後もソフトウェアキーボードを開いたままにする
-        SwitchListTile(
-          secondary: const Icon(Icons.keyboard),
-          title: Text(l10n.settingsKeepKeyboardOnEnter),
-          subtitle: Text(l10n.settingsKeepKeyboardOnEnterDescription),
-          value: settings.keepKeyboardOnEnter,
-          onChanged: (value) {
-            ref.read(settingsProvider.notifier).setKeepKeyboardOnEnter(value);
-          },
-        ),
-        const Divider(),
-        SettingsSectionHeader(title: l10n.settingsGroupScrollSend),
-        // inventory: SETTINGS-UI-INPUT-001
-        ListTile(
-          leading: const Icon(Icons.mouse),
-          title: Text(l10n.settingsScrollSendInput),
-          subtitle: Text(_scrollSendInputLabel(l10n, settings.scrollSendInput)),
-          onTap: () =>
-              showScrollSendInputPicker(context, ref, settings.scrollSendInput),
-        ),
-        // inventory: SETTINGS-UI-INPUT-NOTE-001
-        if (!ref.watch(wheelSendVerifiedProvider))
-          Padding(
-            padding: const EdgeInsets.fromLTRB(16, 0, 16, 8),
-            child: Row(
-              children: [
-                const Icon(
-                  Icons.info_outline,
-                  size: 16,
-                  color: DesignColors.warning,
-                ),
-                const SizedBox(width: 8),
-                Expanded(
-                  child: Text(
-                    l10n.settingsScrollSendUnverifiedNote,
-                    style: const TextStyle(
-                      color: DesignColors.warning,
-                      fontSize: 12,
-                    ),
-                  ),
-                ),
-              ],
+        MuxSection(
+          children: [
+            MuxRow(
+              leading: const Icon(Icons.apps),
+              title: l10n.settingsCustomButtons,
+              subtitle: l10n.settingsCustomButtonsDescription,
+              showChevron: true,
+              onTap: () => Navigator.of(context).push(
+                MaterialPageRoute(builder: (_) => const CustomKeysScreen()),
+              ),
             ),
-          ),
-        // inventory: SETTINGS-UI-INVERT-001
-        SwitchListTile(
-          secondary: const Icon(Icons.swipe),
-          title: Text(l10n.settingsInvertScrollSendDirection),
-          subtitle: Text(l10n.settingsInvertScrollSendDirectionDesc),
-          value: settings.invertScrollSendDirection,
-          onChanged: (value) {
-            ref
-                .read(settingsProvider.notifier)
-                .setInvertScrollSendDirection(value);
-          },
+            // CJK Mode is shown on iOS only (legacy IME workaround).
+            if (Theme.of(context).platform == TargetPlatform.iOS)
+              MuxRow(
+                leading: const Icon(Icons.translate),
+                title: l10n.settingsCjkMode,
+                subtitle: l10n.settingsCjkModeDescription,
+                trailing: MuxSwitch(
+                  value: settings.cjkMode,
+                  onChanged: (value) {
+                    ref.read(settingsProvider.notifier).setCjkMode(value);
+                  },
+                ),
+              ),
+            MuxRow(
+              leading: const Icon(Icons.keyboard),
+              title: l10n.settingsKeepKeyboardOnEnter,
+              subtitle: l10n.settingsKeepKeyboardOnEnterDescription,
+              trailing: MuxSwitch(
+                value: settings.keepKeyboardOnEnter,
+                onChanged: (value) {
+                  ref
+                      .read(settingsProvider.notifier)
+                      .setKeepKeyboardOnEnter(value);
+                },
+              ),
+            ),
+          ],
         ),
-        // inventory: SETTINGS-UI-AUTO-FIT-ZOOM-001
-        SwitchListTile(
-          secondary: const Icon(Icons.zoom_out_map),
-          title: Text(l10n.settingsAutoFitZoomOnScrollSend),
-          subtitle: Text(l10n.settingsAutoFitZoomOnScrollSendDesc),
-          value: settings.autoFitZoomOnScrollSend,
-          onChanged: (value) {
-            ref
-                .read(settingsProvider.notifier)
-                .setAutoFitZoomOnScrollSend(value);
-          },
+        const SizedBox(height: MuxSpacing.gapMd),
+        SettingsSectionHeader(title: l10n.settingsGroupScrollSend),
+        MuxSection(
+          children: [
+            // inventory: SETTINGS-UI-INPUT-001
+            MuxRow(
+              leading: const Icon(Icons.mouse),
+              title: l10n.settingsScrollSendInput,
+              subtitle: _scrollSendInputLabel(l10n, settings.scrollSendInput),
+              showChevron: true,
+              onTap: () => showScrollSendInputPicker(
+                context,
+                ref,
+                settings.scrollSendInput,
+              ),
+            ),
+            // inventory: SETTINGS-UI-INPUT-NOTE-001
+            if (!ref.watch(wheelSendVerifiedProvider))
+              Padding(
+                padding: const EdgeInsets.fromLTRB(28, 0, 24, 12),
+                child: Row(
+                  children: [
+                    Icon(Icons.info_outline, size: 16, color: tokens.warnInk),
+                    const SizedBox(width: 8),
+                    Expanded(
+                      child: Text(
+                        l10n.settingsScrollSendUnverifiedNote,
+                        style: tokens.textCap.copyWith(color: tokens.warnInk),
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            // inventory: SETTINGS-UI-INVERT-001
+            MuxRow(
+              leading: const Icon(Icons.swipe),
+              title: l10n.settingsInvertScrollSendDirection,
+              subtitle: l10n.settingsInvertScrollSendDirectionDesc,
+              trailing: MuxSwitch(
+                value: settings.invertScrollSendDirection,
+                onChanged: (value) {
+                  ref
+                      .read(settingsProvider.notifier)
+                      .setInvertScrollSendDirection(value);
+                },
+              ),
+            ),
+            // inventory: SETTINGS-UI-AUTO-FIT-ZOOM-001
+            MuxRow(
+              leading: const Icon(Icons.zoom_out_map),
+              title: l10n.settingsAutoFitZoomOnScrollSend,
+              subtitle: l10n.settingsAutoFitZoomOnScrollSendDesc,
+              trailing: MuxSwitch(
+                value: settings.autoFitZoomOnScrollSend,
+                onChanged: (value) {
+                  ref
+                      .read(settingsProvider.notifier)
+                      .setAutoFitZoomOnScrollSend(value);
+                },
+              ),
+            ),
+          ],
         ),
+        const SizedBox(height: MuxSpacing.gapMd),
         // inventory: SETTINGS-UI-INVERT-001
-        const Divider(),
-        SwitchListTile(
-          secondary: const Icon(Icons.swipe),
-          title: Text(l10n.settingsInvertPaneNavigation),
-          subtitle: Text(l10n.settingsInvertPaneNavigationDescription),
-          value: settings.invertPaneNavigation,
-          onChanged: (value) {
-            ref.read(settingsProvider.notifier).setInvertPaneNavigation(value);
-          },
+        MuxSection(
+          children: [
+            MuxRow(
+              leading: const Icon(Icons.swipe),
+              title: l10n.settingsInvertPaneNavigation,
+              subtitle: l10n.settingsInvertPaneNavigationDescription,
+              trailing: MuxSwitch(
+                value: settings.invertPaneNavigation,
+                onChanged: (value) {
+                  ref
+                      .read(settingsProvider.notifier)
+                      .setInvertPaneNavigation(value);
+                },
+              ),
+            ),
+          ],
         ),
       ],
     );

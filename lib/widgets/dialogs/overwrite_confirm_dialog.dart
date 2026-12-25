@@ -2,6 +2,11 @@ import 'package:flutter/material.dart';
 
 import '../../l10n/l10n_ext.dart';
 import '../../services/sftp/overwrite_choice.dart';
+import '../mux_button.dart';
+import '../mux_row.dart';
+import '../mux_sheet.dart';
+import '../mux_switch.dart';
+import '../../theme/mux_tokens.dart';
 
 /// 上書き確認ダイアログの結果。
 ///
@@ -51,80 +56,82 @@ Future<OverwriteConfirmResult?> showOverwriteConfirmDialog(
   final isBatch = mode == OverwriteDialogMode.batch;
   var applyToAll = false;
 
-  return showDialog<OverwriteConfirmResult>(
-    context: context,
-    builder: (dialogContext) {
-      // batch モードの「全ファイルに適用」チェックボックスは StatefulBuilder で状態管理。
+  return showMuxSheet<OverwriteConfirmResult>(
+    context,
+    builder: (sheetContext, controller) {
       return StatefulBuilder(
         builder: (dialogContext, setState) {
-          return AlertDialog(
-            title: Text(l10n.fileOverwriteTitle),
-            content: SingleChildScrollView(
-              child: Column(
-                mainAxisSize: MainAxisSize.min,
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  // 長いファイル名は ellipsis で省略（OQ6）
-                  Text(
-                    fileName,
-                    maxLines: 2,
-                    overflow: TextOverflow.ellipsis,
-                    style: Theme.of(dialogContext).textTheme.bodyMedium,
-                  ),
-                  if (isBatch && showApplyToAll) ...[
-                    const SizedBox(height: 12),
-                    CheckboxListTile(
-                      contentPadding: EdgeInsets.zero,
-                      controlAffinity: ListTileControlAffinity.leading,
-                      value: applyToAll,
-                      title: Text(l10n.fileApplyToAll),
-                      onChanged: (v) => setState(() => applyToAll = v ?? false),
+          final tokens = dialogContext.mux;
+          return MuxSheet(
+            title: l10n.fileOverwriteTitle,
+            showGrabber: false,
+            scrollable: false,
+            foot: Row(
+              children: [
+                Expanded(
+                  child: MuxButton(
+                    label: isBatch ? l10n.fileSkipAction : l10n.commonCancel,
+                    variant: MuxButtonVariant.quiet,
+                    onPressed: () => controller.close(
+                      OverwriteConfirmResult(
+                        choice: isBatch
+                            ? OverwriteChoice.skip
+                            : OverwriteChoice.cancel,
+                        applyToAll: isBatch ? applyToAll : false,
+                      ),
                     ),
-                  ],
-                ],
-              ),
+                  ),
+                ),
+                const SizedBox(width: 8),
+                Expanded(
+                  child: MuxButton(
+                    label: l10n.fileRenameAction,
+                    onPressed: () => controller.close(
+                      OverwriteConfirmResult(
+                        choice: OverwriteChoice.rename,
+                        applyToAll: isBatch ? applyToAll : false,
+                      ),
+                    ),
+                  ),
+                ),
+                const SizedBox(width: 8),
+                Expanded(
+                  child: MuxButton(
+                    label: l10n.fileOverwriteAction,
+                    variant: MuxButtonVariant.primary,
+                    minHeight: 50,
+                    onPressed: () => controller.close(
+                      OverwriteConfirmResult(
+                        choice: OverwriteChoice.overwrite,
+                        applyToAll: isBatch ? applyToAll : false,
+                      ),
+                    ),
+                  ),
+                ),
+              ],
             ),
-            actions: [
-              if (isBatch)
-                TextButton(
-                  // #40 batch: 「スキップ」（個別継続）
-                  onPressed: () => Navigator.of(dialogContext).pop(
-                    OverwriteConfirmResult(
-                      choice: OverwriteChoice.skip,
-                      applyToAll: applyToAll,
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  fileName,
+                  maxLines: 2,
+                  overflow: TextOverflow.ellipsis,
+                  style: tokens.textBody,
+                ),
+                if (isBatch && showApplyToAll) ...[
+                  const SizedBox(height: 12),
+                  MuxRow(
+                    title: l10n.fileApplyToAll,
+                    trailing: MuxSwitch(
+                      value: applyToAll,
+                      onChanged: (v) => setState(() => applyToAll = v),
                     ),
                   ),
-                  child: Text(l10n.fileSkipAction),
-                )
-              else
-                TextButton(
-                  // #41 single: 「キャンセル」（全体中止）
-                  onPressed: () => Navigator.of(dialogContext).pop(
-                    const OverwriteConfirmResult(
-                      choice: OverwriteChoice.cancel,
-                    ),
-                  ),
-                  child: Text(l10n.commonCancel),
-                ),
-              TextButton(
-                onPressed: () => Navigator.of(dialogContext).pop(
-                  OverwriteConfirmResult(
-                    choice: OverwriteChoice.rename,
-                    applyToAll: applyToAll,
-                  ),
-                ),
-                child: Text(l10n.fileRenameAction),
-              ),
-              FilledButton(
-                onPressed: () => Navigator.of(dialogContext).pop(
-                  OverwriteConfirmResult(
-                    choice: OverwriteChoice.overwrite,
-                    applyToAll: applyToAll,
-                  ),
-                ),
-                child: Text(l10n.fileOverwriteAction),
-              ),
-            ],
+                ],
+              ],
+            ),
           );
         },
       );

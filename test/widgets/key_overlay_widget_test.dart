@@ -101,6 +101,7 @@ void main() {
       overlayState.show('Ctrl+C');
       await tester.pump();
       expect(find.text('Ctrl+C'), findsOneWidget);
+      expect(find.byType(BackdropFilter), findsOneWidget);
     });
 
     testWidgets('hides text when state is hidden', (tester) async {

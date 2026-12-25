@@ -5,6 +5,12 @@ import 'package:uuid/uuid.dart';
 
 import '../../l10n/l10n_ext.dart';
 import '../../providers/key_provider.dart';
+import '../../theme/mux_tokens.dart';
+import '../../widgets/mux_badge.dart';
+import '../../widgets/mux_button.dart';
+import '../../widgets/mux_text_field.dart';
+import '../../widgets/mux_toast.dart';
+import '../../widgets/mux_top_bar.dart';
 
 /// SSH鍵インポート画面
 class KeyImportScreen extends ConsumerStatefulWidget {
@@ -35,106 +41,120 @@ class _KeyImportScreenState extends ConsumerState<KeyImportScreen> {
 
   @override
   Widget build(BuildContext context) {
+    final tokens = context.mux;
+    final l10n = context.l10n;
+
     return Scaffold(
-      appBar: AppBar(title: Text(context.l10n.keyMgmtImportTitle)),
+      appBar: MuxTopBar(
+        title: l10n.keyMgmtImportTitle,
+        leading: const MuxTopBarBackButton(),
+      ),
       body: Form(
         key: _formKey,
         child: ListView(
-          padding: const EdgeInsets.all(16),
+          padding: const EdgeInsets.all(MuxSpacing.pagePad),
           children: [
-            TextFormField(
-              controller: _nameController,
-              decoration: InputDecoration(
-                labelText: context.l10n.keyMgmtKeyName,
-                hintText: context.l10n.keyMgmtKeyNameHint,
-              ),
-              validator: (value) {
-                if (value == null || value.isEmpty) {
-                  return context.l10n.keyMgmtNameRequired;
+            FormField<String>(
+              validator: (_) {
+                if (_nameController.text.isEmpty) {
+                  return l10n.keyMgmtNameRequired;
                 }
                 return null;
               },
+              builder: (field) {
+                return MuxTextField(
+                  controller: _nameController,
+                  label: l10n.keyMgmtKeyName,
+                  hintText: l10n.keyMgmtKeyNameHint,
+                  errorText: field.errorText,
+                );
+              },
             ),
             const SizedBox(height: 16),
-            OutlinedButton.icon(
+            MuxButton(
+              label: _selectedFilePath != null
+                  ? _selectedFilePath!.split('/').last
+                  : l10n.keyMgmtSelectFile,
+              icon: Icons.file_upload,
+              variant: MuxButtonVariant.quiet,
+              expanded: true,
               onPressed: _pickFile,
-              icon: const Icon(Icons.file_upload),
-              label: Text(
-                _selectedFilePath != null
-                    ? _selectedFilePath!.split('/').last
-                    : context.l10n.keyMgmtSelectFile,
-              ),
             ),
             const SizedBox(height: 8),
-            Text(
-              context.l10n.keyMgmtOrPaste,
-              style: TextStyle(color: Theme.of(context).colorScheme.outline),
-            ),
+            Text(l10n.keyMgmtOrPaste, style: tokens.textMeta),
             const SizedBox(height: 8),
-            TextFormField(
-              controller: _privateKeyController,
-              decoration: InputDecoration(
-                labelText: context.l10n.keyMgmtPemLabel,
-                hintText: '-----BEGIN OPENSSH PRIVATE KEY-----',
-                alignLabelWithHint: true,
-                errorText: _pemValidationError,
-              ),
-              maxLines: 8,
-              style: const TextStyle(fontFamily: 'monospace', fontSize: 12),
-              onChanged: _onPemChanged,
-              validator: (value) {
-                if ((value == null || value.isEmpty) &&
+            FormField<String>(
+              validator: (_) {
+                if (_privateKeyController.text.isEmpty &&
                     _selectedFilePath == null) {
-                  return context.l10n.keyMgmtKeyRequired;
+                  return l10n.keyMgmtKeyRequired;
                 }
                 if (_pemValidationError != null) {
                   return _pemValidationError;
                 }
                 return null;
               },
+              builder: (field) {
+                return MuxTextField(
+                  controller: _privateKeyController,
+                  label: l10n.keyMgmtPemLabel,
+                  hintText: '-----BEGIN OPENSSH PRIVATE KEY-----',
+                  errorText: _pemValidationError ?? field.errorText,
+                  maxLines: 8,
+                  onChanged: (value) {
+                    _onPemChanged(value);
+                    field.didChange(value);
+                  },
+                );
+              },
             ),
             if (_isEncrypted || _showPassphrase) ...[
               const SizedBox(height: 16),
-              TextFormField(
-                controller: _passphraseController,
-                decoration: InputDecoration(
-                  labelText: _isEncrypted
-                      ? context.l10n.keyMgmtPassphraseRequired
-                      : context.l10n.keyMgmtPassphraseOptional,
-                  hintText: _isEncrypted
-                      ? context.l10n.keyMgmtPassphraseDecryptHint
-                      : context.l10n.keyMgmtPassphraseEmptyHint,
-                ),
-                obscureText: true,
-                validator: (value) {
-                  if (_isEncrypted && (value == null || value.isEmpty)) {
-                    return context.l10n.keyMgmtPassphraseRequiredError;
+              FormField<String>(
+                validator: (_) {
+                  if (_isEncrypted && _passphraseController.text.isEmpty) {
+                    return l10n.keyMgmtPassphraseRequiredError;
                   }
                   return null;
+                },
+                builder: (field) {
+                  return MuxTextField(
+                    controller: _passphraseController,
+                    label: _isEncrypted
+                        ? l10n.keyMgmtPassphraseRequired
+                        : l10n.keyMgmtPassphraseOptional,
+                    hintText: _isEncrypted
+                        ? l10n.keyMgmtPassphraseDecryptHint
+                        : l10n.keyMgmtPassphraseEmptyHint,
+                    obscureText: true,
+                    errorText: field.errorText,
+                  );
                 },
               ),
             ],
             if (!_isEncrypted && !_showPassphrase) ...[
               const SizedBox(height: 8),
-              TextButton(
-                onPressed: () {
-                  setState(() {
-                    _showPassphrase = true;
-                  });
-                },
-                child: Text(context.l10n.keyMgmtAddPassphrase),
+              Align(
+                alignment: Alignment.centerLeft,
+                child: MuxButton(
+                  label: l10n.keyMgmtAddPassphrase,
+                  variant: MuxButtonVariant.quiet,
+                  onPressed: () {
+                    setState(() {
+                      _showPassphrase = true;
+                    });
+                  },
+                ),
               ),
             ],
             const SizedBox(height: 32),
-            FilledButton(
-              onPressed: _isImporting ? null : _import,
-              child: _isImporting
-                  ? const SizedBox(
-                      width: 20,
-                      height: 20,
-                      child: CircularProgressIndicator(strokeWidth: 2),
-                    )
-                  : Text(context.l10n.keyMgmtImport),
+            MuxButton(
+              label: l10n.keyMgmtImport,
+              variant: MuxButtonVariant.primary,
+              expanded: true,
+              minHeight: 50,
+              busy: _isImporting,
+              onPressed: _import,
             ),
           ],
         ),
@@ -210,11 +230,10 @@ class _KeyImportScreenState extends ConsumerState<KeyImportScreen> {
       }
     } catch (e) {
       if (mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(
-            content: Text(context.l10n.keyMgmtPickFileFailed('$e')),
-            backgroundColor: Theme.of(context).colorScheme.error,
-          ),
+        showMuxToast(
+          context,
+          message: context.l10n.keyMgmtPickFileFailed('$e'),
+          tone: MuxTone.bad,
         );
       }
     }
@@ -270,8 +289,10 @@ class _KeyImportScreenState extends ConsumerState<KeyImportScreen> {
 
       if (mounted) {
         Navigator.pop(context);
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text(context.l10n.keyMgmtImportedSuccess(name))),
+        showMuxToast(
+          context,
+          message: context.l10n.keyMgmtImportedSuccess(name),
+          tone: MuxTone.ok,
         );
       }
     } on FormatException catch (e) {
@@ -280,20 +301,14 @@ class _KeyImportScreenState extends ConsumerState<KeyImportScreen> {
         final message = e.message.contains('passphrase')
             ? context.l10n.keyMgmtWrongPassphrase
             : context.l10n.keyMgmtInvalidKeyFormat(e.message);
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(
-            content: Text(message),
-            backgroundColor: Theme.of(context).colorScheme.error,
-          ),
-        );
+        showMuxToast(context, message: message, tone: MuxTone.bad);
       }
     } catch (e) {
       if (mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(
-            content: Text(context.l10n.keyMgmtImportFailed('$e')),
-            backgroundColor: Theme.of(context).colorScheme.error,
-          ),
+        showMuxToast(
+          context,
+          message: context.l10n.keyMgmtImportFailed('$e'),
+          tone: MuxTone.bad,
         );
       }
     } finally {

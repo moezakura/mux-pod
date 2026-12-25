@@ -1,4 +1,6 @@
 // リスナー・ライフサイクル連携（session-lifecycle・移設元 L801-1034）。
+import 'dart:async';
+
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:wakelock_plus/wakelock_plus.dart';
 
@@ -56,7 +58,14 @@ class SessionLifecycle {
               : env.host.context.l10n.termReconnectFailedTitle,
           body: env.host.context.l10n.termConnectionLostBody,
           detail: next.error!,
-          onRetry: () => env.ref.read(sshProvider.notifier).reconnectNow(),
+          onRetry: () async {
+            final retry = env.onRetryConnection;
+            if (retry != null) {
+              await retry();
+            } else {
+              await env.ref.read(sshProvider.notifier).reconnectNow();
+            }
+          },
         );
       }
       // 真の接続回復時（isConnected）のみ抑止状態をリセットしてパネルを閉じる。
@@ -156,13 +165,17 @@ class SessionLifecycle {
     if (_appResumePending) {
       _appResumePending = false;
       _resumeAfterAppForeground();
-      return;
+    } else {
+      runtime.startPolling();
+      if (runtime.backendKind != MultiplexerBackendKind.herdr) {
+        runtime.startTreeRefresh?.call();
+      }
+      applyKeepScreenOn();
     }
-    runtime.startPolling();
-    if (runtime.backendKind != MultiplexerBackendKind.herdr) {
-      runtime.startTreeRefresh?.call();
-    }
-    applyKeepScreenOn();
+    // The route was covered (e.g. Settings): polling was paused while hidden,
+    // so a connection that went stale in the meantime must be verified and
+    // auto-reconnected immediately instead of waiting for manual Retry.
+    unawaited(env.ref.read(sshProvider.notifier).verifyOrReconnect());
   }
 
   /// `_pausePolling`（移設元 L908-917）。

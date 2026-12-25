@@ -110,6 +110,7 @@ flutter:
   assets:
     - assets/fonts/HackGenConsole-LICENSE.txt
     - assets/fonts/UDEVGothicNF-LICENSE.txt
+    - assets/fonts/Geist-OFL.txt
     - assets/google_fonts/
     # Herdr caret helper (experimental): manifest + per-platform static binaries.
     - assets/herdr-caret-helper/manifest.json
@@ -143,6 +144,9 @@ flutter:
   # see https://flutter.dev/to/font-from-package
 
   fonts:
+    - family: Geist
+      fonts:
+        - asset: assets/fonts/Geist.ttf
     - family: HackGenConsole
       fonts:
         - asset: assets/fonts/HackGenConsole-Regular.ttf

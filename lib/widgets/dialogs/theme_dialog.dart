@@ -1,8 +1,9 @@
-// ignore_for_file: deprecated_member_use
-
 import 'package:flutter/material.dart';
 
 import '../../l10n/l10n_ext.dart';
+import '../../theme/mux_tokens.dart';
+import '../mux_row.dart';
+import '../mux_sheet.dart';
 
 /// テーマ選択ダイアログ
 class ThemeDialog extends StatelessWidget {
@@ -13,39 +14,31 @@ class ThemeDialog extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final l10n = context.l10n;
-    return AlertDialog(
-      title: Text(l10n.themeTitle),
-      content: Column(
-        mainAxisSize: MainAxisSize.min,
+    final tokens = context.mux;
+    return MuxSheet(
+      title: l10n.themeTitle,
+      cancelLabel: l10n.commonCancel,
+      onCancel: () => Navigator.pop(context),
+      child: MuxSection(
         children: [
-          RadioListTile<bool>(
-            title: Text(l10n.themeDark),
-            value: true,
-            groupValue: isDarkMode,
-            onChanged: (value) {
-              if (value != null) {
-                Navigator.pop(context, value);
-              }
-            },
+          MuxRow(
+            title: l10n.themeDark,
+            selected: isDarkMode,
+            trailing: isDarkMode
+                ? Icon(Icons.check_rounded, size: 20, color: tokens.accentInk)
+                : null,
+            onTap: () => Navigator.pop(context, true),
           ),
-          RadioListTile<bool>(
-            title: Text(l10n.themeLight),
-            value: false,
-            groupValue: isDarkMode,
-            onChanged: (value) {
-              if (value != null) {
-                Navigator.pop(context, value);
-              }
-            },
+          MuxRow(
+            title: l10n.themeLight,
+            selected: !isDarkMode,
+            trailing: !isDarkMode
+                ? Icon(Icons.check_rounded, size: 20, color: tokens.accentInk)
+                : null,
+            onTap: () => Navigator.pop(context, false),
           ),
         ],
       ),
-      actions: [
-        TextButton(
-          onPressed: () => Navigator.pop(context),
-          child: Text(l10n.commonCancel),
-        ),
-      ],
     );
   }
 }

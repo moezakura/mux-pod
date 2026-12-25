@@ -2,13 +2,67 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 
+import 'package:flutter_muxpod/providers/connection_provider.dart';
 import 'package:flutter_muxpod/providers/ssh_provider.dart';
 import 'package:flutter_muxpod/screens/terminal/terminal_screen.dart';
 import 'package:flutter_muxpod/services/ssh/ssh_client.dart';
-import 'package:flutter_muxpod/theme/design_colors.dart';
+import 'package:flutter_muxpod/theme/mux_tokens.dart';
 
+import '../../helpers/fake_ssh_client.dart';
 import '../../helpers/fake_ssh_notifier.dart';
+import '../../helpers/terminal_parity_pump.dart';
 import '../../helpers/terminal_test_scaffold.dart';
+
+/// 初回 SSH 接続だけ失敗し、Retry 後の再セットアップで成功する notifier。
+class _FailInitialConnectNotifier extends FakeSshNotifier {
+  _FailInitialConnectNotifier(this._fixture);
+
+  final FakeSshClient _fixture;
+  bool _failFirst = true;
+  int connectWithoutShellCalls = 0;
+
+  @override
+  Future<void> connectWithoutShell(
+    Connection connection,
+    SshConnectOptions options,
+  ) async {
+    connectWithoutShellCalls++;
+    if (_failFirst) {
+      _failFirst = false;
+      client = null;
+      if (ref.mounted) {
+        state = state.copyWith(
+          connectionState: SshConnectionState.error,
+          error: 'initial ssh failure',
+        );
+      }
+      return;
+    }
+    client = _fixture;
+    await super.connectWithoutShell(connection, options);
+  }
+}
+
+/// 切断後の手動再接続をシミュレートする notifier（transport 成功で callback）。
+class _DropRetryNotifier extends FakeSshNotifier {
+  _DropRetryNotifier({super.client});
+
+  int reconnectNowCalls = 0;
+
+  @override
+  Future<bool> reconnectNow() async {
+    reconnectNowCalls++;
+    if (ref.mounted) {
+      state = state.copyWith(
+        connectionState: SshConnectionState.connected,
+        error: null,
+        isReconnecting: false,
+      );
+    }
+    onReconnectSuccess?.call();
+    return true;
+  }
+}
 
 /// ヘッダー直下の 2px 赤バー（状態表示専用・タップ不可）を探すファインダー。
 /// `Container(height: 2, color: ...)` はコンストラクタ内で
@@ -17,7 +71,7 @@ Finder _disconnectBarFinder() {
   return find.byWidgetPredicate(
     (w) =>
         w is Container &&
-        w.color == DesignColors.error &&
+        w.color == MuxTokens.light.bad &&
         w.constraints?.minHeight == 2 &&
         w.constraints?.maxHeight == 2,
   );
@@ -228,6 +282,71 @@ void main() {
         // detail は折りたたまれているため例外文言は非表示
         expect(find.textContaining('Reconnect failed: B'), findsNothing);
         expect(find.text('Reconnect now'), findsOneWidget);
+      },
+    );
+
+    testWidgets(
+      'Retry after initial SSH failure reruns setup and restores the terminal',
+      (tester) async {
+        late _FailInitialConnectNotifier notifier;
+        final client = await TerminalParityPump.pumpTerminalScreen(
+          tester,
+          sshNotifierFactory: (fixture) {
+            notifier = _FailInitialConnectNotifier(fixture);
+            return notifier;
+          },
+        );
+
+        expect(notifier.state.hasError, isTrue);
+        expect(notifier.connectWithoutShellCalls, 1);
+        expect(find.text('Retry'), findsOneWidget);
+
+        await tester.tap(find.text('Retry'));
+        await tester.pump();
+        await tester.pump(const Duration(milliseconds: 400));
+
+        expect(notifier.connectWithoutShellCalls, 2);
+        expect(notifier.state.isConnected, isTrue);
+        expect(find.text('Retry'), findsNothing);
+        expect(
+          client.execCommands.any((c) => c.contains('list-panes -a')),
+          isTrue,
+          reason: 'Retry must rerun terminal setup (tmux tree refresh)',
+        );
+        expect(find.text('mysession'), findsOneWidget);
+      },
+    );
+
+    testWidgets(
+      'Retry after disconnect reconnects and resumes terminal polling',
+      (tester) async {
+        late _DropRetryNotifier notifier;
+        final client = await TerminalParityPump.pumpTerminalScreen(
+          tester,
+          sshNotifierFactory: (fixture) {
+            notifier = _DropRetryNotifier(client: fixture);
+            return notifier;
+          },
+        );
+        notifier.state = notifier.state.copyWith(
+          connectionState: SshConnectionState.disconnected,
+          isReconnecting: false,
+        );
+        await tester.pump();
+        client.execCommands.clear();
+
+        await tester.tap(find.text('Retry'));
+        await tester.pump();
+        await tester.pump(const Duration(milliseconds: 400));
+
+        expect(notifier.reconnectNowCalls, 1);
+        expect(notifier.state.isConnected, isTrue);
+        expect(find.text('Retry'), findsNothing);
+        expect(
+          client.execCommands.any((c) => c.contains('capture-pane')),
+          isTrue,
+          reason: 'Reconnect success must restart pane polling',
+        );
       },
     );
 

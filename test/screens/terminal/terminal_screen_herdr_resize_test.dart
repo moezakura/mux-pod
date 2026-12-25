@@ -43,7 +43,7 @@ void main() {
 
       await tester.tap(find.text('Pane 1'));
       await tester.pump();
-      await tester.pump(const Duration(milliseconds: 300));
+      await tester.pump(const Duration(milliseconds: 400));
       await tapHeaderResizeAndOpenChooser(tester);
       await tapChooserResize(tester);
 
@@ -77,7 +77,7 @@ void main() {
 
       await tester.tap(find.text('Pane 1'));
       await tester.pump();
-      await tester.pump(const Duration(milliseconds: 300));
+      await tester.pump(const Duration(milliseconds: 400));
       await tapHeaderResizeAndOpenChooser(tester);
       await tapChooserResize(tester);
 
@@ -120,7 +120,7 @@ void main() {
 
       await tester.tap(find.text('Pane 1'));
       await tester.pump();
-      await tester.pump(const Duration(milliseconds: 300));
+      await tester.pump(const Duration(milliseconds: 400));
       await tapHeaderResizeAndOpenChooser(tester);
       await tapChooserResize(tester);
 
@@ -159,7 +159,7 @@ void main() {
 
       await tester.tap(find.text('Pane 1'));
       await tester.pump();
-      await tester.pump(const Duration(milliseconds: 300));
+      await tester.pump(const Duration(milliseconds: 400));
       await tapHeaderResizeAndOpenChooser(tester);
       await tapChooserResize(tester);
 
@@ -201,7 +201,7 @@ void main() {
 
       await tester.tap(find.text('Pane 1'));
       await tester.pump();
-      await tester.pump(const Duration(milliseconds: 300));
+      await tester.pump(const Duration(milliseconds: 400));
       await tapHeaderResizeAndOpenChooser(tester);
 
       // 初期選択は現在表示中の pane（w1:p1・cwd /a ラベル・条件10）。
@@ -249,7 +249,7 @@ void main() {
 
       await tester.tap(find.text('Pane 1'));
       await tester.pump();
-      await tester.pump(const Duration(milliseconds: 300));
+      await tester.pump(const Duration(milliseconds: 400));
 
       // タイル w1:p2 の ⋮ → Resize Pane（タイル ⋮ 導線）。
       await tester.tap(
@@ -258,15 +258,13 @@ void main() {
           matching: find.byIcon(Icons.more_vert),
         ),
       );
-      // PopupMenu の表示アニメーションを消化する。
       await tester.pump();
-      await tester.pump(const Duration(milliseconds: 300));
-      await tester.pump(const Duration(milliseconds: 100));
+      await tester.pump(const Duration(milliseconds: 400));
       await tester.tap(find.text('Resize Pane'));
-      // `_closeSelectorThen` の 200ms 遅延後に選択モーダルが開く。
       await tester.pump();
       await tester.pump(const Duration(milliseconds: 250));
-      await tester.pump(const Duration(milliseconds: 100));
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 350));
 
       // タップしたタイル（w1:p2）ではなく現在表示中 pane（w1:p1）が初期選択
       // （ユーザー決定①・条件10）。
@@ -307,7 +305,7 @@ void main() {
 
       await tester.tap(find.text('Pane 1'));
       await tester.pump();
-      await tester.pump(const Duration(milliseconds: 300));
+      await tester.pump(const Duration(milliseconds: 400));
       await tapHeaderResizeAndOpenChooser(tester);
       await tapChooserResize(tester);
       await tapResizeDialogAndConfirm(tester, colsPlus: 4);
@@ -337,7 +335,7 @@ void main() {
 
       await tester.tap(find.text('Pane 1'));
       await tester.pump();
-      await tester.pump(const Duration(milliseconds: 300));
+      await tester.pump(const Duration(milliseconds: 400));
       await tapHeaderResizeAndOpenChooser(tester);
       await tapChooserResize(tester);
 
@@ -369,7 +367,7 @@ void main() {
 
       await tester.tap(find.text('Pane 1'));
       await tester.pump();
-      await tester.pump(const Duration(milliseconds: 300));
+      await tester.pump(const Duration(milliseconds: 400));
       await tapHeaderResizeAndOpenChooser(tester);
       await tapChooserResize(tester);
 

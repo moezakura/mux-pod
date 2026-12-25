@@ -1,18 +1,12 @@
 import 'package:flutter/material.dart';
-import 'package:google_fonts/google_fonts.dart';
 
 import '../../l10n/l10n_ext.dart';
 import '../../services/backend/backend_type.dart';
-import '../../theme/design_colors.dart';
+import '../../theme/mux_tokens.dart';
+import '../../widgets/mux_badge.dart';
+import '../../widgets/mux_button.dart';
 import 'connection_form_components.dart';
 
-/// サーバー設定セクションの表示（name / host / Row(port | username) /
-/// backend toggle / multiplexer path / deep link ID）。
-///
-/// 状態を持たない view。コントローラ・値・コールバックは親
-/// （[ConnectionFormScreen] の State）から受領する。
-/// フィールドの出現順は HEAD と同一に保つ（TextFormField の index 0..6 を
-/// 固定している既存テストのため）。
 class ConnectionServerSection extends StatelessWidget {
   const ConnectionServerSection({
     super.key,
@@ -34,55 +28,97 @@ class ConnectionServerSection extends StatelessWidget {
   final TextEditingController multiplexerPathController;
   final TextEditingController deepLinkIdController;
 
-  /// 選択中の backend（Tmux / Herdr）。
   final BackendType backend;
-
-  /// backend toggle のタップ（選択値を親へ通知）。
   final ValueChanged<BackendType> onBackendChanged;
-
-  /// host 入力欄の変更（親の setState を起動し dot インジケータを更新）。
   final VoidCallback onHostChanged;
 
   @override
   Widget build(BuildContext context) {
-    final colorScheme = Theme.of(context).colorScheme;
+    final tokens = context.mux;
+    final l10n = context.l10n;
+    final isHerdr = backend == BackendType.herdr;
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        ConnectionSectionHeader(title: context.l10n.connSectionServer),
+        ConnectionSectionHeader(title: l10n.connSectionServer),
         Container(
           decoration: BoxDecoration(
-            color: colorScheme.surface,
-            borderRadius: BorderRadius.circular(16),
-            border: Border.all(
-              color: colorScheme.outline.withValues(alpha: 0.2),
-            ),
+            color: tokens.bg3,
+            borderRadius: BorderRadius.circular(MuxRadii.rPanel),
+            border: Border.all(color: tokens.l1),
           ),
-          padding: const EdgeInsets.all(16),
+          padding: const EdgeInsets.all(MuxSpacing.gapLg),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              // Connection name
-              ConnectionFieldLabel(label: context.l10n.connFieldConnectionName),
+              ConnectionFieldLabel(label: l10n.connFieldConnectionName),
               const SizedBox(height: 8),
-              _buildNameInput(context),
+              ConnectionTextField(
+                controller: nameController,
+                hintText: l10n.connNameHint,
+                prefixIcon: Icon(
+                  Icons.label_outline,
+                  color: tokens.t3,
+                  size: 20,
+                ),
+                validator: (value) {
+                  if (value == null || value.isEmpty) {
+                    return l10n.connNameRequired;
+                  }
+                  return null;
+                },
+              ),
               const SizedBox(height: 16),
-              // Host field
-              ConnectionFieldLabel(label: context.l10n.connFieldHost),
+              ConnectionFieldLabel(label: l10n.connFieldHost),
               const SizedBox(height: 8),
-              _buildHostInput(context),
+              ConnectionTextField(
+                controller: hostController,
+                hintText: l10n.connHostHint,
+                keyboardType: TextInputType.url,
+                suffixIcon: SizedBox(
+                  width: 44,
+                  height: 44,
+                  child: Center(
+                    child: MuxStatusDot(
+                      tone: hostController.text.isNotEmpty
+                          ? MuxTone.ok
+                          : MuxTone.muted,
+                      size: 8,
+                    ),
+                  ),
+                ),
+                validator: (value) {
+                  if (value == null || value.isEmpty) {
+                    return l10n.connHostRequired;
+                  }
+                  return null;
+                },
+                onChanged: (_) => onHostChanged(),
+              ),
               const SizedBox(height: 16),
-              // Port & Username row
               Row(
                 children: [
                   Expanded(
-                    flex: 1,
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
-                        ConnectionFieldLabel(label: context.l10n.connFieldPort),
+                        ConnectionFieldLabel(label: l10n.connFieldPort),
                         const SizedBox(height: 8),
-                        _buildPortInput(context),
+                        ConnectionTextField(
+                          controller: portController,
+                          hintText: '22',
+                          keyboardType: TextInputType.number,
+                          validator: (value) {
+                            if (value == null || value.isEmpty) {
+                              return l10n.connPortRequired;
+                            }
+                            final port = int.tryParse(value);
+                            if (port == null || port < 1 || port > 65535) {
+                              return l10n.connPortInvalid;
+                            }
+                            return null;
+                          },
+                        ),
                       ],
                     ),
                   ),
@@ -92,391 +128,114 @@ class ConnectionServerSection extends StatelessWidget {
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
-                        ConnectionFieldLabel(
-                          label: context.l10n.connFieldUsername,
-                        ),
+                        ConnectionFieldLabel(label: l10n.connFieldUsername),
                         const SizedBox(height: 8),
-                        _buildUsernameInput(context),
+                        ConnectionTextField(
+                          controller: usernameController,
+                          hintText: 'root',
+                          prefixIcon: Icon(
+                            Icons.person_outline,
+                            color: tokens.t3,
+                            size: 20,
+                          ),
+                          validator: (value) {
+                            if (value == null || value.isEmpty) {
+                              return l10n.connUsernameRequired;
+                            }
+                            return null;
+                          },
+                        ),
                       ],
                     ),
                   ),
                 ],
               ),
               const SizedBox(height: 16),
-              // backend toggle
-              ConnectionFieldLabel(label: context.l10n.connFieldBackend),
+              ConnectionFieldLabel(label: l10n.connFieldBackend),
               const SizedBox(height: 8),
-              _buildBackendToggle(context),
+              Row(
+                children: [
+                  Expanded(
+                    child: MuxButton(
+                      label: 'Tmux',
+                      variant: backend == BackendType.tmux
+                          ? MuxButtonVariant.primary
+                          : MuxButtonVariant.default_,
+                      expanded: true,
+                      onPressed: () => onBackendChanged(BackendType.tmux),
+                    ),
+                  ),
+                  const SizedBox(width: MuxSpacing.gapSm),
+                  Expanded(
+                    child: MuxButton(
+                      label: 'Herdr',
+                      variant: backend == BackendType.herdr
+                          ? MuxButtonVariant.primary
+                          : MuxButtonVariant.default_,
+                      expanded: true,
+                      onPressed: () => onBackendChanged(BackendType.herdr),
+                    ),
+                  ),
+                ],
+              ),
               const SizedBox(height: 16),
-              // multiplexer path
               ConnectionFieldLabel(
-                label: backend == BackendType.herdr
-                    ? context.l10n.connFieldHerdrPath
-                    : context.l10n.connFieldMultiplexerPath,
+                label: isHerdr
+                    ? l10n.connFieldHerdrPath
+                    : l10n.connFieldMultiplexerPath,
               ),
               const SizedBox(height: 8),
-              _buildMultiplexerPathInput(context),
+              ConnectionTextField(
+                controller: multiplexerPathController,
+                hintText: isHerdr
+                    ? l10n.connMultiplexerPathHint('/usr/local/bin/herdr')
+                    : l10n.connMultiplexerPathHint('/usr/bin/tmux'),
+                prefixIcon: Icon(
+                  Icons.terminal_outlined,
+                  color: tokens.t3,
+                  size: 20,
+                ),
+                validator: (value) {
+                  if (value != null &&
+                      value.isNotEmpty &&
+                      !value.startsWith('/')) {
+                    return isHerdr
+                        ? l10n.connAbsolutePathRequired('/usr/local/bin/herdr')
+                        : l10n.connAbsolutePathRequired('/usr/bin/tmux');
+                  }
+                  return null;
+                },
+              ),
+              const SizedBox(height: 6),
+              Text(
+                l10n.connLeaveEmptyForAutoDetect,
+                style: tokens.textMeta.copyWith(color: tokens.t3),
+              ),
               const SizedBox(height: 16),
-              // Deep Link ID
-              ConnectionFieldLabel(label: context.l10n.connFieldDeepLinkId),
+              ConnectionFieldLabel(label: l10n.connFieldDeepLinkId),
               const SizedBox(height: 4),
               Text(
-                context.l10n.connDeepLinkIdDescription,
-                style: GoogleFonts.spaceGrotesk(
-                  fontSize: 10,
-                  color: Theme.of(context).brightness == Brightness.dark
-                      ? DesignColors.textMuted
-                      : DesignColors.textMutedLight,
-                ),
+                l10n.connDeepLinkIdDescription,
+                style: tokens.textMeta.copyWith(color: tokens.t3),
               ),
               const SizedBox(height: 8),
-              _buildDeepLinkIdInput(context),
+              ConnectionTextField(
+                controller: deepLinkIdController,
+                hintText: l10n.connDeepLinkIdHint,
+                prefixIcon: Icon(Icons.link, color: tokens.t3, size: 20),
+                validator: (value) {
+                  if (value != null &&
+                      value.isNotEmpty &&
+                      value.contains(' ')) {
+                    return l10n.connDeepLinkIdNoSpaces;
+                  }
+                  return null;
+                },
+              ),
             ],
           ),
         ),
       ],
-    );
-  }
-
-  Widget _buildNameInput(BuildContext context) {
-    final colorScheme = Theme.of(context).colorScheme;
-    final isDark = Theme.of(context).brightness == Brightness.dark;
-    final mutedColor = isDark
-        ? DesignColors.textMuted
-        : DesignColors.textMutedLight;
-    final inputColor = isDark
-        ? DesignColors.inputDark
-        : DesignColors.inputLight;
-    return TextFormField(
-      controller: nameController,
-      style: GoogleFonts.spaceGrotesk(
-        fontSize: 16,
-        fontWeight: FontWeight.w500,
-        color: colorScheme.onSurface,
-      ),
-      decoration: ConnectionInputStyle.decoration(
-        hintText: context.l10n.connNameHint,
-        hintStyle: GoogleFonts.spaceGrotesk(
-          color: mutedColor.withValues(alpha: 0.5),
-        ),
-        prefixIcon: Icon(Icons.label_outline, color: mutedColor, size: 20),
-        fillColor: inputColor,
-        outlineColor: colorScheme.outline.withValues(alpha: 0.2),
-        primaryColor: colorScheme.primary,
-      ),
-      validator: (value) {
-        if (value == null || value.isEmpty) {
-          return context.l10n.connNameRequired;
-        }
-        return null;
-      },
-    );
-  }
-
-  Widget _buildHostInput(BuildContext context) {
-    final colorScheme = Theme.of(context).colorScheme;
-    final isDark = Theme.of(context).brightness == Brightness.dark;
-    final mutedColor = isDark
-        ? DesignColors.textMuted
-        : DesignColors.textMutedLight;
-    final inputColor = isDark
-        ? DesignColors.inputDark
-        : DesignColors.inputLight;
-    return TextFormField(
-      controller: hostController,
-      keyboardType: TextInputType.url,
-      style: GoogleFonts.jetBrainsMono(
-        fontSize: 14,
-        color: colorScheme.onSurface,
-      ),
-      decoration: ConnectionInputStyle.decoration(
-        hintText: context.l10n.connHostHint,
-        hintStyle: GoogleFonts.jetBrainsMono(
-          color: mutedColor.withValues(alpha: 0.5),
-        ),
-        fillColor: inputColor,
-        outlineColor: colorScheme.outline.withValues(alpha: 0.2),
-        primaryColor: colorScheme.primary,
-        suffixIcon: Container(
-          padding: const EdgeInsets.all(12),
-          child: Container(
-            width: 8,
-            height: 8,
-            decoration: BoxDecoration(
-              color: hostController.text.isNotEmpty
-                  ? DesignColors.success
-                  : mutedColor,
-              shape: BoxShape.circle,
-              boxShadow: hostController.text.isNotEmpty
-                  ? [
-                      BoxShadow(
-                        color: DesignColors.success.withValues(alpha: 0.6),
-                        blurRadius: 8,
-                      ),
-                    ]
-                  : null,
-            ),
-          ),
-        ),
-      ),
-      validator: (value) {
-        if (value == null || value.isEmpty) {
-          return context.l10n.connHostRequired;
-        }
-        return null;
-      },
-      onChanged: (_) => onHostChanged(),
-    );
-  }
-
-  Widget _buildPortInput(BuildContext context) {
-    final colorScheme = Theme.of(context).colorScheme;
-    final isDark = Theme.of(context).brightness == Brightness.dark;
-    final mutedColor = isDark
-        ? DesignColors.textMuted
-        : DesignColors.textMutedLight;
-    final inputColor = isDark
-        ? DesignColors.inputDark
-        : DesignColors.inputLight;
-    return TextFormField(
-      controller: portController,
-      keyboardType: TextInputType.number,
-      style: GoogleFonts.jetBrainsMono(
-        fontSize: 14,
-        color: colorScheme.onSurface,
-      ),
-      decoration: ConnectionInputStyle.decoration(
-        hintText: '22',
-        hintStyle: GoogleFonts.jetBrainsMono(
-          color: mutedColor.withValues(alpha: 0.5),
-        ),
-        fillColor: inputColor,
-        outlineColor: colorScheme.outline.withValues(alpha: 0.2),
-        primaryColor: colorScheme.primary,
-      ),
-      validator: (value) {
-        if (value == null || value.isEmpty) {
-          return context.l10n.connPortRequired;
-        }
-        final port = int.tryParse(value);
-        if (port == null || port < 1 || port > 65535) {
-          return context.l10n.connPortInvalid;
-        }
-        return null;
-      },
-    );
-  }
-
-  Widget _buildUsernameInput(BuildContext context) {
-    final colorScheme = Theme.of(context).colorScheme;
-    final isDark = Theme.of(context).brightness == Brightness.dark;
-    final mutedColor = isDark
-        ? DesignColors.textMuted
-        : DesignColors.textMutedLight;
-    final inputColor = isDark
-        ? DesignColors.inputDark
-        : DesignColors.inputLight;
-    return TextFormField(
-      controller: usernameController,
-      style: GoogleFonts.jetBrainsMono(
-        fontSize: 14,
-        color: colorScheme.onSurface,
-      ),
-      decoration: ConnectionInputStyle.decoration(
-        hintText: 'root',
-        hintStyle: GoogleFonts.jetBrainsMono(
-          color: mutedColor.withValues(alpha: 0.5),
-        ),
-        prefixIcon: Icon(Icons.person_outline, color: mutedColor, size: 20),
-        fillColor: inputColor,
-        outlineColor: colorScheme.outline.withValues(alpha: 0.2),
-        primaryColor: colorScheme.primary,
-      ),
-      validator: (value) {
-        if (value == null || value.isEmpty) {
-          return context.l10n.connUsernameRequired;
-        }
-        return null;
-      },
-    );
-  }
-
-  Widget _buildMultiplexerPathInput(BuildContext context) {
-    final colorScheme = Theme.of(context).colorScheme;
-    final isDark = Theme.of(context).brightness == Brightness.dark;
-    final mutedColor = isDark
-        ? DesignColors.textMuted
-        : DesignColors.textMutedLight;
-    final inputColor = isDark
-        ? DesignColors.inputDark
-        : DesignColors.inputLight;
-    final isHerdr = backend == BackendType.herdr;
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        TextFormField(
-          controller: multiplexerPathController,
-          style: GoogleFonts.jetBrainsMono(
-            fontSize: 14,
-            color: colorScheme.onSurface,
-          ),
-          decoration: ConnectionInputStyle.decoration(
-            hintText: isHerdr
-                ? context.l10n.connMultiplexerPathHint('/usr/local/bin/herdr')
-                : context.l10n.connMultiplexerPathHint('/usr/bin/tmux'),
-            hintStyle: GoogleFonts.jetBrainsMono(
-              color: mutedColor.withValues(alpha: 0.5),
-            ),
-            prefixIcon: Icon(
-              Icons.terminal_outlined,
-              color: mutedColor,
-              size: 20,
-            ),
-            fillColor: inputColor,
-            outlineColor: colorScheme.outline.withValues(alpha: 0.2),
-            primaryColor: colorScheme.primary,
-          ),
-          validator: (value) {
-            if (value != null && value.isNotEmpty && !value.startsWith('/')) {
-              return isHerdr
-                  ? context.l10n.connAbsolutePathRequired(
-                      '/usr/local/bin/herdr',
-                    )
-                  : context.l10n.connAbsolutePathRequired('/usr/bin/tmux');
-            }
-            return null;
-          },
-        ),
-        const SizedBox(height: 6),
-        Text(
-          context.l10n.connLeaveEmptyForAutoDetect,
-          style: GoogleFonts.spaceGrotesk(
-            fontSize: 11,
-            color: mutedColor.withValues(alpha: 0.7),
-          ),
-        ),
-      ],
-    );
-  }
-
-  Widget _buildDeepLinkIdInput(BuildContext context) {
-    final colorScheme = Theme.of(context).colorScheme;
-    final isDark = Theme.of(context).brightness == Brightness.dark;
-    final mutedColor = isDark
-        ? DesignColors.textMuted
-        : DesignColors.textMutedLight;
-    final inputColor = isDark
-        ? DesignColors.inputDark
-        : DesignColors.inputLight;
-    return TextFormField(
-      controller: deepLinkIdController,
-      style: GoogleFonts.jetBrainsMono(
-        fontSize: 14,
-        color: colorScheme.onSurface,
-      ),
-      decoration: ConnectionInputStyle.decoration(
-        hintText: context.l10n.connDeepLinkIdHint,
-        hintStyle: GoogleFonts.jetBrainsMono(
-          color: mutedColor.withValues(alpha: 0.5),
-        ),
-        prefixIcon: Icon(Icons.link, color: mutedColor, size: 20),
-        fillColor: inputColor,
-        outlineColor: colorScheme.outline.withValues(alpha: 0.2),
-        primaryColor: colorScheme.primary,
-      ),
-      validator: (value) {
-        if (value != null && value.isNotEmpty && value.contains(' ')) {
-          return context.l10n.connDeepLinkIdNoSpaces;
-        }
-        return null;
-      },
-    );
-  }
-
-  Widget _buildBackendToggle(BuildContext context) {
-    final colorScheme = Theme.of(context).colorScheme;
-    final isDark = Theme.of(context).brightness == Brightness.dark;
-    final mutedColor = isDark
-        ? DesignColors.textMuted
-        : DesignColors.textMutedLight;
-    return Container(
-      decoration: BoxDecoration(
-        color: colorScheme.onSurface.withValues(alpha: isDark ? 0.1 : 0.05),
-        borderRadius: BorderRadius.circular(8),
-      ),
-      padding: const EdgeInsets.all(4),
-      child: Row(
-        children: [
-          Expanded(
-            child: GestureDetector(
-              onTap: () => onBackendChanged(BackendType.tmux),
-              child: Container(
-                padding: const EdgeInsets.symmetric(vertical: 10),
-                decoration: BoxDecoration(
-                  color: backend == BackendType.tmux
-                      ? colorScheme.primary
-                      : Colors.transparent,
-                  borderRadius: BorderRadius.circular(6),
-                  boxShadow: backend == BackendType.tmux
-                      ? [
-                          BoxShadow(
-                            color: Colors.black.withValues(alpha: 0.3),
-                            blurRadius: 4,
-                            offset: const Offset(0, 2),
-                          ),
-                        ]
-                      : null,
-                ),
-                child: Text(
-                  'Tmux',
-                  textAlign: TextAlign.center,
-                  style: GoogleFonts.spaceGrotesk(
-                    fontSize: 12,
-                    fontWeight: FontWeight.w700,
-                    color: backend == BackendType.tmux
-                        ? colorScheme.onPrimary
-                        : mutedColor,
-                  ),
-                ),
-              ),
-            ),
-          ),
-          Expanded(
-            child: GestureDetector(
-              onTap: () => onBackendChanged(BackendType.herdr),
-              child: Container(
-                padding: const EdgeInsets.symmetric(vertical: 10),
-                decoration: BoxDecoration(
-                  color: backend == BackendType.herdr
-                      ? colorScheme.primary
-                      : Colors.transparent,
-                  borderRadius: BorderRadius.circular(6),
-                  boxShadow: backend == BackendType.herdr
-                      ? [
-                          BoxShadow(
-                            color: Colors.black.withValues(alpha: 0.3),
-                            blurRadius: 4,
-                            offset: const Offset(0, 2),
-                          ),
-                        ]
-                      : null,
-                ),
-                child: Text(
-                  'Herdr',
-                  textAlign: TextAlign.center,
-                  style: GoogleFonts.spaceGrotesk(
-                    fontSize: 12,
-                    fontWeight: FontWeight.w700,
-                    color: backend == BackendType.herdr
-                        ? colorScheme.onPrimary
-                        : mutedColor,
-                  ),
-                ),
-              ),
-            ),
-          ),
-        ],
-      ),
     );
   }
 }

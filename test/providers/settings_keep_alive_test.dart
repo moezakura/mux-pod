@@ -21,6 +21,8 @@ import 'package:flutter_muxpod/l10n/app_localizations.dart';
 import 'package:flutter_muxpod/providers/settings_persistence.dart';
 import 'package:flutter_muxpod/providers/settings_provider.dart';
 import 'package:flutter_muxpod/screens/settings/sections/connection_section.dart';
+import 'package:flutter_muxpod/widgets/mux_row.dart';
+import 'package:flutter_muxpod/widgets/mux_sheet.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 void main() {
@@ -238,8 +240,15 @@ void main() {
       await tester.pumpAndSettle();
 
       // 自動 + プリセット 6 値の選択肢が並ぶ。
-      expect(find.byType(RadioListTile<int>), findsNWidgets(7));
+      expect(
+        find.descendant(
+          of: find.byType(MuxSheet),
+          matching: find.byType(MuxRow),
+        ),
+        findsNWidgets(7),
+      );
 
+      await tester.ensureVisible(find.text('10 s'));
       await tester.tap(find.text('10 s'));
       await tester.pumpAndSettle();
 
@@ -262,6 +271,7 @@ void main() {
       await tester.pumpAndSettle();
       await tester.tap(tile);
       await tester.pumpAndSettle();
+      await tester.ensureVisible(find.text('Auto'));
       await tester.tap(find.text('Auto'));
       await tester.pumpAndSettle();
 

@@ -3,7 +3,6 @@ import 'package:flutter/material.dart';
 import '../../../../services/backend/domain/pane_frame_reader.dart';
 import '../../../../services/terminal/ansi_parser.dart';
 import '../../../../services/terminal/font_calculator.dart';
-import '../../../../theme/design_colors.dart';
 
 /// ANSI 表示モデル（リビルド最適化の中核）。
 ///
@@ -122,7 +121,7 @@ class AnsiDisplayModel {
   /// ゼロ幅のプレースホルダ（[WidgetSpan]）としてテキスト内の正確な文字境界に
   /// 挿入され、[OverflowBox] で次の文字に重ねて描画する。テキスト幅を一切
   /// 変えないため、以降の文字の描画位置はターミナル格子のまま保たれる。
-  static WidgetSpan caretSpan(double fontSize) {
+  static WidgetSpan caretSpan(double fontSize, Color color) {
     return WidgetSpan(
       alignment: PlaceholderAlignment.middle,
       child: SizedBox(
@@ -135,7 +134,7 @@ class AnsiDisplayModel {
           child: SizedBox(
             width: 2,
             height: fontSize,
-            child: const ColoredBox(color: DesignColors.primary),
+            child: ColoredBox(color: color),
           ),
         ),
       ),

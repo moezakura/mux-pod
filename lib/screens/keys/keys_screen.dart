@@ -1,12 +1,18 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:google_fonts/google_fonts.dart';
 
 import '../../l10n/l10n_ext.dart';
 import '../../navigation/current_tab_provider.dart';
 import '../../providers/key_provider.dart';
-import '../../theme/design_colors.dart';
+import '../../theme/mux_tokens.dart';
+import '../../widgets/mux_badge.dart';
+import '../../widgets/mux_button.dart';
+import '../../widgets/mux_row.dart';
+import '../../widgets/mux_sheet.dart';
+import '../../widgets/mux_switch.dart';
+import '../../widgets/mux_toast.dart';
+import '../../widgets/mux_top_bar.dart';
 import 'key_generate_screen.dart';
 import 'key_import_screen.dart';
 import 'widgets/key_tile.dart';
@@ -38,91 +44,59 @@ class _KeysScreenState extends ConsumerState<KeysScreen> {
     });
 
     return Scaffold(
-      body: CustomScrollView(
-        slivers: [
-          _buildAppBar(context, ref),
-          SliverPadding(
-            padding: const EdgeInsets.fromLTRB(16, 16, 16, 100),
-            sliver: _buildBody(context, ref, keysState),
-          ),
-        ],
-      ),
-      floatingActionButton: FloatingActionButton(
-        heroTag: 'fab_add_ssh_key',
-        onPressed: () => _showAddKeyOptions(context),
-        elevation: 0,
-        backgroundColor: Theme.of(context).colorScheme.primary,
-        foregroundColor: Theme.of(context).colorScheme.onPrimary,
-        child: const Icon(Icons.add),
-      ),
+      appBar: _buildAppBar(context, ref, keysState),
+      body: _buildBody(context, ref, keysState),
     );
   }
 
-  Widget _buildAppBar(BuildContext context, WidgetRef ref) {
-    final isDark = Theme.of(context).brightness == Brightness.dark;
-    final colorScheme = Theme.of(context).colorScheme;
-    return SliverAppBar(
-      floating: true,
-      pinned: true,
-      expandedHeight: 100,
-      backgroundColor: colorScheme.surface.withValues(alpha: 0.95),
-      surfaceTintColor: Colors.transparent,
-      flexibleSpace: FlexibleSpaceBar(
-        titlePadding: const EdgeInsets.only(left: 24, bottom: 16),
-        title: Text(
-          context.l10n.keyMgmtTitle,
-          style: GoogleFonts.spaceGrotesk(
-            fontSize: 24,
-            fontWeight: FontWeight.w700,
-            color: colorScheme.onSurface,
-            letterSpacing: -0.5,
-          ),
-        ),
-      ),
+  MuxTopBar _buildAppBar(BuildContext context, WidgetRef ref, KeysState state) {
+    final l10n = context.l10n;
+    return MuxTopBar(
+      title: l10n.keyMgmtTitle,
       actions: [
-        IconButton(
-          icon: Icon(
-            Icons.settings,
-            color: isDark
-                ? DesignColors.textSecondary
-                : DesignColors.textSecondaryLight,
+        if (state.keys.isNotEmpty)
+          MuxIconButton(
+            icon: Icons.add,
+            tooltip: l10n.keyMgmtAddKey,
+            onPressed: () => _showAddKeyOptions(context),
           ),
+        MuxIconButton(
+          icon: Icons.settings,
+          tooltip: l10n.keyMgmtSettings,
           onPressed: () => ref.read(currentTabProvider.notifier).setTab(3),
-          tooltip: context.l10n.keyMgmtSettings,
         ),
-        const SizedBox(width: 8),
       ],
     );
   }
 
   Widget _buildBody(BuildContext context, WidgetRef ref, KeysState state) {
+    final tokens = context.mux;
+    final l10n = context.l10n;
+
     // ローディング中
     if (state.isLoading) {
-      return const SliverFillRemaining(
-        child: Center(child: CircularProgressIndicator()),
-      );
+      return Center(child: CircularProgressIndicator(color: tokens.accent));
     }
 
     // エラー
     if (state.error != null) {
-      return SliverFillRemaining(
-        child: Center(
+      return Center(
+        child: Padding(
+          padding: const EdgeInsets.all(MuxSpacing.pagePad),
           child: Column(
-            mainAxisAlignment: MainAxisAlignment.center,
+            mainAxisSize: MainAxisSize.min,
             children: [
-              Icon(
-                Icons.error_outline,
-                size: 48,
-                color: Theme.of(context).colorScheme.error,
+              Icon(Icons.error_outline, size: 40, color: tokens.bad),
+              const SizedBox(height: MuxSpacing.gapLg),
+              Text(
+                l10n.keyMgmtLoadError('${state.error}'),
+                textAlign: TextAlign.center,
+                style: tokens.textMeta,
               ),
-              const SizedBox(height: 16),
-              Text(context.l10n.keyMgmtLoadError('${state.error}')),
-              const SizedBox(height: 16),
-              FilledButton(
-                onPressed: () {
-                  ref.read(keysProvider.notifier).reload();
-                },
-                child: Text(context.l10n.keyMgmtRetry),
+              const SizedBox(height: MuxSpacing.gapLg),
+              MuxButton(
+                label: l10n.keyMgmtRetry,
+                onPressed: () => ref.read(keysProvider.notifier).reload(),
               ),
             ],
           ),
@@ -132,53 +106,31 @@ class _KeysScreenState extends ConsumerState<KeysScreen> {
 
     // 空状態
     if (state.keys.isEmpty) {
-      final isDark = Theme.of(context).brightness == Brightness.dark;
-      return SliverFillRemaining(
-        child: Center(
+      return Center(
+        child: Padding(
+          padding: const EdgeInsets.all(MuxSpacing.pagePad),
           child: Column(
-            mainAxisAlignment: MainAxisAlignment.center,
+            mainAxisSize: MainAxisSize.min,
             children: [
-              Container(
-                padding: const EdgeInsets.all(24),
-                decoration: BoxDecoration(
-                  color: isDark
-                      ? DesignColors.surfaceDark
-                      : DesignColors.surfaceLight,
-                  borderRadius: BorderRadius.circular(20),
-                  border: Border.all(
-                    color: isDark
-                        ? DesignColors.borderDark
-                        : DesignColors.borderLight,
-                  ),
-                ),
-                child: Icon(
-                  Icons.vpn_key_off,
-                  size: 64,
-                  color: isDark
-                      ? DesignColors.textMuted
-                      : DesignColors.textMutedLight,
-                ),
-              ),
-              const SizedBox(height: 24),
+              Icon(Icons.vpn_key_outlined, size: 48, color: tokens.t4),
+              const SizedBox(height: MuxSpacing.gapLg),
               Text(
-                context.l10n.keyMgmtEmpty,
-                style: GoogleFonts.spaceGrotesk(
-                  fontSize: 20,
-                  fontWeight: FontWeight.w600,
-                  color: isDark
-                      ? DesignColors.textSecondary
-                      : DesignColors.textSecondaryLight,
-                ),
+                l10n.keyMgmtEmpty,
+                textAlign: TextAlign.center,
+                style: tokens.textTitle,
               ),
-              const SizedBox(height: 8),
+              const SizedBox(height: MuxSpacing.gapSm),
               Text(
-                context.l10n.keyMgmtEmptyHint,
-                style: GoogleFonts.spaceGrotesk(
-                  fontSize: 14,
-                  color: isDark
-                      ? DesignColors.textMuted
-                      : DesignColors.textMutedLight,
-                ),
+                l10n.keyMgmtEmptyHint,
+                textAlign: TextAlign.center,
+                style: tokens.textMeta,
+              ),
+              const SizedBox(height: MuxSpacing.gapLg),
+              MuxButton(
+                label: l10n.keyMgmtAddKey,
+                icon: Icons.add,
+                variant: MuxButtonVariant.primary,
+                onPressed: () => _showAddKeyOptions(context),
               ),
             ],
           ),
@@ -187,62 +139,55 @@ class _KeysScreenState extends ConsumerState<KeysScreen> {
     }
 
     // 鍵一覧
-    return SliverList(
-      delegate: SliverChildBuilderDelegate((context, index) {
-        final keyMeta = state.keys[index];
-        return Padding(
-          padding: const EdgeInsets.only(bottom: 8),
-          child: KeyTile(
-            keyMeta: keyMeta,
-            onCopyPublicKey: () {
-              _copyPublicKey(context, keyMeta);
-            },
-            onDelete: () {
-              _showDeleteConfirmation(context, ref, keyMeta);
-            },
-          ),
-        );
-      }, childCount: state.keys.length),
+    return ListView(
+      padding: const EdgeInsets.only(top: MuxSpacing.gapSm, bottom: 32),
+      children: [
+        MuxSection(
+          children: [
+            for (final keyMeta in state.keys)
+              KeyTile(
+                key: ValueKey(keyMeta.id),
+                keyMeta: keyMeta,
+                onCopyPublicKey: () {
+                  _copyPublicKey(context, keyMeta);
+                },
+                onDelete: () {
+                  _showDeleteConfirmation(context, ref, keyMeta);
+                },
+              ),
+          ],
+        ),
+      ],
     );
   }
 
   void _copyPublicKey(BuildContext context, SshKeyMeta keyMeta) {
     if (keyMeta.publicKey != null) {
       Clipboard.setData(ClipboardData(text: keyMeta.publicKey!));
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text(context.l10n.keyMgmtPublicKeyCopied)),
+      showMuxToast(
+        context,
+        message: context.l10n.keyMgmtPublicKeyCopied,
+        tone: MuxTone.ok,
       );
     }
   }
 
-  void _showDeleteConfirmation(
+  Future<void> _showDeleteConfirmation(
     BuildContext context,
     WidgetRef ref,
     SshKeyMeta keyMeta,
-  ) {
-    showDialog(
-      context: context,
-      builder: (context) => AlertDialog(
-        title: Text(context.l10n.keyMgmtDeleteKeyTitle),
-        content: Text(context.l10n.keyMgmtDeleteKeyMessage(keyMeta.name)),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.pop(context),
-            child: Text(context.l10n.keyMgmtCancel),
-          ),
-          FilledButton(
-            onPressed: () async {
-              Navigator.pop(context);
-              await _deleteKey(context, ref, keyMeta);
-            },
-            style: FilledButton.styleFrom(
-              backgroundColor: Theme.of(context).colorScheme.error,
-            ),
-            child: Text(context.l10n.keyMgmtDelete),
-          ),
-        ],
-      ),
+  ) async {
+    final confirmed = await showMuxConfirm(
+      context,
+      title: context.l10n.keyMgmtDeleteKeyTitle,
+      message: context.l10n.keyMgmtDeleteKeyMessage(keyMeta.name),
+      confirmLabel: context.l10n.keyMgmtDelete,
+      cancelLabel: context.l10n.keyMgmtCancel,
+      destructive: true,
+      icon: Icons.delete_outline,
     );
+    if (!confirmed || !context.mounted) return;
+    await _deleteKey(context, ref, keyMeta);
   }
 
   Future<void> _deleteKey(
@@ -266,60 +211,67 @@ class _KeysScreenState extends ConsumerState<KeysScreen> {
       await keysNotifier.remove(keyMeta.id);
 
       if (context.mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text(context.l10n.keyMgmtDeleted(keyMeta.name))),
+        showMuxToast(
+          context,
+          message: context.l10n.keyMgmtDeleted(keyMeta.name),
+          tone: MuxTone.ok,
         );
       }
     } catch (e) {
       if (context.mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(
-            content: Text(context.l10n.keyMgmtDeleteFailed('$e')),
-            backgroundColor: Theme.of(context).colorScheme.error,
-          ),
+        showMuxToast(
+          context,
+          message: context.l10n.keyMgmtDeleteFailed('$e'),
+          tone: MuxTone.bad,
         );
       }
     }
   }
 
   void _showAddKeyOptions(BuildContext context) {
-    showModalBottomSheet(
-      context: context,
-      builder: (context) => SafeArea(
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            ListTile(
-              leading: const Icon(Icons.add_circle),
-              title: Text(context.l10n.keyMgmtGenerateNew),
-              subtitle: Text(context.l10n.keyMgmtGenerateNewSubtitle),
-              onTap: () {
-                Navigator.pop(context);
-                Navigator.push(
-                  context,
-                  MaterialPageRoute(
-                    builder: (context) => const KeyGenerateScreen(),
-                  ),
-                );
-              },
+    showMuxSheet<void>(
+      context,
+      builder: (sheetContext, controller) {
+        final l10n = sheetContext.l10n;
+        return MuxSheet(
+          padding: EdgeInsets.zero,
+          child: SafeArea(
+            top: false,
+            child: MuxSection(
+              children: [
+                MuxRow(
+                  leading: const Icon(Icons.add_circle_outline),
+                  title: l10n.keyMgmtGenerateNew,
+                  subtitle: l10n.keyMgmtGenerateNewSubtitle,
+                  onTap: () {
+                    controller.close();
+                    Navigator.push(
+                      context,
+                      MaterialPageRoute(
+                        builder: (context) => const KeyGenerateScreen(),
+                      ),
+                    );
+                  },
+                ),
+                MuxRow(
+                  leading: const Icon(Icons.file_upload_outlined),
+                  title: l10n.keyMgmtImportKey,
+                  subtitle: l10n.keyMgmtImportKeySubtitle,
+                  onTap: () {
+                    controller.close();
+                    Navigator.push(
+                      context,
+                      MaterialPageRoute(
+                        builder: (context) => const KeyImportScreen(),
+                      ),
+                    );
+                  },
+                ),
+              ],
             ),
-            ListTile(
-              leading: const Icon(Icons.file_upload),
-              title: Text(context.l10n.keyMgmtImportKey),
-              subtitle: Text(context.l10n.keyMgmtImportKeySubtitle),
-              onTap: () {
-                Navigator.pop(context);
-                Navigator.push(
-                  context,
-                  MaterialPageRoute(
-                    builder: (context) => const KeyImportScreen(),
-                  ),
-                );
-              },
-            ),
-          ],
-        ),
-      ),
+          ),
+        );
+      },
     );
   }
 
@@ -329,65 +281,86 @@ class _KeysScreenState extends ConsumerState<KeysScreen> {
     final l10n = context.l10n;
     final selected = <String>{};
 
-    await showDialog<void>(
-      context: context,
-      builder: (dialogContext) {
+    await showMuxSheet<void>(
+      context,
+      builder: (sheetContext, controller) {
+        final tokens = sheetContext.mux;
         return StatefulBuilder(
-          builder: (dialogContext, setDialogState) {
-            return AlertDialog(
-              title: Text(l10n.keyMgmtDamagedKeysTitle),
-              content: SizedBox(
-                width: double.maxFinite,
-                child: Column(
-                  mainAxisSize: MainAxisSize.min,
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(l10n.keyMgmtDamagedKeysMessage),
-                    const SizedBox(height: 12),
-                    Flexible(
-                      child: ListView(
-                        shrinkWrap: true,
-                        children: damagedKeys.map((key) {
-                          return CheckboxListTile(
-                            dense: true,
-                            title: Text(key.name),
-                            subtitle: Text(
+          builder: (context, setSheetState) {
+            return MuxSheet(
+              title: l10n.keyMgmtDamagedKeysTitle,
+              scrollable: true,
+              foot: Row(
+                children: [
+                  Expanded(
+                    child: MuxButton(
+                      label: l10n.keyMgmtKeepDamaged,
+                      variant: MuxButtonVariant.quiet,
+                      onPressed: () => controller.close(),
+                    ),
+                  ),
+                  const SizedBox(width: 12),
+                  Expanded(
+                    child: MuxButton(
+                      label: l10n.keyMgmtDeleteSelected,
+                      variant: MuxButtonVariant.primary,
+                      minHeight: 50,
+                      onPressed: selected.isEmpty
+                          ? null
+                          : () async {
+                              await _deleteDamagedKeys(selected.toList());
+                              if (!controller.isClosed) {
+                                controller.close();
+                              }
+                            },
+                    ),
+                  ),
+                ],
+              ),
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    l10n.keyMgmtDamagedKeysMessage,
+                    style: tokens.textSub.copyWith(color: tokens.t2),
+                  ),
+                  const SizedBox(height: MuxSpacing.gapMd),
+                  MuxSection(
+                    children: [
+                      for (final key in damagedKeys)
+                        MuxRow(
+                          title: key.name,
+                          subtitle:
                               '${key.type} · ${_shortFingerprint(key.fingerprint)}',
-                            ),
+                          selected: selected.contains(key.id),
+                          trailing: MuxSwitch(
                             value: selected.contains(key.id),
+                            semanticLabel: key.name,
                             onChanged: (checked) {
-                              setDialogState(() {
-                                if (checked == true) {
+                              setSheetState(() {
+                                if (checked) {
                                   selected.add(key.id);
                                 } else {
                                   selected.remove(key.id);
                                 }
                               });
                             },
-                          );
-                        }).toList(),
-                      ),
-                    ),
-                  ],
-                ),
+                          ),
+                          onTap: () {
+                            setSheetState(() {
+                              if (selected.contains(key.id)) {
+                                selected.remove(key.id);
+                              } else {
+                                selected.add(key.id);
+                              }
+                            });
+                          },
+                        ),
+                    ],
+                  ),
+                ],
               ),
-              actions: [
-                TextButton(
-                  onPressed: () => Navigator.pop(dialogContext),
-                  child: Text(l10n.keyMgmtKeepDamaged),
-                ),
-                FilledButton(
-                  onPressed: selected.isEmpty
-                      ? null
-                      : () async {
-                          await _deleteDamagedKeys(selected.toList());
-                          if (dialogContext.mounted) {
-                            Navigator.pop(dialogContext);
-                          }
-                        },
-                  child: Text(l10n.keyMgmtDeleteSelected),
-                ),
-              ],
             );
           },
         );
@@ -407,11 +380,10 @@ class _KeysScreenState extends ConsumerState<KeysScreen> {
       }
     } catch (e) {
       if (mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(
-            content: Text(context.l10n.keyMgmtDeleteFailed('$e')),
-            backgroundColor: Theme.of(context).colorScheme.error,
-          ),
+        showMuxToast(
+          context,
+          message: context.l10n.keyMgmtDeleteFailed('$e'),
+          tone: MuxTone.bad,
         );
       }
     }

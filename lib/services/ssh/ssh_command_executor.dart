@@ -8,6 +8,7 @@ import '../command/command_request.dart';
 import '../command/command_result.dart';
 import '../connection_error.dart';
 import 'persistent_shell.dart';
+import 'ssh_close.dart';
 
 /// コマンド実行の執行者。**_execLock の単一所有者。**
 ///
@@ -182,7 +183,7 @@ class SshCommandExecutor {
         try {
           session = await client()!.execute('bash -s');
           session.write(utf8.encode('$resolvedCommand\n'));
-          unawaited(session.stdin.close());
+          unawaited(session.stdin.close().catchError((Object _) {}));
 
           final stdoutCompleter = Completer<void>();
           final stderrCompleter = Completer<void>();
@@ -210,7 +211,7 @@ class SshCommandExecutor {
 
           exitCode = session.exitCode;
         } finally {
-          session?.close();
+          closeSessionQuietly(session);
         }
 
         return (

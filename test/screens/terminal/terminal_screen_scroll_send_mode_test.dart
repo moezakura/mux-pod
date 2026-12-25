@@ -17,36 +17,40 @@ void main() {
         );
         expect(mode(tester), TerminalMode.normal);
 
-        // 設定メニューに 3 つの ListTile が並ぶ（Switch ではない）。
-        await tester.tap(find.byIcon(Icons.settings));
-        await tester.pumpAndSettle();
+        // 設定メニューに 3 つのモード行が並ぶ（Switch ではない）。
+        await tester.tap(find.byIcon(Icons.more_horiz));
+        await tester.pump();
+        await tester.pump(const Duration(milliseconds: 350));
         expect(find.text('Normal Mode'), findsOneWidget);
         expect(find.text('Scroll Send Mode'), findsOneWidget);
         expect(find.text('Select Mode'), findsOneWidget);
         expect(find.byType(Switch), findsNothing, reason: '2 値 Switch は廃止（D9）');
 
         // Scroll Send 選択 → 選択中は check アイコンのみ。
-        await tester.tap(find.text('Scroll Send Mode'));
-        await tester.pumpAndSettle();
+        await tapModeLabel(tester, 'Scroll Send Mode');
         expect(mode(tester), TerminalMode.scrollSend);
 
-        await tester.tap(find.byIcon(Icons.settings));
-        await tester.pumpAndSettle();
+        await tester.tap(find.byIcon(Icons.more_horiz));
+        await tester.pump();
+        await tester.pump(const Duration(milliseconds: 350));
         expectSelectedMode(tester, 'Scroll Send Mode', true);
         expectSelectedMode(tester, 'Normal Mode', false);
         expectSelectedMode(tester, 'Select Mode', false);
         await tester.tapAt(const Offset(20, 100)); // シートを閉じる
-        await tester.pumpAndSettle();
+        await tester.pump();
+        await tester.pump(const Duration(milliseconds: 350));
 
         // Select 選択 → Scroll Send の選択は解除される（排他性）。
         await enterMode(tester, 'Select Mode');
         expect(mode(tester), TerminalMode.select);
-        await tester.tap(find.byIcon(Icons.settings));
-        await tester.pumpAndSettle();
+        await tester.tap(find.byIcon(Icons.more_horiz));
+        await tester.pump();
+        await tester.pump(const Duration(milliseconds: 350));
         expectSelectedMode(tester, 'Select Mode', true);
         expectSelectedMode(tester, 'Scroll Send Mode', false);
         await tester.tapAt(const Offset(20, 100));
-        await tester.pumpAndSettle();
+        await tester.pump();
+        await tester.pump(const Duration(milliseconds: 350));
 
         // Normal へ戻す。
         await enterMode(tester, 'Normal Mode');

@@ -19,7 +19,7 @@ import '../../../../services/ssh/ssh_proxy_options_resolver.dart'
 import '../../../../services/tmux/ssh_tmux_command_executor.dart';
 import '../../../../services/tmux/tmux_models.dart';
 import '../../../../providers/tmux_provider.dart';
-import '../../../../theme/design_colors.dart';
+import '../../../../widgets/mux_sheet.dart';
 import '../../../l10n/l10n_ext.dart';
 import '../target_source.dart';
 import 'session_env.dart';
@@ -44,6 +44,7 @@ class SessionConnectionFlow {
     }
     env.host.markNeedsBuild();
     runtime.isConnecting = true;
+    runtime.isSetupComplete = false;
     runtime.connectionError = null;
 
     try {
@@ -88,8 +89,9 @@ class SessionConnectionFlow {
       if (isHerdr) {
         await unselectedHerdrSetup(client);
         if (!env.host.isMounted || env.host.isDisposed) return;
-        env.host.markNeedsBuild();
         runtime.isConnecting = false;
+        runtime.isSetupComplete = true;
+        env.host.markNeedsBuild();
         return;
       }
 
@@ -205,8 +207,9 @@ class SessionConnectionFlow {
       runtime.startTreeRefresh?.call();
 
       if (!env.host.isMounted) return;
-      env.host.markNeedsBuild();
       runtime.isConnecting = false;
+      runtime.isSetupComplete = true;
+      env.host.markNeedsBuild();
 
       // 10. 自動リサイズ
       if (env.ref.read(settingsProvider).isAutoResize) {
@@ -218,7 +221,7 @@ class SessionConnectionFlow {
       env.host.markNeedsBuild();
       runtime.isConnecting = false;
       runtime.connectionError = message;
-      _showErrorSnackBar(
+      _showCommErrorPanel(
         e.toString(),
         title: env.host.context.l10n.termAuthenticationFailedTitle,
       );
@@ -229,14 +232,53 @@ class SessionConnectionFlow {
       env.host.markNeedsBuild();
       runtime.isConnecting = false;
       runtime.connectionError = e.message;
-      _showErrorSnackBar(e.message);
+      _showCommErrorPanel(e.message);
     } catch (e) {
       if (!env.host.isMounted) return;
       env.host.markNeedsBuild();
       runtime.isConnecting = false;
       runtime.connectionError = e.toString();
-      _showErrorSnackBar(e.toString());
+      _showCommErrorPanel(e.toString());
     }
+  }
+
+  /// 切断/エラー状態の Retry を実行する。
+  ///
+  /// 初回セットアップ未完了なら `connectAndSetup` を再実行する。セットアップ
+  /// 済みなら cached connection で即時再接続し、成功時は `onReconnectSuccess`
+  /// でポーリングを再開する。cached target 不在などで即時再接続できなかった
+  /// 場合は full setup にフォールバックして端末を復元する。
+  Future<void> retryConnection() async {
+    if (!env.host.isMounted || env.host.isDisposed || runtime.isConnecting) {
+      return;
+    }
+    if (!runtime.isSetupComplete) {
+      cancelAutoReconnect();
+      await connectAndSetup();
+      return;
+    }
+
+    runtime.isConnecting = true;
+    env.host.markNeedsBuild();
+    bool connected = false;
+    try {
+      connected = await env.ref.read(sshProvider.notifier).reconnectNow();
+    } finally {
+      if (env.host.isMounted && !env.host.isDisposed) {
+        runtime.isConnecting = false;
+        env.host.markNeedsBuild();
+      }
+    }
+    if (connected || !env.host.isMounted || env.host.isDisposed) return;
+
+    final ssh = env.ref.read(sshProvider);
+    if (ssh.isReconnecting || !ssh.isNetworkAvailable) return;
+    cancelAutoReconnect();
+    await connectAndSetup();
+  }
+
+  void cancelAutoReconnect() {
+    env.ref.read(sshProvider.notifier).resetReconnect();
   }
 
   /// herdr: セッション設定（移設元 `_setupHerdrSession` → herdr controller へ委譲）。
@@ -386,52 +428,24 @@ class SessionConnectionFlow {
 
   /// 切断確認ダイアログ（移設元 L6867-6916）。
   void showDisconnectConfirmation(BuildContext context) {
-    final isDark = Theme.of(context).brightness == Brightness.dark;
-    showDialog(
-      context: context,
-      builder: (dialogContext) {
-        return AlertDialog(
-          backgroundColor: isDark
-              ? DesignColors.surfaceDark
-              : DesignColors.surfaceLight,
-          title: Text(
-            context.l10n.termDisconnectTitle,
-            style: TextStyle(color: isDark ? Colors.white : Colors.black87),
-          ),
-          content: Text(
-            context.l10n.termDisconnectConfirm,
-            style: TextStyle(color: isDark ? Colors.white70 : Colors.black54),
-          ),
-          actions: [
-            TextButton(
-              onPressed: () => Navigator.pop(context),
-              child: Text(
-                context.l10n.termCancel,
-                style: TextStyle(
-                  color: isDark ? Colors.white60 : Colors.black54,
-                ),
-              ),
-            ),
-            ElevatedButton(
-              onPressed: () async {
-                Navigator.pop(dialogContext);
-                await disconnect(context);
-              },
-              style: ElevatedButton.styleFrom(
-                backgroundColor: DesignColors.error,
-                foregroundColor: Colors.white,
-              ),
-              child: Text(context.l10n.termClose),
-            ),
-          ],
-        );
-      },
-    );
+    final l10n = context.l10n;
+    showMuxConfirm(
+      context,
+      title: l10n.termDisconnectTitle,
+      message: l10n.termDisconnectConfirm,
+      confirmLabel: l10n.termClose,
+      cancelLabel: l10n.termCancel,
+      destructive: true,
+    ).then((confirmed) async {
+      if (!confirmed || !context.mounted) return;
+      await disconnect(context);
+    });
   }
 
   /// SSH接続を切断して前の画面に戻る（移設元 `_disconnect`）。
   Future<void> disconnect(BuildContext context) async {
     env.onDisconnect?.call();
+    runtime.isSetupComplete = false;
     runtime.cancelPollTimers();
 
     // stale tmuxProvider 対策（T9）
@@ -455,13 +469,13 @@ class SessionConnectionFlow {
   ///
   /// 旧 SnackBar から画面下部の赤枠パネルへ置き換えた。パネルは root が所有し、
   /// × 押下または接続復帰まで表示される。
-  void _showErrorSnackBar(String message, {String? title}) {
+  void _showCommErrorPanel(String message, {String? title}) {
     final label = title ?? env.host.context.l10n.termConnectionFailedTitle;
     env.host.showCommErrorPanel(
       title: label,
       body: label,
       detail: message,
-      onRetry: connectAndSetup,
+      onRetry: retryConnection,
     );
   }
 }

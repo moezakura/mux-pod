@@ -2,6 +2,9 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../l10n/l10n_ext.dart';
+import '../../../theme/mux_tokens.dart';
+import '../../../widgets/mux_button.dart';
+import '../../../widgets/mux_sheet.dart';
 
 /// スライダー付きダイアログ（JPEG Quality 等）。
 Future<void> showSliderDialog(
@@ -15,12 +18,37 @@ Future<void> showSliderDialog(
 }) async {
   final l10n = context.l10n;
   var current = value;
-  showDialog(
-    context: context,
-    builder: (ctx) => StatefulBuilder(
-      builder: (ctx, setState) => AlertDialog(
-        title: Text(title),
-        content: Column(
+  await showMuxSheet<void>(
+    context,
+    builder: (_, controller) => StatefulBuilder(
+      builder: (sheetContext, setState) => MuxSheet(
+        title: title,
+        showGrabber: false,
+        scrollable: false,
+        foot: Row(
+          children: [
+            Expanded(
+              child: MuxButton(
+                label: l10n.commonCancel,
+                variant: MuxButtonVariant.quiet,
+                onPressed: () => controller.close(),
+              ),
+            ),
+            const SizedBox(width: 12),
+            Expanded(
+              child: MuxButton(
+                label: l10n.commonSave,
+                variant: MuxButtonVariant.primary,
+                minHeight: 50,
+                onPressed: () {
+                  onSave(current);
+                  controller.close();
+                },
+              ),
+            ),
+          ],
+        ),
+        child: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
             Slider(
@@ -29,22 +57,9 @@ Future<void> showSliderDialog(
               max: max,
               onChanged: (v) => setState(() => current = v),
             ),
-            Text('${current.round()}'),
+            Text('${current.round()}', style: sheetContext.mux.textSub),
           ],
         ),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.pop(ctx),
-            child: Text(l10n.commonCancel),
-          ),
-          FilledButton(
-            onPressed: () {
-              onSave(current);
-              Navigator.pop(ctx);
-            },
-            child: Text(l10n.commonSave),
-          ),
-        ],
       ),
     ),
   );

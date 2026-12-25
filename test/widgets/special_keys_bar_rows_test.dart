@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'helpers/special_keys_bar_harness.dart';
 import 'package:flutter_muxpod/services/custom_keys/custom_key_button.dart';
+import 'package:flutter_muxpod/widgets/mux_key_row.dart';
 
 void main() {
   group('SpecialKeysBar row auto-scroll', () {
@@ -183,14 +184,7 @@ void main() {
       await tester.pump();
       expect(managed, 1);
     });
-    // Defends that the legacy fast paths are keyed on row CONTENT, not on row
-    // index: a default nav row keeps its stretched Input button at index 1,
-    // where the nav row never used to be. (It cannot be tested at index 0
-    // because the first rendering row hosts the pencil, which the legacy nav
-    // layout has no slot for.)
-    testWidgets('a default nav row keeps the legacy layout at any index', (
-      tester,
-    ) async {
+    testWidgets('default rows render in MuxKeyRow scrollers', (tester) async {
       await tester.pumpWidget(
         customHarness(
           rows: [CustomKeyRows.standardRow1, CustomKeyRows.standardRow2],
@@ -203,8 +197,8 @@ void main() {
         tester.getTopLeft(find.text('ESC')).dy,
         lessThan(tester.getTopLeft(find.text('PgUp')).dy),
       );
-      // Both rows are on legacy paths, so no row needs a horizontal scroller.
-      expect(horizontalScroller(), findsNothing);
+      expect(find.byType(MuxKeyRow), findsNWidgets(2));
+      expect(horizontalScroller(), findsNWidgets(2));
     });
   });
 }

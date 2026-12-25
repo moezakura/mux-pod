@@ -1,133 +1,91 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:google_fonts/google_fonts.dart';
 
 import '../../l10n/l10n_ext.dart';
 import '../../providers/active_session_provider.dart';
 import '../../providers/session_history_provider.dart';
-import '../../theme/design_colors.dart';
+import '../../theme/mux_tokens.dart';
+import '../../widgets/mux_button.dart';
+import '../../widgets/mux_row.dart';
+import '../../widgets/mux_top_bar.dart';
 import '../connections/connection_form_screen.dart';
 import '../terminal/terminal_screen.dart';
 import 'session_history_card.dart';
 
-/// ダッシュボード画面（セッション履歴ベース）
 class DashboardScreen extends ConsumerWidget {
   const DashboardScreen({super.key});
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final sessions = ref.watch(sessionHistoryProvider);
-    final isDark = Theme.of(context).brightness == Brightness.dark;
-    final colorScheme = Theme.of(context).colorScheme;
+    final tokens = context.mux;
+    final l10n = context.l10n;
 
     return Scaffold(
-      body: CustomScrollView(
-        slivers: [
-          // AppBar
-          SliverAppBar(
-            floating: true,
-            pinned: true,
-            elevation: 0,
-            backgroundColor: isDark
-                ? DesignColors.backgroundDark.withValues(alpha: 0.95)
-                : DesignColors.backgroundLight.withValues(alpha: 0.95),
-            title: Text(
-              'MuxPod',
-              style: GoogleFonts.spaceGrotesk(
-                fontSize: 24,
-                fontWeight: FontWeight.w700,
-                color: colorScheme.onSurface,
-              ),
-            ),
+      backgroundColor: tokens.bg1,
+      appBar: MuxTopBar(
+        title: l10n.dashTitle,
+        subtitle: l10n.dashSubtitle,
+        actions: [
+          MuxIconButton(
+            icon: Icons.add,
+            tooltip: l10n.dashAddServer,
+            onPressed: () => _addNewConnection(context),
           ),
-          // Section Header
-          SliverToBoxAdapter(
-            child: Padding(
-              padding: const EdgeInsets.fromLTRB(20, 8, 20, 12),
-              child: Text(
-                context.l10n.dashRecentSessions,
-                style: GoogleFonts.spaceGrotesk(
-                  fontSize: 14,
-                  fontWeight: FontWeight.w600,
-                  color: isDark
-                      ? DesignColors.textMuted
-                      : DesignColors.textMutedLight,
-                  letterSpacing: 0.5,
-                ),
-              ),
-            ),
-          ),
-          // Session List or Empty State
-          if (sessions.isEmpty)
-            SliverFillRemaining(
-              hasScrollBody: false,
-              child: _buildEmptyState(context, isDark),
-            )
-          else
-            SliverPadding(
-              padding: const EdgeInsets.symmetric(horizontal: 16),
-              sliver: SliverList(
-                delegate: SliverChildBuilderDelegate((context, index) {
-                  final session = sessions[index];
-                  return Padding(
-                    padding: const EdgeInsets.only(bottom: 12),
-                    child: SessionHistoryCard(
-                      session: session,
-                      onTap: () => _navigateToTerminal(context, ref, session),
-                      onRemove: () => _removeFromHistory(ref, session),
-                    ),
-                  );
-                }, childCount: sessions.length),
-              ),
-            ),
-          // Bottom padding
-          const SliverToBoxAdapter(child: SizedBox(height: 80)),
         ],
       ),
-      floatingActionButton: FloatingActionButton(
-        onPressed: () => _addNewConnection(context),
-        elevation: 0,
-        backgroundColor: Theme.of(context).colorScheme.primary,
-        foregroundColor: Theme.of(context).colorScheme.onPrimary,
-        child: const Icon(Icons.add),
-      ),
+      body: sessions.isEmpty
+          ? _buildEmptyState(context)
+          : ListView(
+              padding: const EdgeInsets.only(bottom: MuxSpacing.pagePad),
+              children: [
+                MuxSection(
+                  title: l10n.dashRecentSessions,
+                  children: [
+                    for (final session in sessions)
+                      SessionHistoryCard(
+                        session: session,
+                        onTap: () => _navigateToTerminal(context, ref, session),
+                        onRemove: () => _removeFromHistory(ref, session),
+                      ),
+                  ],
+                ),
+              ],
+            ),
     );
   }
 
-  Widget _buildEmptyState(BuildContext context, bool isDark) {
+  Widget _buildEmptyState(BuildContext context) {
+    final tokens = context.mux;
+    final l10n = context.l10n;
     return Center(
-      child: Column(
-        mainAxisAlignment: MainAxisAlignment.center,
-        children: [
-          Icon(
-            Icons.terminal_outlined,
-            size: 64,
-            color: isDark
-                ? DesignColors.textMuted
-                : DesignColors.textMutedLight,
-          ),
-          const SizedBox(height: 16),
-          Text(
-            context.l10n.dashNoRecentSessions,
-            style: GoogleFonts.spaceGrotesk(
-              fontSize: 18,
-              fontWeight: FontWeight.w600,
-              color: isDark
-                  ? DesignColors.textSecondary
-                  : DesignColors.textSecondaryLight,
+      child: Padding(
+        padding: const EdgeInsets.all(MuxSpacing.pagePad * 2),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Icon(Icons.terminal_outlined, size: 40, color: tokens.t4),
+            const SizedBox(height: MuxSpacing.touchGap),
+            Text(
+              l10n.dashNoRecentSessions,
+              textAlign: TextAlign.center,
+              style: tokens.textTitle,
             ),
-          ),
-          const SizedBox(height: 8),
-          Text(
-            context.l10n.dashConnectToServerToStart,
-            style: GoogleFonts.spaceGrotesk(
-              fontSize: 14,
-              color: isDark
-                  ? DesignColors.textMuted
-                  : DesignColors.textMutedLight,
+            const SizedBox(height: MuxSpacing.gapSm),
+            Text(
+              l10n.dashConnectToServerToStart,
+              textAlign: TextAlign.center,
+              style: tokens.textMeta,
             ),
-          ),
-        ],
+            const SizedBox(height: MuxSpacing.pagePad + 4),
+            MuxButton(
+              label: l10n.dashAddServer,
+              icon: Icons.add,
+              variant: MuxButtonVariant.primary,
+              onPressed: () => _addNewConnection(context),
+            ),
+          ],
+        ),
       ),
     );
   }
@@ -137,7 +95,6 @@ class DashboardScreen extends ConsumerWidget {
     WidgetRef ref,
     ActiveSession session,
   ) {
-    // 最終アクセス日時を更新
     ref
         .read(activeSessionsProvider.notifier)
         .touchSession(

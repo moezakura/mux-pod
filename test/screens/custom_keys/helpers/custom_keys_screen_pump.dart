@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:flutter_muxpod/providers/custom_keys_provider.dart';
 import 'package:flutter_muxpod/screens/custom_keys/custom_keys_screen.dart';
+import 'package:flutter_muxpod/widgets/mux_button.dart';
 
 // P5: CustomKeysScreen テストの pump ヘルパー（main() なし）。
 
@@ -26,6 +27,13 @@ Future<void> pumpScreen(
   await tester.pump();
 }
 
+Future<void> enterField(WidgetTester tester, Key key, String text) async {
+  await tester.enterText(
+    find.descendant(of: find.byKey(key), matching: find.byType(TextField)),
+    text,
+  );
+}
+
 Future<void> addButton(
   WidgetTester tester,
   String label,
@@ -33,9 +41,9 @@ Future<void> addButton(
 ) async {
   await tester.tap(find.text('+ Add button'));
   await tester.pumpAndSettle();
-  await tester.enterText(find.byKey(const Key('label-field')), label);
-  await tester.enterText(find.byKey(const Key('step-value-0')), stepValue);
-  await tester.tap(find.text('Save'));
+  await enterField(tester, const Key('label-field'), label);
+  await enterField(tester, const Key('step-value-0'), stepValue);
+  await tester.tap(find.widgetWithText(MuxButton, 'Save'));
   await tester.pumpAndSettle();
 }
 

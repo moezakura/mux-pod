@@ -7,7 +7,7 @@ import 'package:flutter_muxpod/screens/terminal/widgets/ansi_text_view.dart';
 import 'package:flutter_muxpod/services/backend/domain/pane_frame_reader.dart';
 import 'package:flutter_muxpod/services/terminal/font_calculator.dart';
 import 'package:flutter_muxpod/services/terminal/terminal_font_styles.dart';
-import 'package:flutter_muxpod/theme/design_colors.dart';
+import 'package:flutter_muxpod/theme/mux_tokens.dart';
 
 import '../../helpers/fake_settings_notifier.dart';
 
@@ -244,7 +244,7 @@ void main() {
   }
 
   final caretFinder = find.byWidgetPredicate(
-    (w) => w is ColoredBox && w.color == DesignColors.primary,
+    (w) => w is ColoredBox && w.color == MuxTokens.light.accent,
   );
 
   testWidgets('caret is rendered inline inside the RichText (not composited)', (

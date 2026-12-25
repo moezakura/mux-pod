@@ -3,7 +3,7 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
-import '../theme/design_colors.dart';
+import '../theme/mux_tokens.dart';
 
 /// 画面下部へスクロールするボタン
 ///
@@ -90,22 +90,16 @@ class ScrollToBottomButtonState extends State<ScrollToBottomButton> {
 
     final active = _active || widget.locked;
 
-    final isDark = Theme.of(context).brightness == Brightness.dark;
-    final colorScheme = Theme.of(context).colorScheme;
+    final tokens = context.mux;
+    final isDark = tokens.brightness == Brightness.dark;
 
-    final bgColor = active
-        ? (isDark
-              ? DesignColors.keyBackground
-              : DesignColors.keyBackgroundLight)
-        : Colors.transparent;
+    final bgColor = active ? tokens.bg5 : Colors.transparent;
 
-    final borderColor = active
-        ? colorScheme.outline.withValues(alpha: 0.3)
-        : Colors.white.withValues(alpha: 0.15);
+    final borderColor = active ? tokens.l4 : tokens.t1.withValues(alpha: 0.15);
 
     final iconColor = active
-        ? colorScheme.onSurface.withValues(alpha: 0.8)
-        : Colors.white.withValues(alpha: 0.15);
+        ? tokens.t2.withValues(alpha: 0.8)
+        : tokens.t1.withValues(alpha: 0.15);
 
     return GestureDetector(
       onTap: () {
@@ -129,7 +123,7 @@ class ScrollToBottomButtonState extends State<ScrollToBottomButton> {
           boxShadow: active
               ? [
                   BoxShadow(
-                    color: Colors.black.withValues(alpha: isDark ? 0.4 : 0.15),
+                    color: tokens.bg1.withValues(alpha: isDark ? 0.4 : 0.15),
                     blurRadius: 4,
                     offset: const Offset(0, 2),
                   ),

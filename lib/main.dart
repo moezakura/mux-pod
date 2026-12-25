@@ -17,6 +17,8 @@ import 'package:flutter_muxpod/services/deep_link/deep_link_service.dart';
 import 'package:flutter_muxpod/services/license_service.dart';
 import 'package:flutter_muxpod/theme/app_theme.dart';
 import 'package:flutter_muxpod/features/updater/updater.dart';
+import 'package:flutter_muxpod/widgets/mux_badge.dart';
+import 'package:flutter_muxpod/widgets/mux_toast.dart';
 
 void main() {
   WidgetsFlutterBinding.ensureInitialized();
@@ -110,11 +112,11 @@ class _MyAppState extends ConsumerState<MyApp> {
         .findByDeepLinkIdOrName(server);
 
     if (connection == null) {
-      ScaffoldMessenger.maybeOf(navigator.context)?.showSnackBar(
-        SnackBar(
-          content: Text(navigator.context.l10n.appServerNotFound(server)),
-          backgroundColor: Colors.red,
-        ),
+      showMuxToast(
+        navigator.context,
+        message: navigator.context.l10n.appServerNotFound(server),
+        tone: MuxTone.bad,
+        icon: Icons.error_outline,
       );
       return;
     }

@@ -10,12 +10,7 @@ import '../settings/settings_screen.dart';
 
 import 'widgets/home_bottom_nav_bar.dart';
 
-/// ホーム画面（Bottom Navigation付き）。
-///
-/// タブ順序: Servers | Keys | [Dashboard] | Notify | Settings。
-/// タブ状態は中立モジュール `lib/navigation/current_tab_provider.dart`、
-/// ボトムナビの表示は [HomeBottomNavBar]（props 受け取りの表示専用）
-/// へ委譲する合成ルート（画面の状態・UI 詳細は持たない）。
+/// Home shell: tab order Servers | Keys | Dashboard | Alerts | Settings.
 class HomeScreen extends ConsumerWidget {
   const HomeScreen({super.key});
 
@@ -29,7 +24,7 @@ class HomeScreen extends ConsumerWidget {
         children: const [
           ConnectionsScreen(), // 0: Servers
           KeysScreen(), // 1: Keys
-          DashboardScreen(), // 2: Dashboard（中央）
+          DashboardScreen(), // 2: Dashboard
           NotificationPanesScreen(), // 3: Alerts
           SettingsScreen(), // 4: Settings
         ],

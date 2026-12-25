@@ -2,6 +2,9 @@ import 'package:flutter/material.dart';
 import 'package:flutter_muxpod/l10n/app_localizations.dart';
 import 'package:flutter_muxpod/services/sftp/overwrite_choice.dart';
 import 'package:flutter_muxpod/widgets/dialogs/overwrite_confirm_dialog.dart';
+import 'package:flutter_muxpod/widgets/mux_button.dart';
+import 'package:flutter_muxpod/widgets/mux_sheet.dart';
+import 'package:flutter_muxpod/widgets/mux_switch.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 /// 上書き確認ダイアログの共通ウィジェットテスト。
@@ -47,7 +50,7 @@ void main() {
     );
     await tester.tap(find.text('Open'));
     await tester.pumpAndSettle();
-    final ctx = tester.element(find.byType(AlertDialog));
+    final ctx = tester.element(find.byType(MuxSheet));
     return AppLocalizations.of(ctx);
   }
 
@@ -60,17 +63,17 @@ void main() {
       );
 
       expect(find.text('report.pdf'), findsOneWidget);
-      expect(find.byType(CheckboxListTile), findsOneWidget);
+      expect(find.byType(MuxSwitch), findsOneWidget);
       expect(
-        find.widgetWithText(TextButton, l10n.fileSkipAction),
+        find.widgetWithText(MuxButton, l10n.fileSkipAction),
         findsOneWidget,
       );
       expect(
-        find.widgetWithText(TextButton, l10n.fileRenameAction),
+        find.widgetWithText(MuxButton, l10n.fileRenameAction),
         findsOneWidget,
       );
       expect(
-        find.widgetWithText(FilledButton, l10n.fileOverwriteAction),
+        find.widgetWithText(MuxButton, l10n.fileOverwriteAction),
         findsOneWidget,
       );
     });
@@ -84,7 +87,7 @@ void main() {
         onResult: (r) => result = r,
       );
 
-      await tester.tap(find.widgetWithText(TextButton, l10n.fileSkipAction));
+      await tester.tap(find.widgetWithText(MuxButton, l10n.fileSkipAction));
       await tester.pumpAndSettle();
 
       expect(result, isNotNull);
@@ -103,9 +106,9 @@ void main() {
         onResult: (r) => result = r,
       );
 
-      await tester.tap(find.byType(CheckboxListTile));
+      await tester.tap(find.byType(MuxSwitch));
       await tester.pumpAndSettle();
-      await tester.tap(find.widgetWithText(TextButton, l10n.fileSkipAction));
+      await tester.tap(find.widgetWithText(MuxButton, l10n.fileSkipAction));
       await tester.pumpAndSettle();
 
       expect(result, isNotNull);
@@ -121,7 +124,7 @@ void main() {
         onResult: (r) => result = r,
       );
 
-      await tester.tap(find.widgetWithText(TextButton, l10n.fileRenameAction));
+      await tester.tap(find.widgetWithText(MuxButton, l10n.fileRenameAction));
       await tester.pumpAndSettle();
 
       expect(result, isNotNull);
@@ -133,17 +136,14 @@ void main() {
     testWidgets('上書き/リネーム/キャンセル表示・applyToAll非表示', (tester) async {
       final l10n = await pumpDialog(tester, mode: OverwriteDialogMode.single);
 
-      expect(find.byType(CheckboxListTile), findsNothing);
+      expect(find.byType(MuxSwitch), findsNothing);
+      expect(find.widgetWithText(MuxButton, l10n.commonCancel), findsOneWidget);
       expect(
-        find.widgetWithText(TextButton, l10n.commonCancel),
+        find.widgetWithText(MuxButton, l10n.fileRenameAction),
         findsOneWidget,
       );
       expect(
-        find.widgetWithText(TextButton, l10n.fileRenameAction),
-        findsOneWidget,
-      );
-      expect(
-        find.widgetWithText(FilledButton, l10n.fileOverwriteAction),
+        find.widgetWithText(MuxButton, l10n.fileOverwriteAction),
         findsOneWidget,
       );
     });
@@ -156,7 +156,7 @@ void main() {
         onResult: (r) => result = r,
       );
 
-      await tester.tap(find.widgetWithText(TextButton, l10n.commonCancel));
+      await tester.tap(find.widgetWithText(MuxButton, l10n.commonCancel));
       await tester.pumpAndSettle();
 
       expect(result, isNotNull);
@@ -171,7 +171,7 @@ void main() {
         onResult: (r) => result = r,
       );
 
-      await tester.tap(find.widgetWithText(TextButton, l10n.fileRenameAction));
+      await tester.tap(find.widgetWithText(MuxButton, l10n.fileRenameAction));
       await tester.pumpAndSettle();
 
       expect(result, isNotNull);

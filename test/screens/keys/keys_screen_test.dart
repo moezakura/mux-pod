@@ -6,6 +6,9 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:flutter_muxpod/l10n/app_localizations.dart';
 import 'package:flutter_muxpod/screens/keys/keys_screen.dart';
 import 'package:flutter_muxpod/services/keychain/secure_storage.dart';
+import 'package:flutter_muxpod/widgets/mux_button.dart';
+import 'package:flutter_muxpod/widgets/mux_sheet.dart';
+import 'package:flutter_muxpod/widgets/mux_switch.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 void main() {
@@ -46,6 +49,7 @@ void main() {
 
     await pumpKeysScreen(tester);
 
+    expect(find.byType(MuxSheet), findsOneWidget);
     expect(find.text('破損した鍵が見つかりました'), findsOneWidget);
     expect(find.text('damaged-key'), findsWidgets);
   });
@@ -88,12 +92,16 @@ void main() {
     await pumpKeysScreen(tester);
 
     // 破損鍵を選択して削除
-    await tester.tap(find.byType(CheckboxListTile));
+    final damagedSwitch = find.byType(MuxSwitch);
+    expect(tester.widget<MuxSwitch>(damagedSwitch).value, isFalse);
+    await tester.tap(damagedSwitch);
     await tester.pumpAndSettle();
-    await tester.tap(find.text('選択した鍵を削除'));
+    expect(tester.widget<MuxSwitch>(damagedSwitch).value, isTrue);
+    await tester.tap(find.widgetWithText(MuxButton, '選択した鍵を削除'));
     await tester.pumpAndSettle();
 
     // モーダルが閉じ、一覧から削除される
+    expect(find.byType(MuxSheet), findsNothing);
     expect(find.text('破損した鍵が見つかりました'), findsNothing);
     expect(find.text('damaged-key'), findsNothing);
     expect(SecureStorageService().getPrivateKey('k1'), completion(isNull));
@@ -117,9 +125,10 @@ void main() {
     await pumpKeysScreen(tester);
 
     // そのままにする → モーダルが閉じ、鍵は一覧に残る
-    await tester.tap(find.text('そのままにする'));
+    await tester.tap(find.widgetWithText(MuxButton, 'そのままにする'));
     await tester.pumpAndSettle();
 
+    expect(find.byType(MuxSheet), findsNothing);
     expect(find.text('破損した鍵が見つかりました'), findsNothing);
     expect(find.text('damaged-key'), findsWidgets);
   });

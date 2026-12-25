@@ -5,6 +5,7 @@ import '../../../l10n/l10n_ext.dart';
 import '../../../features/updater/updater.dart';
 import '../../../services/version_info.dart';
 import '../../../utils/external_links.dart';
+import '../../../widgets/mux_row.dart';
 import '../licenses_screen.dart';
 import '../search/settings_search_item.dart';
 import '../settings_category.dart';
@@ -17,36 +18,32 @@ class AboutSection extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final l10n = context.l10n;
 
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.stretch,
+    return MuxSection(
+      showDivider: true,
       children: [
-        ListTile(
+        MuxRow(
           leading: const Icon(Icons.info),
-          title: Text(l10n.settingsVersion),
-          subtitle: Text(VersionInfo.version),
+          title: l10n.settingsVersion,
+          subtitle: VersionInfo.version,
         ),
-        ListTile(
+        MuxRow(
           leading: const Icon(Icons.code),
-          title: Text(l10n.settingsSourceCode),
-          subtitle: const Text('github.com/moezakura/mux-pod'),
-          onTap: () {
-            // 🤝#5: 起動は util（launchExternalUri）の単一ソースへ最小委譲
-            // （固定 URL の Uri.parse は従来どおり当該箇所に残す・M2）。
-            launchExternalUri(
-              Uri.parse('https://github.com/moezakura/mux-pod'),
-            );
-          },
+          title: l10n.settingsSourceCode,
+          subtitle: 'github.com/moezakura/mux-pod',
+          showChevron: true,
+          onTap: () => launchExternalUri(
+            Uri.parse('https://github.com/moezakura/mux-pod'),
+          ),
         ),
-        ListTile(
+        MuxRow(
           leading: const Icon(Icons.description),
-          title: Text(l10n.settingsLicenses),
-          subtitle: Text(l10n.settingsLicensesDescription),
-          onTap: () {
-            Navigator.push(
-              context,
-              MaterialPageRoute(builder: (context) => const LicensesScreen()),
-            );
-          },
+          title: l10n.settingsLicenses,
+          subtitle: l10n.settingsLicensesDescription,
+          showChevron: true,
+          onTap: () => Navigator.push(
+            context,
+            MaterialPageRoute(builder: (context) => const LicensesScreen()),
+          ),
         ),
         const UpdateSettingsTile(),
       ],

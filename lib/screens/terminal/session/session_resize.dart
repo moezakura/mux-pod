@@ -4,18 +4,21 @@ import 'dart:async';
 
 import 'package:flutter/material.dart';
 
-import '../../../../providers/settings_provider.dart';
-import '../../../../providers/ssh_provider.dart';
-import '../../../../providers/terminal_display_provider.dart';
-import '../../../../providers/tmux_provider.dart';
-import '../../../../services/backend/domain/pane_writer.dart';
-import '../../../../services/backend/domain/tmux_pane_writer.dart';
-import '../../../../services/terminal/font_calculator.dart';
-import '../../../../services/tmux/ssh_tmux_command_executor.dart';
-import '../../../../services/tmux/tmux_models.dart';
-import '../../../../widgets/dialogs/resize/pane_resize_dialog.dart';
-import '../../../../widgets/dialogs/resize/resize_result.dart';
-import '../../../../widgets/dialogs/resize/window_resize_dialog.dart';
+import '../../../providers/settings_provider.dart';
+import '../../../providers/ssh_provider.dart';
+import '../../../providers/terminal_display_provider.dart';
+import '../../../providers/tmux_provider.dart';
+import '../../../services/backend/domain/pane_writer.dart';
+import '../../../services/backend/domain/tmux_pane_writer.dart';
+import '../../../services/terminal/font_calculator.dart';
+import '../../../services/tmux/ssh_tmux_command_executor.dart';
+import '../../../services/tmux/tmux_models.dart';
+import '../../../widgets/dialogs/resize/pane_resize_dialog.dart';
+import '../../../widgets/dialogs/resize/resize_result.dart';
+import '../../../widgets/dialogs/resize/window_resize_dialog.dart';
+import '../../../widgets/mux_badge.dart';
+import '../../../widgets/mux_sheet.dart';
+import '../../../widgets/mux_toast.dart';
 import '../../../l10n/l10n_ext.dart';
 import '../widgets/terminal_zoom.dart' show zoomedFontSize;
 import 'session_env.dart';
@@ -150,9 +153,9 @@ class SessionResizeFlow {
     final activeWindow = tmuxState.activeWindow;
     final allPanes = activeWindow?.panes ?? [pane];
 
-    final result = await showDialog<ResizeResult>(
-      context: env.host.context,
-      builder: (context) => ResizePaneDialog(
+    final result = await showMuxSheet<ResizeResult>(
+      env.host.context,
+      builder: (context, _) => ResizePaneDialog(
         targetPane: pane,
         allPanesInWindow: allPanes,
         currentCols: pane.width,
@@ -183,11 +186,11 @@ class SessionResizeFlow {
       }
     } catch (e) {
       if (env.host.isMounted) {
-        // ignore: use_build_context_synchronously
-        ScaffoldMessenger.of(env.host.context).showSnackBar(
-          SnackBar(
-            content: Text(env.host.context.l10n.termResizeFailed(e.toString())),
-          ),
+        showMuxToast(
+          // ignore: use_build_context_synchronously
+          env.host.context,
+          message: env.host.context.l10n.termResizeFailed(e.toString()),
+          tone: MuxTone.bad,
         );
       }
     } finally {
@@ -218,9 +221,9 @@ class SessionResizeFlow {
           .reduce((a, b) => a > b ? a : b);
     }
 
-    final result = await showDialog<ResizeResult>(
-      context: env.host.context,
-      builder: (context) => ResizeWindowDialog(
+    final result = await showMuxSheet<ResizeResult>(
+      env.host.context,
+      builder: (context, _) => ResizeWindowDialog(
         window: window,
         panes: panes,
         currentCols: windowCols,
@@ -256,11 +259,11 @@ class SessionResizeFlow {
       }
     } catch (e) {
       if (env.host.isMounted) {
-        // ignore: use_build_context_synchronously
-        ScaffoldMessenger.of(env.host.context).showSnackBar(
-          SnackBar(
-            content: Text(env.host.context.l10n.termResizeFailed(e.toString())),
-          ),
+        showMuxToast(
+          // ignore: use_build_context_synchronously
+          env.host.context,
+          message: env.host.context.l10n.termResizeFailed(e.toString()),
+          tone: MuxTone.bad,
         );
       }
     } finally {

@@ -2,6 +2,9 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../l10n/l10n_ext.dart';
+import '../../../widgets/mux_button.dart';
+import '../../../widgets/mux_sheet.dart';
+import '../../../widgets/mux_text_field.dart';
 
 /// テキスト入力ダイアログ（任意文字列）。
 Future<void> showTextInputDialog(
@@ -14,30 +17,36 @@ Future<void> showTextInputDialog(
 }) async {
   final l10n = context.l10n;
   final controller = TextEditingController(text: currentValue);
-  showDialog(
-    context: context,
-    builder: (ctx) => AlertDialog(
-      title: Text(title),
-      content: TextField(
-        controller: controller,
-        decoration: InputDecoration(
-          hintText: hint,
-          border: const OutlineInputBorder(),
-        ),
+  await showMuxSheet<void>(
+    context,
+    builder: (_, sheetController) => MuxSheet(
+      title: title,
+      showGrabber: false,
+      scrollable: false,
+      foot: Row(
+        children: [
+          Expanded(
+            child: MuxButton(
+              label: l10n.commonCancel,
+              variant: MuxButtonVariant.quiet,
+              onPressed: () => sheetController.close(),
+            ),
+          ),
+          const SizedBox(width: 12),
+          Expanded(
+            child: MuxButton(
+              label: l10n.commonSave,
+              variant: MuxButtonVariant.primary,
+              minHeight: 50,
+              onPressed: () {
+                onSave(controller.text.trim());
+                sheetController.close();
+              },
+            ),
+          ),
+        ],
       ),
-      actions: [
-        TextButton(
-          onPressed: () => Navigator.pop(ctx),
-          child: Text(l10n.commonCancel),
-        ),
-        FilledButton(
-          onPressed: () {
-            onSave(controller.text.trim());
-            Navigator.pop(ctx);
-          },
-          child: Text(l10n.commonSave),
-        ),
-      ],
+      child: MuxTextField(controller: controller, hintText: hint),
     ),
   );
 }
@@ -52,29 +61,40 @@ Future<void> showNumberInputDialog(
 }) async {
   final l10n = context.l10n;
   final controller = TextEditingController(text: currentValue.toString());
-  showDialog(
-    context: context,
-    builder: (ctx) => AlertDialog(
-      title: Text(title),
-      content: TextField(
+  await showMuxSheet<void>(
+    context,
+    builder: (_, sheetController) => MuxSheet(
+      title: title,
+      showGrabber: false,
+      scrollable: false,
+      foot: Row(
+        children: [
+          Expanded(
+            child: MuxButton(
+              label: l10n.commonCancel,
+              variant: MuxButtonVariant.quiet,
+              onPressed: () => sheetController.close(),
+            ),
+          ),
+          const SizedBox(width: 12),
+          Expanded(
+            child: MuxButton(
+              label: l10n.commonSave,
+              variant: MuxButtonVariant.primary,
+              minHeight: 50,
+              onPressed: () {
+                final v = int.tryParse(controller.text.trim());
+                if (v != null) onSave(v);
+                sheetController.close();
+              },
+            ),
+          ),
+        ],
+      ),
+      child: MuxTextField(
         controller: controller,
         keyboardType: TextInputType.number,
-        decoration: const InputDecoration(border: OutlineInputBorder()),
       ),
-      actions: [
-        TextButton(
-          onPressed: () => Navigator.pop(ctx),
-          child: Text(l10n.commonCancel),
-        ),
-        FilledButton(
-          onPressed: () {
-            final v = int.tryParse(controller.text.trim());
-            if (v != null) onSave(v);
-            Navigator.pop(ctx);
-          },
-          child: Text(l10n.commonSave),
-        ),
-      ],
     ),
   );
 }

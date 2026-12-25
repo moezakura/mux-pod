@@ -1,9 +1,9 @@
-// ignore_for_file: deprecated_member_use
-
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:flutter_muxpod/l10n/app_localizations.dart';
 import 'package:flutter_muxpod/widgets/dialogs/theme_dialog.dart';
+import 'package:flutter_muxpod/widgets/mux_row.dart';
+import 'package:flutter_muxpod/widgets/mux_sheet.dart';
 
 void main() {
   group('ThemeDialog', () {
@@ -32,13 +32,12 @@ void main() {
         ),
       );
 
-      final darkRadio = find.byWidgetPredicate(
-        (widget) =>
-            widget is RadioListTile<bool> &&
-            widget.value == true &&
-            widget.groupValue == true,
+      final selectedRow = find.byWidgetPredicate(
+        (widget) => widget is MuxRow && widget.selected,
       );
-      expect(darkRadio, findsOneWidget);
+      expect(selectedRow, findsOneWidget);
+      expect(tester.widget<MuxRow>(selectedRow).title, 'Dark');
+      expect(find.byIcon(Icons.check_rounded), findsOneWidget);
     });
 
     testWidgets('light mode is selected when isDarkMode is false', (
@@ -52,13 +51,12 @@ void main() {
         ),
       );
 
-      final lightRadio = find.byWidgetPredicate(
-        (widget) =>
-            widget is RadioListTile<bool> &&
-            widget.value == false &&
-            widget.groupValue == false,
+      final selectedRow = find.byWidgetPredicate(
+        (widget) => widget is MuxRow && widget.selected,
       );
-      expect(lightRadio, findsOneWidget);
+      expect(selectedRow, findsOneWidget);
+      expect(tester.widget<MuxRow>(selectedRow).title, 'Light');
+      expect(find.byIcon(Icons.check_rounded), findsOneWidget);
     });
 
     testWidgets('selecting light returns false', (tester) async {
@@ -72,9 +70,10 @@ void main() {
             body: Builder(
               builder: (context) => ElevatedButton(
                 onPressed: () async {
-                  selectedTheme = await showDialog<bool>(
-                    context: context,
-                    builder: (context) => const ThemeDialog(isDarkMode: true),
+                  selectedTheme = await showMuxSheet<bool>(
+                    context,
+                    builder: (context, controller) =>
+                        const ThemeDialog(isDarkMode: true),
                   );
                 },
                 child: const Text('Open'),
@@ -104,9 +103,10 @@ void main() {
             body: Builder(
               builder: (context) => ElevatedButton(
                 onPressed: () async {
-                  selectedTheme = await showDialog<bool>(
-                    context: context,
-                    builder: (context) => const ThemeDialog(isDarkMode: true),
+                  selectedTheme = await showMuxSheet<bool>(
+                    context,
+                    builder: (context, controller) =>
+                        const ThemeDialog(isDarkMode: true),
                   );
                 },
                 child: const Text('Open'),

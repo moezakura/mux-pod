@@ -2,6 +2,9 @@ import 'package:flutter/material.dart';
 
 import '../../../l10n/l10n_ext.dart';
 import '../../../services/keychain/secure_storage.dart';
+import '../../../widgets/mux_badge.dart';
+import '../../../widgets/mux_sheet.dart';
+import '../../../widgets/mux_toast.dart';
 
 /// SSHホスト鍵フィンガープリントを全て消去する（確認付き）。
 ///
@@ -9,37 +12,28 @@ import '../../../services/keychain/secure_storage.dart';
 /// アプリデータ全体を消すより軽く、次回接続でホスト鍵を再受諾できる。
 Future<void> confirmClearHostKeys(BuildContext context) async {
   final l10n = context.l10n;
-  final confirmed = await showDialog<bool>(
-    context: context,
-    builder: (dialogContext) => AlertDialog(
-      title: Text(l10n.settingsClearHostKeysDialogTitle),
-      content: Text(l10n.settingsClearHostKeysDialogBody),
-      actions: [
-        TextButton(
-          onPressed: () => Navigator.of(dialogContext).pop(false),
-          child: Text(l10n.settingsClearHostKeysCancelAction),
-        ),
-        FilledButton(
-          onPressed: () => Navigator.of(dialogContext).pop(true),
-          child: Text(l10n.settingsClearHostKeysConfirmAction),
-        ),
-      ],
-    ),
+  final confirmed = await showMuxConfirm(
+    context,
+    title: l10n.settingsClearHostKeysDialogTitle,
+    message: l10n.settingsClearHostKeysDialogBody,
+    confirmLabel: l10n.settingsClearHostKeysConfirmAction,
+    cancelLabel: l10n.settingsClearHostKeysCancelAction,
+    destructive: true,
   );
   if (confirmed != true) return;
 
-  // 削除は mounted チェックより前に走らせる: 画面が閉じても、確認済みの
-  // 意図は実行する。mounted は SnackBar の表示だけを守る。
+  // 削除は mounted チェックより前に走らせる: 画面が閉じても確認済みの意図は実行する。
   String message;
+  var tone = MuxTone.ok;
   try {
     await SecureStorageService().deleteAllHostKeyFingerprints();
     message = l10n.settingsClearHostKeysDone;
   } catch (e) {
-    // 例外詳細（型・内容）はユーザーに露出させずログへ流す。
-    // SnackBar は l10n の固定文言で表示する。
+    // 例外詳細はユーザーに露出させずログへ流す。
     debugPrint('clearAllHostKeys failed: $e');
     message = l10n.settingsClearHostKeysFailed;
+    tone = MuxTone.bad;
   }
   if (!context.mounted) return;
-  ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(message)));
+  showMuxToast(context, message: message, tone: tone);
 }

@@ -11,6 +11,9 @@ import '../../../../services/tmux/tmux_contract.dart'
 import '../../../../services/tmux/tmux_models.dart';
 import '../../../../services/tmux/ssh_tmux_command_executor.dart';
 import '../../../../widgets/dialogs/rename_window_dialog.dart';
+import '../../../../widgets/mux_badge.dart';
+import '../../../../widgets/mux_sheet.dart';
+import '../../../../widgets/mux_toast.dart';
 import '../../../l10n/l10n_ext.dart';
 import 'session_confirm_dialogs.dart';
 import 'session_connection.dart';
@@ -66,9 +69,14 @@ class TmuxSessionTeardown {
     final sshClient = env.ref.read(sshProvider.notifier).client;
     if (sshClient == null || !sshClient.isConnected) {
       if (env.host.isMounted) {
-        ScaffoldMessenger.of(env.host.context).showSnackBar(
-          SnackBar(content: Text(env.host.context.l10n.termSshNotAvailable)),
-        );
+        final context = env.host.context;
+        if (context.mounted) {
+          showMuxToast(
+            context,
+            message: context.l10n.termSshNotAvailable,
+            tone: MuxTone.warn,
+          );
+        }
       }
       return;
     }
@@ -128,14 +136,14 @@ class TmuxSessionTeardown {
     } catch (e) {
       debugPrint('[Terminal] Failed to kill pane: $e');
       if (env.host.isMounted) {
-        // ignore: use_build_context_synchronously
-        ScaffoldMessenger.of(env.host.context).showSnackBar(
-          SnackBar(
-            content: Text(
-              env.host.context.l10n.termFailedToClosePane(e.toString()),
-            ),
-          ),
-        );
+        final context = env.host.context;
+        if (context.mounted) {
+          showMuxToast(
+            context,
+            message: context.l10n.termFailedToClosePane(e.toString()),
+            tone: MuxTone.bad,
+          );
+        }
       }
     } finally {
       if (env.host.isMounted && !env.host.isDisposed) {
@@ -173,9 +181,14 @@ class TmuxSessionTeardown {
     final sshClient = env.ref.read(sshProvider.notifier).client;
     if (sshClient == null || !sshClient.isConnected) {
       if (env.host.isMounted) {
-        ScaffoldMessenger.of(env.host.context).showSnackBar(
-          SnackBar(content: Text(env.host.context.l10n.termSshNotAvailable)),
-        );
+        final context = env.host.context;
+        if (context.mounted) {
+          showMuxToast(
+            context,
+            message: context.l10n.termSshNotAvailable,
+            tone: MuxTone.warn,
+          );
+        }
       }
       return;
     }
@@ -225,14 +238,14 @@ class TmuxSessionTeardown {
     } catch (e) {
       debugPrint('[Terminal] Failed to kill window: $e');
       if (env.host.isMounted) {
-        // ignore: use_build_context_synchronously
-        ScaffoldMessenger.of(env.host.context).showSnackBar(
-          SnackBar(
-            content: Text(
-              env.host.context.l10n.termFailedToCloseWindow(e.toString()),
-            ),
-          ),
-        );
+        final context = env.host.context;
+        if (context.mounted) {
+          showMuxToast(
+            context,
+            message: context.l10n.termFailedToCloseWindow(e.toString()),
+            tone: MuxTone.bad,
+          );
+        }
       }
     }
   }
@@ -248,9 +261,9 @@ class TmuxSessionTeardown {
         .where((w) => w.index != window.index)
         .map((w) => w.name)
         .toList();
-    showDialog<String>(
-      context: env.host.context,
-      builder: (dialogContext) => RenameWindowDialog(
+    showMuxSheet<String>(
+      env.host.context,
+      builder: (dialogContext, controller) => RenameWindowDialog(
         currentName: window.name,
         otherWindowNames: otherNames,
       ),
@@ -274,9 +287,14 @@ class TmuxSessionTeardown {
     final sshClient = env.ref.read(sshProvider.notifier).client;
     if (sshClient == null || !sshClient.isConnected) {
       if (env.host.isMounted) {
-        ScaffoldMessenger.of(env.host.context).showSnackBar(
-          SnackBar(content: Text(env.host.context.l10n.termSshNotAvailable)),
-        );
+        final context = env.host.context;
+        if (context.mounted) {
+          showMuxToast(
+            context,
+            message: context.l10n.termSshNotAvailable,
+            tone: MuxTone.warn,
+          );
+        }
       }
       return;
     }
@@ -294,14 +312,14 @@ class TmuxSessionTeardown {
     } catch (e) {
       debugPrint('[Terminal] Failed to rename window: $e');
       if (env.host.isMounted) {
-        // ignore: use_build_context_synchronously
-        ScaffoldMessenger.of(env.host.context).showSnackBar(
-          SnackBar(
-            content: Text(
-              env.host.context.l10n.termFailedToRenameWindow(e.toString()),
-            ),
-          ),
-        );
+        final context = env.host.context;
+        if (context.mounted) {
+          showMuxToast(
+            context,
+            message: context.l10n.termFailedToRenameWindow(e.toString()),
+            tone: MuxTone.bad,
+          );
+        }
       }
     }
   }

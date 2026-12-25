@@ -4,6 +4,9 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:flutter_muxpod/providers/custom_keys_provider.dart';
 import 'package:flutter_muxpod/services/custom_keys/custom_key_button.dart';
+import 'package:flutter_muxpod/widgets/mux_button.dart';
+import 'package:flutter_muxpod/widgets/mux_row.dart';
+import 'package:flutter_muxpod/widgets/mux_sheet.dart';
 import 'helpers/custom_keys_screen_pump.dart';
 
 void main() {
@@ -101,21 +104,27 @@ void main() {
 
       await addButton(tester, 'Original', 'first');
       // Open the editor from the library list tile (the chip shares the label).
-      await tester.tap(find.widgetWithText(ListTile, 'Original'));
+      await tester.tap(find.widgetWithText(MuxRow, 'Original'));
       await tester.pumpAndSettle();
 
       final labelField = tester.widget<TextField>(
-        find.byKey(const Key('label-field')),
+        find.descendant(
+          of: find.byKey(const Key('label-field')),
+          matching: find.byType(TextField),
+        ),
       );
       expect(labelField.controller!.text, 'Original');
       final valueField = tester.widget<TextField>(
-        find.byKey(const Key('step-value-0')),
+        find.descendant(
+          of: find.byKey(const Key('step-value-0')),
+          matching: find.byType(TextField),
+        ),
       );
       expect(valueField.controller!.text, 'first');
 
-      await tester.enterText(find.byKey(const Key('label-field')), 'Renamed');
-      await tester.enterText(find.byKey(const Key('step-value-0')), 'second');
-      await tester.tap(find.text('Save'));
+      await enterField(tester, const Key('label-field'), 'Renamed');
+      await enterField(tester, const Key('step-value-0'), 'second');
+      await tester.tap(find.widgetWithText(MuxButton, 'Save'));
       await tester.pumpAndSettle();
 
       expect(find.text('Renamed'), findsNWidgets(2));
@@ -181,9 +190,9 @@ void main() {
       final token = tokenOf(container, 'Keep');
 
       // Open the editor from the library list tile (the chip shares the label).
-      await tester.tap(find.widgetWithText(ListTile, 'Keep'));
+      await tester.tap(find.widgetWithText(MuxRow, 'Keep'));
       await tester.pumpAndSettle();
-      await tester.tap(find.text('Save'));
+      await tester.tap(find.widgetWithText(MuxButton, 'Save'));
       await tester.pumpAndSettle();
 
       final s = container.read(customKeysProvider);
@@ -205,17 +214,21 @@ void main() {
       expect(container.read(customKeysProvider).rows[0], contains(token));
 
       // Open the editor from the library list tile.
-      await tester.tap(find.widgetWithText(ListTile, 'Gone'));
+      await tester.tap(find.widgetWithText(MuxRow, 'Gone'));
       await tester.pumpAndSettle();
 
       // Delete → confirmation dialog → confirm.
       await tester.tap(find.byKey(const Key('dialog-delete')));
       await tester.pumpAndSettle();
       expect(find.text('Delete button?'), findsOneWidget);
+      final confirmSheet = find.ancestor(
+        of: find.text('Delete button?'),
+        matching: find.byType(MuxSheet),
+      );
       await tester.tap(
         find.descendant(
-          of: find.widgetWithText(AlertDialog, 'Delete button?'),
-          matching: find.text('Delete'),
+          of: confirmSheet,
+          matching: find.widgetWithText(MuxButton, 'Delete'),
         ),
       );
       await tester.pumpAndSettle();

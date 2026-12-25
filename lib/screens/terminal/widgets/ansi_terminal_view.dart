@@ -53,6 +53,7 @@ class AnsiTerminalView extends StatelessWidget {
     this.probeRegistry,
     this.onLinkTap,
     this.onLinkProbeTap,
+    this.onBlankLongPress,
   });
 
   final ScrollController verticalController;
@@ -116,6 +117,9 @@ class AnsiTerminalView extends StatelessWidget {
   /// （null）として握りつぶし・副作用なし（解決後のコーディネータ呼び出しを
   /// 除く）（§L4 プローブ行）。両方式の同時結線は二重起動防止のため行わない。
   final void Function(Offset globalPosition)? onLinkProbeTap;
+
+  /// 通常モードの空白長押し（スワイプなし）で呼ばれる。
+  final VoidCallback? onBlankLongPress;
 
   /// プローブ検出タップの解決・委譲（Phase 5 #15）。
   ///
@@ -273,7 +277,11 @@ class AnsiTerminalView extends StatelessWidget {
         },
         onLongPressStart: onLongPressStart,
         onLongPressMoveUpdate: onLongPressMoveUpdate,
-        onLongPressEnd: onLongPressEnd,
+        onLongPressEnd: (details) {
+          final swiped = lastSwipeDirection != null;
+          onLongPressEnd(details);
+          if (!swiped) onBlankLongPress?.call();
+        },
         child: Stack(
           children: [
             Container(color: backgroundColor, child: listWidget),

@@ -3,6 +3,8 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../l10n/l10n_ext.dart';
 import '../../../providers/settings_provider.dart';
+import '../../../widgets/mux_row.dart';
+import '../../../widgets/mux_switch.dart';
 import 'background_power_section.dart';
 import '../pickers/clear_host_keys_confirmation.dart';
 import '../pickers/conflict_policy_picker.dart';
@@ -29,171 +31,210 @@ class ConnectionSection extends ConsumerWidget {
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
         SettingsSectionHeader(title: l10n.settingsGroupImageTransfer),
-        ListTile(
-          leading: const Icon(Icons.folder),
-          title: Text(l10n.settingsRemotePath),
-          subtitle: Text(settings.imageRemotePath),
-          onTap: () => showTextInputDialog(
-            context,
-            ref,
-            title: l10n.settingsRemotePath,
-            currentValue: settings.imageRemotePath,
-            onSave: (v) =>
-                ref.read(settingsProvider.notifier).setImageRemotePath(v),
-          ),
-        ),
-        ListTile(
-          leading: const Icon(Icons.image),
-          title: Text(l10n.settingsOutputFormat),
-          subtitle: Text(settings.imageOutputFormat),
-          onTap: () =>
-              showOutputFormatPicker(context, ref, settings.imageOutputFormat),
-        ),
-        if (settings.imageOutputFormat == 'jpeg')
-          ListTile(
-            leading: const Icon(Icons.high_quality),
-            title: Text(l10n.settingsJpegQuality),
-            subtitle: Text('${settings.imageJpegQuality}%'),
-            onTap: () => showSliderDialog(
-              context,
-              ref,
-              title: l10n.settingsJpegQuality,
-              value: settings.imageJpegQuality.toDouble(),
-              min: 1,
-              max: 100,
-              onSave: (v) => ref
-                  .read(settingsProvider.notifier)
-                  .setImageJpegQuality(v.round()),
+        MuxSection(
+          showDivider: true,
+          children: [
+            MuxRow(
+              leading: const Icon(Icons.folder),
+              title: l10n.settingsRemotePath,
+              subtitle: settings.imageRemotePath,
+              showChevron: true,
+              onTap: () => showTextInputDialog(
+                context,
+                ref,
+                title: l10n.settingsRemotePath,
+                currentValue: settings.imageRemotePath,
+                onSave: (v) =>
+                    ref.read(settingsProvider.notifier).setImageRemotePath(v),
+              ),
             ),
-          ),
-        ListTile(
-          leading: const Icon(Icons.photo_size_select_large),
-          title: Text(l10n.settingsResize),
-          subtitle: Text(settings.imageResizePreset.toUpperCase()),
-          onTap: () =>
-              showResizePresetPicker(context, ref, settings.imageResizePreset),
-        ),
-        if (settings.imageResizePreset == 'custom') ...[
-          ListTile(
-            leading: const SizedBox(width: 24),
-            title: Text(l10n.settingsMaxWidth),
-            subtitle: Text('${settings.imageMaxWidth}px'),
-            onTap: () => showNumberInputDialog(
-              context,
-              ref,
-              title: l10n.settingsMaxWidth,
-              currentValue: settings.imageMaxWidth,
-              onSave: (v) =>
-                  ref.read(settingsProvider.notifier).setImageMaxWidth(v),
+            MuxRow(
+              leading: const Icon(Icons.image),
+              title: l10n.settingsOutputFormat,
+              subtitle: settings.imageOutputFormat,
+              showChevron: true,
+              onTap: () => showOutputFormatPicker(
+                context,
+                ref,
+                settings.imageOutputFormat,
+              ),
             ),
-          ),
-          ListTile(
-            leading: const SizedBox(width: 24),
-            title: Text(l10n.settingsMaxHeight),
-            subtitle: Text('${settings.imageMaxHeight}px'),
-            onTap: () => showNumberInputDialog(
-              context,
-              ref,
-              title: l10n.settingsMaxHeight,
-              currentValue: settings.imageMaxHeight,
-              onSave: (v) =>
-                  ref.read(settingsProvider.notifier).setImageMaxHeight(v),
+            if (settings.imageOutputFormat == 'jpeg')
+              MuxRow(
+                leading: const Icon(Icons.high_quality),
+                title: l10n.settingsJpegQuality,
+                subtitle: '${settings.imageJpegQuality}%',
+                showChevron: true,
+                onTap: () => showSliderDialog(
+                  context,
+                  ref,
+                  title: l10n.settingsJpegQuality,
+                  value: settings.imageJpegQuality.toDouble(),
+                  min: 1,
+                  max: 100,
+                  onSave: (v) => ref
+                      .read(settingsProvider.notifier)
+                      .setImageJpegQuality(v.round()),
+                ),
+              ),
+            MuxRow(
+              leading: const Icon(Icons.photo_size_select_large),
+              title: l10n.settingsResize,
+              subtitle: settings.imageResizePreset.toUpperCase(),
+              showChevron: true,
+              onTap: () => showResizePresetPicker(
+                context,
+                ref,
+                settings.imageResizePreset,
+              ),
             ),
-          ),
-        ],
-        ListTile(
-          leading: const Icon(Icons.text_format),
-          title: Text(l10n.settingsPathFormat),
-          subtitle: Text(settings.imagePathFormat),
-          onTap: () => showTextInputDialog(
-            context,
-            ref,
-            title: l10n.settingsPathFormat,
-            currentValue: settings.imagePathFormat,
-            hint: l10n.settingsPathFormatHint('{path}'),
-            onSave: (v) =>
-                ref.read(settingsProvider.notifier).setImagePathFormat(v),
-          ),
+            if (settings.imageResizePreset == 'custom') ...[
+              MuxRow(
+                leading: const SizedBox(width: 20),
+                title: l10n.settingsMaxWidth,
+                subtitle: '${settings.imageMaxWidth}px',
+                showChevron: true,
+                onTap: () => showNumberInputDialog(
+                  context,
+                  ref,
+                  title: l10n.settingsMaxWidth,
+                  currentValue: settings.imageMaxWidth,
+                  onSave: (v) =>
+                      ref.read(settingsProvider.notifier).setImageMaxWidth(v),
+                ),
+              ),
+              MuxRow(
+                leading: const SizedBox(width: 20),
+                title: l10n.settingsMaxHeight,
+                subtitle: '${settings.imageMaxHeight}px',
+                showChevron: true,
+                onTap: () => showNumberInputDialog(
+                  context,
+                  ref,
+                  title: l10n.settingsMaxHeight,
+                  currentValue: settings.imageMaxHeight,
+                  onSave: (v) =>
+                      ref.read(settingsProvider.notifier).setImageMaxHeight(v),
+                ),
+              ),
+            ],
+            MuxRow(
+              leading: const Icon(Icons.text_format),
+              title: l10n.settingsPathFormat,
+              subtitle: settings.imagePathFormat,
+              showChevron: true,
+              onTap: () => showTextInputDialog(
+                context,
+                ref,
+                title: l10n.settingsPathFormat,
+                currentValue: settings.imagePathFormat,
+                hint: l10n.settingsPathFormatHint('{path}'),
+                onSave: (v) =>
+                    ref.read(settingsProvider.notifier).setImagePathFormat(v),
+              ),
+            ),
+            MuxRow(
+              leading: const Icon(Icons.keyboard_return),
+              title: l10n.settingsAutoEnter,
+              subtitle: l10n.settingsAutoEnterDescription,
+              trailing: MuxSwitch(
+                value: settings.imageAutoEnter,
+                onChanged: (v) =>
+                    ref.read(settingsProvider.notifier).setImageAutoEnter(v),
+              ),
+            ),
+            MuxRow(
+              leading: const Icon(Icons.paste),
+              title: l10n.settingsBracketedPaste,
+              subtitle: l10n.settingsBracketedPasteDescription,
+              trailing: MuxSwitch(
+                value: settings.imageBracketedPaste,
+                onChanged: (v) => ref
+                    .read(settingsProvider.notifier)
+                    .setImageBracketedPaste(v),
+              ),
+            ),
+          ],
         ),
-        SwitchListTile(
-          secondary: const Icon(Icons.keyboard_return),
-          title: Text(l10n.settingsAutoEnter),
-          subtitle: Text(l10n.settingsAutoEnterDescription),
-          value: settings.imageAutoEnter,
-          onChanged: (v) =>
-              ref.read(settingsProvider.notifier).setImageAutoEnter(v),
-        ),
-        SwitchListTile(
-          secondary: const Icon(Icons.paste),
-          title: Text(l10n.settingsBracketedPaste),
-          subtitle: Text(l10n.settingsBracketedPasteDescription),
-          value: settings.imageBracketedPaste,
-          onChanged: (v) =>
-              ref.read(settingsProvider.notifier).setImageBracketedPaste(v),
-        ),
-        const Divider(),
         SettingsSectionHeader(title: l10n.settingsGroupFileTransfer),
-        ListTile(
-          leading: const Icon(Icons.rule),
-          title: Text(l10n.settingsUploadConflictPolicy),
-          subtitle: Text(switch (settings.uploadConflictPolicy) {
-            TransferConflictPolicy.prompt => l10n.settingsUploadConflictPrompt,
-            TransferConflictPolicy.autoRename =>
-              l10n.settingsUploadConflictAutoRename,
-          }),
-          onTap: () => showConflictPolicyPicker(
-            context,
-            ref,
-            settings.uploadConflictPolicy,
-          ),
+        MuxSection(
+          showDivider: true,
+          children: [
+            MuxRow(
+              leading: const Icon(Icons.rule),
+              title: l10n.settingsUploadConflictPolicy,
+              subtitle: switch (settings.uploadConflictPolicy) {
+                TransferConflictPolicy.prompt =>
+                  l10n.settingsUploadConflictPrompt,
+                TransferConflictPolicy.autoRename =>
+                  l10n.settingsUploadConflictAutoRename,
+              },
+              showChevron: true,
+              onTap: () => showConflictPolicyPicker(
+                context,
+                ref,
+                settings.uploadConflictPolicy,
+              ),
+            ),
+            MuxRow(
+              leading: const Icon(Icons.call_split),
+              title: l10n.settingsUploadConcurrency,
+              subtitle: '${settings.uploadConcurrency}',
+              showChevron: true,
+              onTap: () => showNumberInputDialog(
+                context,
+                ref,
+                title: l10n.settingsUploadConcurrency,
+                currentValue: settings.uploadConcurrency,
+                onSave: (v) =>
+                    ref.read(settingsProvider.notifier).setUploadConcurrency(v),
+              ),
+            ),
+            MuxRow(
+              leading: const Icon(Icons.memory),
+              title: l10n.settingsUploadChunkSize,
+              subtitle: '${settings.uploadChunkKb} KB',
+              showChevron: true,
+              onTap: () => showNumberInputDialog(
+                context,
+                ref,
+                title: l10n.settingsUploadChunkSize,
+                currentValue: settings.uploadChunkKb,
+                onSave: (v) =>
+                    ref.read(settingsProvider.notifier).setUploadChunkKb(v),
+              ),
+            ),
+          ],
         ),
-        ListTile(
-          leading: const Icon(Icons.call_split),
-          title: Text(l10n.settingsUploadConcurrency),
-          subtitle: Text('${settings.uploadConcurrency}'),
-          onTap: () => showNumberInputDialog(
-            context,
-            ref,
-            title: l10n.settingsUploadConcurrency,
-            currentValue: settings.uploadConcurrency,
-            onSave: (v) =>
-                ref.read(settingsProvider.notifier).setUploadConcurrency(v),
-          ),
-        ),
-        ListTile(
-          leading: const Icon(Icons.memory),
-          title: Text(l10n.settingsUploadChunkSize),
-          subtitle: Text('${settings.uploadChunkKb} KB'),
-          onTap: () => showNumberInputDialog(
-            context,
-            ref,
-            title: l10n.settingsUploadChunkSize,
-            currentValue: settings.uploadChunkKb,
-            onSave: (v) =>
-                ref.read(settingsProvider.notifier).setUploadChunkKb(v),
-          ),
-        ),
-        const Divider(),
         SettingsSectionHeader(title: l10n.settingsGroupSsh),
-        ListTile(
-          leading: const Icon(Icons.timer_outlined),
-          title: Text(l10n.settingsKeepAliveTimeout),
-          subtitle: Text(
-            sshKeepAliveSeconds == null
-                ? l10n.settingsKeepAliveAuto
-                : l10n.settingsKeepAliveSeconds(sshKeepAliveSeconds),
-          ),
-          onTap: () =>
-              showKeepAliveTimeoutPicker(context, ref, sshKeepAliveSeconds),
+        MuxSection(
+          showDivider: true,
+          children: [
+            MuxRow(
+              leading: const Icon(Icons.timer_outlined),
+              title: l10n.settingsKeepAliveTimeout,
+              subtitle: sshKeepAliveSeconds == null
+                  ? l10n.settingsKeepAliveAuto
+                  : l10n.settingsKeepAliveSeconds(sshKeepAliveSeconds),
+              showChevron: true,
+              onTap: () =>
+                  showKeepAliveTimeoutPicker(context, ref, sshKeepAliveSeconds),
+            ),
+          ],
         ),
-        const Divider(),
-        ListTile(
-          leading: const Icon(Icons.key_off),
-          title: Text(l10n.settingsClearHostKeys),
-          subtitle: Text(l10n.settingsClearHostKeysDescription),
-          onTap: () => confirmClearHostKeys(context),
+        MuxSection(
+          padding: const EdgeInsets.only(top: 16),
+          showDivider: true,
+          children: [
+            MuxRow(
+              leading: const Icon(Icons.key_off),
+              title: l10n.settingsClearHostKeys,
+              subtitle: l10n.settingsClearHostKeysDescription,
+              showChevron: true,
+              onTap: () => confirmClearHostKeys(context),
+            ),
+          ],
         ),
-        const Divider(),
         const BackgroundPowerSection(),
       ],
     );

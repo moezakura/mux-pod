@@ -11,6 +11,7 @@ import '../../../helpers/terminal_test_scaffold.dart';
 import 'dart:async';
 import 'package:flutter_muxpod/services/ssh/ssh_client.dart';
 import 'herdr_snapshot_fixtures.dart';
+import 'terminal_mux_sheet_pumps.dart';
 
 Connection herdrConnection() {
   return Connection(
@@ -92,7 +93,7 @@ Future<void> pumpHerdrAndOpenPaneSelector(
   // pane セグメント（'Pane 1'）タップ → pane セレクタ（第 3 段）。
   await tester.tap(find.text('Pane 1'));
   await tester.pump();
-  await tester.pump(const Duration(milliseconds: 300));
+  await tester.pump(const Duration(milliseconds: 400));
   expect(find.text('Select Pane'), findsOneWidget);
 }
 
@@ -117,7 +118,7 @@ Future<FakeSshClient> pumpHerdrAndOpenTabSelector(
   // tab セグメント（実ラベル '1'）タップ → tab セレクタ（第 2 段）。
   await tester.tap(find.text('1'));
   await tester.pump();
-  await tester.pump(const Duration(milliseconds: 300));
+  await tester.pump(const Duration(milliseconds: 400));
   expect(find.text('Select Window'), findsOneWidget);
   return client;
 }
@@ -142,10 +143,7 @@ Future<FakeSshClient> pumpHerdrAndOpenWorkspaceSelector(
     settle: false,
   );
 
-  // workspace セグメント（ラベル 'lab-ws1'）タップ → workspace セレクタ。
-  await tester.tap(find.text('lab-ws1'));
-  await tester.pump();
-  await tester.pump(const Duration(milliseconds: 300));
+  await openSessionSelectorViaPaneTabSheet(tester);
   expect(find.text('Select Session'), findsOneWidget);
   return client;
 }
@@ -154,10 +152,10 @@ Future<FakeSshClient> pumpHerdrAndOpenWorkspaceSelector(
 /// 選択モーダル（[PaneChooserDialog]）が表示されるまで進める。
 Future<void> tapHeaderResizeAndOpenChooser(WidgetTester tester) async {
   await tester.tap(find.byTooltip('Resize Pane'));
-  // `_closeSelectorThen` の 200ms 遅延後に選択モーダルが開く。
   await tester.pump();
   await tester.pump(const Duration(milliseconds: 250));
-  await tester.pump(const Duration(milliseconds: 100));
+  await tester.pump();
+  await tester.pump(const Duration(milliseconds: 350));
   expect(find.text('Resize Pane'), findsOneWidget);
 }
 
@@ -166,7 +164,7 @@ Future<void> tapHeaderResizeAndOpenChooser(WidgetTester tester) async {
 Future<void> tapChooserResize(WidgetTester tester) async {
   await tester.tap(find.text('Resize'));
   await tester.pump();
-  await tester.pump(const Duration(milliseconds: 150));
+  await tester.pump(const Duration(milliseconds: 400));
 }
 
 /// リサイズダイアログ（絶対値 UI）で Cols/Rows の◀▶ ステッパー、または絶対値
@@ -185,29 +183,46 @@ Future<void> tapResizeDialogAndConfirm(
   String? presetLabel,
 }) async {
   if (presetLabel != null) {
-    await tester.tap(find.text(presetLabel));
+    final preset = find.text(presetLabel);
+    await tester.ensureVisible(preset);
+    await tester.pump();
+    await tester.tap(preset);
     await tester.pump();
   } else {
     for (var i = 0; i < colsPlus; i++) {
-      await tester.tap(find.byIcon(Icons.chevron_right).first);
+      final step = find.byIcon(Icons.chevron_right).first;
+      await tester.ensureVisible(step);
+      await tester.pump();
+      await tester.tap(step);
       await tester.pump();
     }
     for (var i = 0; i < colsMinus; i++) {
-      await tester.tap(find.byIcon(Icons.chevron_left).first);
+      final step = find.byIcon(Icons.chevron_left).first;
+      await tester.ensureVisible(step);
+      await tester.pump();
+      await tester.tap(step);
       await tester.pump();
     }
     for (var i = 0; i < rowsPlus; i++) {
-      await tester.tap(find.byIcon(Icons.chevron_right).last);
+      final step = find.byIcon(Icons.chevron_right).last;
+      await tester.ensureVisible(step);
+      await tester.pump();
+      await tester.tap(step);
       await tester.pump();
     }
     for (var i = 0; i < rowsMinus; i++) {
-      await tester.tap(find.byIcon(Icons.chevron_left).last);
+      final step = find.byIcon(Icons.chevron_left).last;
+      await tester.ensureVisible(step);
+      await tester.pump();
+      await tester.tap(step);
       await tester.pump();
     }
   }
   await tester.tap(find.text('Resize'));
   await tester.pump();
-  await tester.pump(const Duration(milliseconds: 150));
+  await tester.pump(const Duration(milliseconds: 300));
+  await tester.pump();
+  await tester.pump(const Duration(milliseconds: 100));
 }
 
 /// herdr（mutation 解禁）のターミナルを起動し、workspace セレクタ

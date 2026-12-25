@@ -17,7 +17,10 @@ import '../../services/herdr/herdr_to_domain.dart';
 import '../../services/ssh/ssh_client.dart' show SshClient;
 import '../../services/tmux/tmux_models.dart' show TmuxSession;
 import '../../services/tmux/tmux_to_domain.dart';
-import '../../theme/design_colors.dart';
+import '../../theme/mux_tokens.dart';
+import '../../widgets/mux_badge.dart' show MuxTone;
+import '../../widgets/mux_sheet.dart' show showMuxConfirm, showMuxSheet;
+import '../../widgets/mux_toast.dart' show showMuxToast;
 
 import 'connection_card_header.dart' show CardHeader;
 import 'connection_new_session_dialog.dart' show NewSessionDialog;
@@ -62,7 +65,7 @@ class ConnectionCardState extends ConsumerState<ConnectionCard> {
 
   @override
   Widget build(BuildContext context) {
-    final isDark = Theme.of(context).brightness == Brightness.dark;
+    final tokens = context.mux;
     // アクティブセッションからこの接続のセッション情報を取得
     final activeSessionsState = ref.watch(activeSessionsProvider);
     final activeSessions = activeSessionsState.getSessionsForConnection(
@@ -74,47 +77,22 @@ class ConnectionCardState extends ConsumerState<ConnectionCard> {
     final keysState = ref.watch(keysProvider);
     final hasDamagedKey = isKeyDamaged(keysState, widget.connection.keyId);
 
-    // 接続状態の判定（アクティブセッションがあるか、lastConnectedAtがあるか）
-    final isConnected =
-        hasActiveSessions || widget.connection.lastConnectedAt != null;
-    final statusColor = hasActiveSessions
-        ? DesignColors.success
-        : (isConnected
-              ? Colors.orange
-              : (isDark
-                    ? DesignColors.textMuted
-                    : DesignColors.textMutedLight));
-
-    return Container(
-      decoration: BoxDecoration(
-        color: isDark ? DesignColors.surfaceDark : DesignColors.surfaceLight,
-        borderRadius: BorderRadius.circular(12),
-        border: Border.all(
-          color: isDark ? DesignColors.borderDark : DesignColors.borderLight,
+    return Column(
+      mainAxisSize: MainAxisSize.min,
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        // Card Header
+        CardHeader(
+          connection: widget.connection,
+          isExpanded: _isExpanded,
+          hasActiveSessions: hasActiveSessions,
+          hasDamagedKey: hasDamagedKey,
+          onTap: _toggleExpand,
         ),
-        boxShadow: [
-          BoxShadow(
-            color: Colors.black.withValues(alpha: isDark ? 0.2 : 0.1),
-            blurRadius: 8,
-            offset: const Offset(0, 2),
-          ),
-        ],
-      ),
-      child: Column(
-        children: [
-          // Card Header
-          CardHeader(
-            connection: widget.connection,
-            isExpanded: _isExpanded,
-            hasActiveSessions: hasActiveSessions,
-            statusColor: statusColor,
-            hasDamagedKey: hasDamagedKey,
-            onTap: _toggleExpand,
-          ),
-          // Expanded Content - Sessions List
-          if (_isExpanded) _buildExpandedContent(activeSessions),
-        ],
-      ),
+        Container(height: 1, color: tokens.l1),
+        // Expanded Content - Sessions List
+        if (_isExpanded) _buildExpandedContent(activeSessions),
+      ],
     );
   }
 
@@ -226,26 +204,16 @@ class ConnectionCardState extends ConsumerState<ConnectionCard> {
     }
 
     final sessionName = session.name;
-    final confirmed = await showDialog<bool>(
-      context: context,
-      builder: (dialogContext) => AlertDialog(
-        title: Text(context.l10n.connKillSessionTitle),
-        content: Text(context.l10n.connKillSessionMessage(sessionName)),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.of(dialogContext).pop(false),
-            child: Text(context.l10n.connCancel),
-          ),
-          TextButton(
-            onPressed: () => Navigator.of(dialogContext).pop(true),
-            style: TextButton.styleFrom(foregroundColor: DesignColors.error),
-            child: Text(context.l10n.connKill),
-          ),
-        ],
-      ),
+    final confirmed = await showMuxConfirm(
+      context,
+      title: context.l10n.connKillSessionTitle,
+      message: context.l10n.connKillSessionMessage(sessionName),
+      confirmLabel: context.l10n.connKill,
+      cancelLabel: context.l10n.connCancel,
+      destructive: true,
     );
 
-    if (confirmed != true || !mounted) return;
+    if (!confirmed || !mounted) return;
 
     setState(() {
       _isLoadingSessions = true;
@@ -283,8 +251,10 @@ class ConnectionCardState extends ConsumerState<ConnectionCard> {
             backend: MultiplexerBackendKind.tmux,
           );
       if (mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text(context.l10n.connSessionKilled(sessionName))),
+        showMuxToast(
+          context,
+          message: context.l10n.connSessionKilled(sessionName),
+          tone: MuxTone.ok,
         );
       }
     } catch (e) {
@@ -307,33 +277,25 @@ class ConnectionCardState extends ConsumerState<ConnectionCard> {
     final workspaceId = workspace.id;
     if (workspaceId == null || workspaceId.isEmpty) {
       if (mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text(context.l10n.connCannotCloseWorkspace)),
+        showMuxToast(
+          context,
+          message: context.l10n.connCannotCloseWorkspace,
+          tone: MuxTone.bad,
         );
       }
       return;
     }
 
-    final confirmed = await showDialog<bool>(
-      context: context,
-      builder: (dialogContext) => AlertDialog(
-        title: Text(context.l10n.connCloseWorkspaceTitle),
-        content: Text(context.l10n.connCloseWorkspaceMessage(workspace.name)),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.of(dialogContext).pop(false),
-            child: Text(context.l10n.connCancel),
-          ),
-          TextButton(
-            onPressed: () => Navigator.of(dialogContext).pop(true),
-            style: TextButton.styleFrom(foregroundColor: DesignColors.error),
-            child: Text(context.l10n.connClose),
-          ),
-        ],
-      ),
+    final confirmed = await showMuxConfirm(
+      context,
+      title: context.l10n.connCloseWorkspaceTitle,
+      message: context.l10n.connCloseWorkspaceMessage(workspace.name),
+      confirmLabel: context.l10n.connClose,
+      cancelLabel: context.l10n.connCancel,
+      destructive: true,
     );
 
-    if (confirmed != true || !mounted) return;
+    if (!confirmed || !mounted) return;
 
     setState(() {
       _isLoadingSessions = true;
@@ -367,10 +329,10 @@ class ConnectionCardState extends ConsumerState<ConnectionCard> {
             backend: MultiplexerBackendKind.herdr,
           );
       if (mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(
-            content: Text(context.l10n.connWorkspaceClosed(workspace.name)),
-          ),
+        showMuxToast(
+          context,
+          message: context.l10n.connWorkspaceClosed(workspace.name),
+          tone: MuxTone.ok,
         );
       }
     } catch (e) {
@@ -424,9 +386,9 @@ class ConnectionCardState extends ConsumerState<ConnectionCard> {
               .toList()
         : _sessions.map((s) => s.name).toList();
 
-    final sessionName = await showDialog<String>(
-      context: context,
-      builder: (context) =>
+    final sessionName = await showMuxSheet<String>(
+      context,
+      builder: (_, controller) =>
           NewSessionDialog(existingSessionNames: existingSessionNames),
     );
 
@@ -476,8 +438,10 @@ class ConnectionCardState extends ConsumerState<ConnectionCard> {
             backend: MultiplexerBackendKind.herdr,
           );
       if (mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text(context.l10n.connWorkspaceCreated(label))),
+        showMuxToast(
+          context,
+          message: context.l10n.connWorkspaceCreated(label),
+          tone: MuxTone.ok,
         );
       }
     } catch (e) {

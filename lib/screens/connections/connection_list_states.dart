@@ -1,8 +1,8 @@
 import 'package:flutter/material.dart';
-import 'package:google_fonts/google_fonts.dart';
 
 import '../../l10n/l10n_ext.dart';
-import '../../theme/design_colors.dart';
+import '../../theme/mux_tokens.dart';
+import '../../widgets/mux_button.dart';
 
 /// 接続一覧の「検索0件」表示。
 ///
@@ -13,62 +13,42 @@ Widget buildConnectionNoResultsState(
   BuildContext context, {
   required VoidCallback onClearSearch,
 }) {
-  final isDark = Theme.of(context).brightness == Brightness.dark;
-  final colorScheme = Theme.of(context).colorScheme;
+  final tokens = context.mux;
   return Center(
-    child: Column(
-      mainAxisAlignment: MainAxisAlignment.center,
-      children: [
-        Container(
-          padding: const EdgeInsets.all(24),
-          decoration: BoxDecoration(
-            color: isDark
-                ? DesignColors.surfaceDark
-                : DesignColors.surfaceLight,
-            borderRadius: BorderRadius.circular(20),
-            border: Border.all(
-              color: isDark
-                  ? DesignColors.borderDark
-                  : DesignColors.borderLight,
+    child: Padding(
+      padding: const EdgeInsets.all(32),
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Container(
+            width: 64,
+            height: 64,
+            decoration: BoxDecoration(
+              color: tokens.fill2,
+              shape: BoxShape.circle,
             ),
+            child: Icon(Icons.search_off, size: 28, color: tokens.t3),
           ),
-          child: Icon(
-            Icons.search_off,
-            size: 64,
-            color: isDark
-                ? DesignColors.textMuted
-                : DesignColors.textMutedLight,
+          const SizedBox(height: MuxSpacing.gapLg),
+          Text(
+            context.l10n.connNoResults,
+            textAlign: TextAlign.center,
+            style: tokens.textTitle,
           ),
-        ),
-        const SizedBox(height: 24),
-        Text(
-          context.l10n.connNoResults,
-          style: GoogleFonts.spaceGrotesk(
-            fontSize: 20,
-            fontWeight: FontWeight.w600,
-            color: isDark
-                ? DesignColors.textSecondary
-                : DesignColors.textSecondaryLight,
+          const SizedBox(height: MuxSpacing.gapSm),
+          Text(
+            context.l10n.connNoResultsHint,
+            textAlign: TextAlign.center,
+            style: tokens.textMeta,
           ),
-        ),
-        const SizedBox(height: 8),
-        Text(
-          context.l10n.connNoResultsHint,
-          style: GoogleFonts.spaceGrotesk(
-            fontSize: 14,
-            color: isDark
-                ? DesignColors.textMuted
-                : DesignColors.textMutedLight,
+          const SizedBox(height: MuxSpacing.gapLg),
+          MuxButton(
+            label: context.l10n.connClearSearch,
+            icon: Icons.clear,
+            onPressed: onClearSearch,
           ),
-        ),
-        const SizedBox(height: 16),
-        TextButton.icon(
-          onPressed: onClearSearch,
-          icon: const Icon(Icons.clear),
-          label: Text(context.l10n.connClearSearch),
-          style: TextButton.styleFrom(foregroundColor: colorScheme.primary),
-        ),
-      ],
+        ],
+      ),
     ),
   );
 }
@@ -76,55 +56,46 @@ Widget buildConnectionNoResultsState(
 /// 接続一覧の「空」表示。
 ///
 /// 元は `ConnectionsScreen._buildEmptyState`（private）。
-Widget buildConnectionEmptyState(BuildContext context) {
-  final isDark = Theme.of(context).brightness == Brightness.dark;
+Widget buildConnectionEmptyState(BuildContext context, {VoidCallback? onAdd}) {
+  final tokens = context.mux;
   return Center(
-    child: Column(
-      mainAxisAlignment: MainAxisAlignment.center,
-      children: [
-        Container(
-          padding: const EdgeInsets.all(24),
-          decoration: BoxDecoration(
-            color: isDark
-                ? DesignColors.surfaceDark
-                : DesignColors.surfaceLight,
-            borderRadius: BorderRadius.circular(20),
-            border: Border.all(
-              color: isDark
-                  ? DesignColors.borderDark
-                  : DesignColors.borderLight,
+    child: Padding(
+      padding: const EdgeInsets.all(32),
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Container(
+            width: 64,
+            height: 64,
+            decoration: BoxDecoration(
+              color: tokens.fill2,
+              shape: BoxShape.circle,
             ),
+            child: Icon(Icons.dns_outlined, size: 28, color: tokens.t3),
           ),
-          child: Icon(
-            Icons.dns_outlined,
-            size: 64,
-            color: isDark
-                ? DesignColors.textMuted
-                : DesignColors.textMutedLight,
+          const SizedBox(height: MuxSpacing.gapLg),
+          Text(
+            context.l10n.connEmpty,
+            textAlign: TextAlign.center,
+            style: tokens.textTitle,
           ),
-        ),
-        const SizedBox(height: 24),
-        Text(
-          context.l10n.connEmpty,
-          style: GoogleFonts.spaceGrotesk(
-            fontSize: 20,
-            fontWeight: FontWeight.w600,
-            color: isDark
-                ? DesignColors.textSecondary
-                : DesignColors.textSecondaryLight,
+          const SizedBox(height: MuxSpacing.gapSm),
+          Text(
+            context.l10n.connEmptyHint,
+            textAlign: TextAlign.center,
+            style: tokens.textMeta,
           ),
-        ),
-        const SizedBox(height: 8),
-        Text(
-          context.l10n.connEmptyHint,
-          style: GoogleFonts.spaceGrotesk(
-            fontSize: 14,
-            color: isDark
-                ? DesignColors.textMuted
-                : DesignColors.textMutedLight,
-          ),
-        ),
-      ],
+          if (onAdd != null) ...[
+            const SizedBox(height: MuxSpacing.gapLg),
+            MuxButton(
+              label: context.l10n.connAddTitle,
+              icon: Icons.add,
+              variant: MuxButtonVariant.primary,
+              onPressed: onAdd,
+            ),
+          ],
+        ],
+      ),
     ),
   );
 }

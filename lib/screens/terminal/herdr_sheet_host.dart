@@ -1,8 +1,12 @@
 import 'package:flutter/material.dart';
 
-import '../../theme/design_colors.dart';
 import '../../l10n/l10n_ext.dart';
+import '../../theme/mux_tokens.dart';
 import '../../widgets/multiplexer_tiles.dart';
+import '../../widgets/mux_button.dart';
+import '../../widgets/mux_press.dart';
+import '../../widgets/mux_row.dart';
+import '../../widgets/mux_sheet.dart';
 import 'herdr/herdr_types.dart';
 import 'pane_layout_visualizer.dart' show PaneLayoutVisualizer;
 import 'selector_launch.dart' show showMultiplexerSheet;
@@ -27,6 +31,7 @@ class HerdrSheetHostImpl implements HerdrSheetHost {
     bool topExpected = false,
     required ConcurrentSelectorLoader load,
   }) {
+    final accent = contextOf().mux.accent;
     return showMultiplexerSheet(
       context: contextOf(),
       title: title,
@@ -37,9 +42,10 @@ class HerdrSheetHostImpl implements HerdrSheetHost {
         return SelectorContent(
           headerActions: [
             for (final action in content.headerActions)
-              IconButton(
+              MuxIconButton(
                 tooltip: action.tooltip,
-                icon: Icon(action.icon),
+                icon: action.icon,
+                color: accent,
                 onPressed: action.onPressed,
               ),
           ],
@@ -61,7 +67,7 @@ class HerdrSheetHostImpl implements HerdrSheetHost {
 
   Widget _buildTile(HerdrSheetTile tile) {
     // HEAD 互換: workspace / tab / pane は専用タイル（テストが型を参照）で
-    // 描画する。汎用 ListTile は型未指定時のみ（実質 unused）。
+    // 描画する。汎用タイルは型未指定時のみ（実質 unused）。
     if (tile.session != null) {
       return MultiplexerSessionTile(
         key: tile.key,
@@ -94,96 +100,144 @@ class HerdrSheetHostImpl implements HerdrSheetHost {
         onClose: tile.onClose,
       );
     }
-    final primary = Theme.of(contextOf()).colorScheme.primary;
-    final colorScheme = Theme.of(contextOf()).colorScheme;
-    final l10n = contextOf().l10n;
+    return _buildGenericTile(tile);
+  }
+
+  Widget _buildGenericTile(HerdrSheetTile tile) {
+    final context = contextOf();
+    final tokens = context.mux;
     final hasActions =
         tile.onRename != null || tile.onResize != null || tile.onClose != null;
-    return ListTile(
-      key: tile.key,
-      leading: tile.isActive ? Icon(Icons.check, color: primary) : null,
-      title: tile.title == null
-          ? null
-          : Text(
-              tile.title!,
-              style: TextStyle(
-                fontFamily: 'JetBrains Mono',
-                fontSize: 14,
-                fontWeight: FontWeight.w700,
-                color: tile.isActive
-                    ? primary
-                    : colorScheme.onSurface.withValues(alpha: 0.6),
+
+    final row = Row(
+      children: [
+        Expanded(
+          child: MuxPress(
+            borderRadius: 0,
+            semanticLabel: tile.title ?? '',
+            onTap: tile.onTap,
+            onLongPress: tile.onLongPress,
+            child: ConstrainedBox(
+              constraints: BoxConstraints(
+                minHeight: tile.subtitle != null
+                    ? MuxSizes.rowLg
+                    : MuxSizes.row,
+              ),
+              child: Padding(
+                padding: EdgeInsets.only(left: 28, right: hasActions ? 8 : 24),
+                child: Row(
+                  children: [
+                    if (tile.isActive) ...[
+                      Icon(Icons.check, size: 20, color: tokens.accentInk),
+                      const SizedBox(width: 14),
+                    ],
+                    Expanded(
+                      child: Column(
+                        mainAxisSize: MainAxisSize.min,
+                        mainAxisAlignment: MainAxisAlignment.center,
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text(
+                            tile.title ?? '',
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: tokens.textSub.copyWith(
+                              color: tokens.t1,
+                              fontWeight: tile.isActive
+                                  ? FontWeight.bold
+                                  : FontWeight.w500,
+                            ),
+                          ),
+                          if (tile.subtitle != null)
+                            Text(
+                              tile.subtitle!,
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                              style: tokens.textMeta.copyWith(color: tokens.t3),
+                            ),
+                        ],
+                      ),
+                    ),
+                  ],
+                ),
               ),
             ),
-      subtitle: tile.subtitle == null ? null : Text(tile.subtitle!),
-      trailing: hasActions
-          ? PopupMenuButton<String>(
-              icon: Icon(
-                Icons.more_vert,
-                size: 20,
-                color: colorScheme.onSurface.withValues(alpha: 0.6),
+          ),
+        ),
+        if (hasActions)
+          MuxPress(
+            borderRadius: MuxRadii.rCtl,
+            semanticLabel: MaterialLocalizations.of(context).showMenuTooltip,
+            onTap: () => _showGenericActions(tile),
+            child: SizedBox(
+              width: 44,
+              height: 44,
+              child: Center(
+                child: Icon(Icons.more_vert, size: 20, color: tokens.t3),
               ),
-              padding: EdgeInsets.zero,
-              itemBuilder: (menuContext) => [
-                if (tile.onRename != null)
-                  PopupMenuItem(
-                    value: 'rename',
-                    child: Row(
-                      children: [
-                        Icon(
-                          Icons.drive_file_rename_outline,
-                          size: 18,
-                          color: colorScheme.onSurface,
-                        ),
-                        const SizedBox(width: 8),
-                        Text(l10n.muxRenameWindow),
-                      ],
-                    ),
+            ),
+          ),
+      ],
+    );
+
+    Widget content = tile.isActive
+        ? ColoredBox(color: tokens.fill3, child: row)
+        : row;
+    content = Semantics(
+      key: tile.key,
+      container: true,
+      selected: tile.isActive,
+      child: content,
+    );
+    return content;
+  }
+
+  void _showGenericActions(HerdrSheetTile tile) {
+    final context = contextOf();
+    final l10n = context.l10n;
+    showMuxSheet<void>(
+      context,
+      builder: (sheetContext, controller) {
+        return MuxSheet(
+          scrollable: false,
+          child: MuxSection(
+            showDivider: true,
+            children: [
+              if (tile.onRename != null)
+                MuxRow(
+                  leading: const Icon(
+                    Icons.drive_file_rename_outline,
+                    size: 20,
                   ),
-                if (tile.onResize != null)
-                  PopupMenuItem(
-                    value: 'resize',
-                    child: Row(
-                      children: [
-                        Icon(
-                          Icons.aspect_ratio,
-                          size: 18,
-                          color: colorScheme.onSurface,
-                        ),
-                        const SizedBox(width: 8),
-                        Text(l10n.muxResizePane),
-                      ],
-                    ),
-                  ),
-                if (tile.onClose != null)
-                  PopupMenuItem(
-                    value: 'close',
-                    child: Row(
-                      children: [
-                        Icon(Icons.close, size: 18, color: DesignColors.error),
-                        const SizedBox(width: 8),
-                        Text(
-                          l10n.muxClosePane,
-                          style: TextStyle(color: DesignColors.error),
-                        ),
-                      ],
-                    ),
-                  ),
-              ],
-              onSelected: (value) {
-                switch (value) {
-                  case 'rename':
-                    tile.onRename?.call();
-                  case 'resize':
-                    tile.onResize?.call();
-                  case 'close':
-                    tile.onClose?.call();
-                }
-              },
-            )
-          : null,
-      onTap: tile.onTap,
-      onLongPress: tile.onLongPress,
+                  title: l10n.muxRenameWindow,
+                  onTap: () {
+                    controller.close();
+                    tile.onRename!.call();
+                  },
+                ),
+              if (tile.onResize != null)
+                MuxRow(
+                  leading: const Icon(Icons.aspect_ratio, size: 20),
+                  title: l10n.muxResizePane,
+                  onTap: () {
+                    controller.close();
+                    tile.onResize!.call();
+                  },
+                ),
+              if (tile.onClose != null)
+                MuxRow(
+                  leading: const Icon(Icons.close, size: 20),
+                  title: l10n.muxClosePane,
+                  destructive: true,
+                  onTap: () {
+                    controller.close();
+                    tile.onClose!.call();
+                  },
+                ),
+            ],
+          ),
+        );
+      },
     );
   }
 }

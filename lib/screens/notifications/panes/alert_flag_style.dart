@@ -2,13 +2,8 @@ import 'package:flutter/material.dart';
 
 import '../../../l10n/app_localizations.dart';
 import '../../../services/tmux/tmux_models.dart';
-
-import '../../../theme/design_colors.dart';
-
-/// [TmuxWindowFlag] → 見た目 の純入出力マッピング（表示ロジックの分離）。
-///
-/// アラートカード（`alert_pane_card.dart`）から引数付きで呼ばれる。
-/// 状態を持たないトップレベル関数のため単体テストが容易。
+import '../../../theme/mux_tokens.dart';
+import '../../../widgets/mux_badge.dart';
 
 IconData alertFlagIcon(TmuxWindowFlag? flag) {
   return switch (flag) {
@@ -19,63 +14,25 @@ IconData alertFlagIcon(TmuxWindowFlag? flag) {
   };
 }
 
-Color alertFlagIconColor(TmuxWindowFlag? flag) {
+MuxTone alertFlagTone(TmuxWindowFlag? flag) {
   return switch (flag) {
-    TmuxWindowFlag.bell => DesignColors.error,
-    TmuxWindowFlag.activity => Colors.orange,
-    TmuxWindowFlag.silence => Colors.grey,
-    _ => Colors.grey,
+    TmuxWindowFlag.bell => MuxTone.bad,
+    TmuxWindowFlag.activity => MuxTone.warn,
+    TmuxWindowFlag.silence => MuxTone.muted,
+    _ => MuxTone.muted,
   };
 }
 
-Color alertFlagBackgroundColor(TmuxWindowFlag? flag, bool isDark) {
-  return switch (flag) {
-    TmuxWindowFlag.bell => DesignColors.error.withValues(
-      alpha: isDark ? 0.15 : 0.1,
-    ),
-    TmuxWindowFlag.activity => Colors.orange.withValues(
-      alpha: isDark ? 0.15 : 0.1,
-    ),
-    TmuxWindowFlag.silence => Colors.grey.withValues(
-      alpha: isDark ? 0.15 : 0.1,
-    ),
-    _ => isDark ? DesignColors.borderDark : DesignColors.borderLight,
-  };
+Color alertFlagIconColor(MuxTokens tokens, TmuxWindowFlag? flag) {
+  return tokens.toneInk(alertFlagTone(flag));
 }
 
-Color alertFlagBorderColor(TmuxWindowFlag? flag, bool isDark) {
-  return switch (flag) {
-    TmuxWindowFlag.bell => DesignColors.error.withValues(alpha: 0.3),
-    TmuxWindowFlag.activity => Colors.orange.withValues(alpha: 0.3),
-    TmuxWindowFlag.silence => Colors.grey.withValues(alpha: 0.3),
-    _ => Colors.transparent,
-  };
+Color alertFlagBackgroundColor(MuxTokens tokens, TmuxWindowFlag? flag) {
+  return tokens.toneTint(alertFlagTone(flag));
 }
 
-Color alertFlagBadgeBackground(TmuxWindowFlag? flag, bool isDark) {
-  return switch (flag) {
-    TmuxWindowFlag.bell => DesignColors.error.withValues(
-      alpha: isDark ? 0.2 : 0.1,
-    ),
-    TmuxWindowFlag.activity => Colors.orange.withValues(
-      alpha: isDark ? 0.2 : 0.1,
-    ),
-    TmuxWindowFlag.silence => Colors.grey.withValues(alpha: isDark ? 0.2 : 0.1),
-    _ => isDark ? DesignColors.borderDark : DesignColors.borderLight,
-  };
-}
-
-Color alertFlagBadgeBorder(TmuxWindowFlag? flag, bool isDark) {
-  return switch (flag) {
-    TmuxWindowFlag.bell => DesignColors.error.withValues(
-      alpha: isDark ? 0.4 : 0.3,
-    ),
-    TmuxWindowFlag.activity => Colors.orange.withValues(
-      alpha: isDark ? 0.4 : 0.3,
-    ),
-    TmuxWindowFlag.silence => Colors.grey.withValues(alpha: isDark ? 0.4 : 0.3),
-    _ => isDark ? DesignColors.borderDark : DesignColors.borderLight,
-  };
+Color alertFlagBorderColor(MuxTokens tokens, TmuxWindowFlag? flag) {
+  return tokens.toneBorder(alertFlagTone(flag));
 }
 
 String alertFlagLabel(AppLocalizations l10n, TmuxWindowFlag? flag) {

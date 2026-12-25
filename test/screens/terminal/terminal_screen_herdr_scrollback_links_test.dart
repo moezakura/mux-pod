@@ -408,7 +408,7 @@ void main() {
         // 設定メニュー →「Disconnect」→ 確認ダイアログを開くところまでを
         // 先に済ませておく（メニュー・ダイアログの開閉アニメーションの
         // 時間経過を、停止待ち 400ms の計測が始まる前に消費させる）。
-        await tester.tap(find.byIcon(Icons.settings));
+        await tester.tap(find.byIcon(Icons.more_horiz));
         await tester.pumpAndSettle();
         await tester.tap(find.text('Disconnect'));
         await tester.pumpAndSettle();

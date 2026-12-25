@@ -7,7 +7,7 @@ import 'package:path/path.dart' as p;
 
 import '../../../providers/ssh_provider.dart';
 import '../../../services/sftp/sftp_browser_service.dart';
-import '../../../theme/design_colors.dart';
+import '../../../theme/mux_tokens.dart';
 
 /// 相対画像の SFTP 解決結果の種別。
 enum MarkdownImageResolvedKind {
@@ -234,9 +234,8 @@ class SftpMarkdownImage extends ConsumerStatefulWidget {
     IconData icon = Icons.broken_image,
   }) {
     final label = (alt != null && alt.isNotEmpty) ? alt : title;
-    final mutedColor = isDark
-        ? DesignColors.textMuted
-        : DesignColors.textMutedLight;
+    final tokens = isDark ? MuxTokens.dark : MuxTokens.light;
+    final mutedColor = tokens.t3;
     return SizedBox(
       width: width,
       height: height,
@@ -244,7 +243,7 @@ class SftpMarkdownImage extends ConsumerStatefulWidget {
         child: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
-            Icon(icon, size: 32, color: DesignColors.textMuted),
+            Icon(icon, size: 32, color: mutedColor),
             if (label != null && label.isNotEmpty)
               Padding(
                 padding: const EdgeInsets.only(top: 4),
@@ -253,7 +252,11 @@ class SftpMarkdownImage extends ConsumerStatefulWidget {
                   textAlign: TextAlign.center,
                   maxLines: 2,
                   overflow: TextOverflow.ellipsis,
-                  style: TextStyle(fontSize: 11, color: mutedColor),
+                  style: tokens.textCap.copyWith(
+                    fontSize: 11,
+                    fontWeight: FontWeight.w400,
+                    color: mutedColor,
+                  ),
                 ),
               ),
           ],
@@ -321,14 +324,17 @@ class _SftpMarkdownImageState extends ConsumerState<SftpMarkdownImage> {
     final bytes = _bytes;
     if (bytes == null) {
       // 読込中（控えめなインジケータ）
-      return const SizedBox(
+      return SizedBox(
         width: 120,
         height: 60,
         child: Center(
           child: SizedBox(
             width: 16,
             height: 16,
-            child: CircularProgressIndicator(strokeWidth: 2),
+            child: CircularProgressIndicator(
+              strokeWidth: 2,
+              color: context.mux.accent,
+            ),
           ),
         ),
       );

@@ -1,10 +1,12 @@
 import 'package:flutter/material.dart';
-import 'package:google_fonts/google_fonts.dart';
 
 import '../../services/backend/domain/multiplexer_pane.dart';
 import '../../services/tmux/commands/layout.dart';
-import '../../theme/design_colors.dart';
+import '../../theme/mux_tokens.dart';
 import '../../l10n/l10n_ext.dart';
+import '../../widgets/mux_press.dart';
+import '../../widgets/mux_row.dart';
+import '../../widgets/mux_sheet.dart';
 import 'pane_layout_painter.dart';
 
 /// ペインレイアウトをインタラクティブに表示するウィジェット
@@ -38,6 +40,7 @@ class PaneLayoutVisualizerState extends State<PaneLayoutVisualizer> {
   Widget build(BuildContext context) {
     if (widget.panes.isEmpty) return const SizedBox.shrink();
 
+    final tokens = context.mux;
     // ウィンドウ全体のサイズを計算（全ペインを含む範囲）。herdr の layout rect
     // は 0 起点でないため（実測 x:26 / y:1）、min を 0 起点へ正規化する
     // （tmux は 0 起点パースのため正規化は恒等）。
@@ -100,13 +103,11 @@ class PaneLayoutVisualizerState extends State<PaneLayoutVisualizer> {
                       duration: const Duration(milliseconds: 200),
                       decoration: BoxDecoration(
                         color: isActive
-                            ? DesignColors.primary.withValues(alpha: 0.3)
-                            : Colors.black45,
+                            ? tokens.accent.withValues(alpha: 0.3)
+                            : tokens.l2,
                         borderRadius: BorderRadius.circular(4),
                         border: Border.all(
-                          color: isActive
-                              ? DesignColors.primary
-                              : Colors.white.withValues(alpha: 0.3),
+                          color: isActive ? tokens.accent : tokens.l4,
                           width: isActive ? 2 : 1,
                         ),
                       ),
@@ -159,54 +160,40 @@ class PaneLayoutVisualizerState extends State<PaneLayoutVisualizer> {
   }
 
   void _showSplitDialog(MultiplexerPane pane) {
-    showDialog(
-      context: context,
-      builder: (dialogContext) {
-        final colorScheme = Theme.of(dialogContext).colorScheme;
-        return AlertDialog(
-          title: Text(
-            context.l10n.termSplitPaneTitle(pane.index),
-            style: GoogleFonts.spaceGrotesk(fontWeight: FontWeight.w700),
-          ),
-          content: Column(
-            mainAxisSize: MainAxisSize.min,
+    showMuxSheet<void>(
+      context,
+      builder: (sheetContext, controller) {
+        final tokens = sheetContext.mux;
+        return MuxSheet(
+          title: sheetContext.l10n.termSplitPaneTitle(pane.index),
+          scrollable: false,
+          child: MuxSection(
+            showDivider: true,
             children: [
-              ListTile(
+              MuxRow(
                 leading: CustomPaint(
                   size: const Size(24, 24),
-                  painter: SplitRightIconPainter(color: colorScheme.primary),
+                  painter: SplitRightIconPainter(color: tokens.accent),
                 ),
-                title: Text(context.l10n.termSplitRight),
-                shape: RoundedRectangleBorder(
-                  borderRadius: BorderRadius.circular(8),
-                ),
+                title: sheetContext.l10n.termSplitRight,
                 onTap: () {
-                  Navigator.pop(dialogContext);
+                  controller.close();
                   widget.onSplitRequested!(pane.id, SplitDirection.horizontal);
                 },
               ),
-              ListTile(
+              MuxRow(
                 leading: CustomPaint(
                   size: const Size(24, 24),
-                  painter: SplitDownIconPainter(color: colorScheme.primary),
+                  painter: SplitDownIconPainter(color: tokens.accent),
                 ),
-                title: Text(context.l10n.termSplitDown),
-                shape: RoundedRectangleBorder(
-                  borderRadius: BorderRadius.circular(8),
-                ),
+                title: sheetContext.l10n.termSplitDown,
                 onTap: () {
-                  Navigator.pop(dialogContext);
+                  controller.close();
                   widget.onSplitRequested!(pane.id, SplitDirection.vertical);
                 },
               ),
             ],
           ),
-          actions: [
-            TextButton(
-              onPressed: () => Navigator.pop(dialogContext),
-              child: Text(context.l10n.termCancel),
-            ),
-          ],
         );
       },
     );
@@ -219,26 +206,26 @@ class PaneLayoutVisualizerState extends State<PaneLayoutVisualizer> {
     required double width,
     required double height,
   }) {
+    final tokens = context.mux;
+    final indexStyle = tokens.textTitle.copyWith(
+      fontSize: width > 60 ? 18 : 14,
+      fontWeight: FontWeight.w700,
+      color: isActive ? tokens.accentInk : tokens.t1.withValues(alpha: 0.75),
+    );
+
     if (isActive && isSplitMode) {
       // 分割モード: アイコンボタン表示
       return Column(
         mainAxisAlignment: MainAxisAlignment.center,
         children: [
-          Text(
-            '${pane.index}',
-            style: GoogleFonts.jetBrainsMono(
-              fontSize: width > 60 ? 18 : 14,
-              fontWeight: FontWeight.w700,
-              color: DesignColors.primary,
-            ),
-          ),
+          Text('${pane.index}', style: indexStyle),
           const SizedBox(height: 4),
           Row(
             mainAxisAlignment: MainAxisAlignment.center,
             children: [
               _buildSplitButton(
                 key: ValueKey('terminal-split-right-${pane.id}'),
-                painter: SplitRightIconPainter(color: DesignColors.primary),
+                painter: SplitRightIconPainter(color: tokens.accent),
                 onTap: () => widget.onSplitRequested!(
                   pane.id,
                   SplitDirection.horizontal,
@@ -247,7 +234,7 @@ class PaneLayoutVisualizerState extends State<PaneLayoutVisualizer> {
               const SizedBox(width: 8),
               _buildSplitButton(
                 key: ValueKey('terminal-split-down-${pane.id}'),
-                painter: SplitDownIconPainter(color: DesignColors.primary),
+                painter: SplitDownIconPainter(color: tokens.accent),
                 onTap: () =>
                     widget.onSplitRequested!(pane.id, SplitDirection.vertical),
               ),
@@ -261,16 +248,7 @@ class PaneLayoutVisualizerState extends State<PaneLayoutVisualizer> {
     return Column(
       mainAxisAlignment: MainAxisAlignment.center,
       children: [
-        Text(
-          '${pane.index}',
-          style: GoogleFonts.jetBrainsMono(
-            fontSize: width > 60 ? 18 : 14,
-            fontWeight: FontWeight.w700,
-            color: isActive
-                ? DesignColors.primary
-                : Colors.white.withValues(alpha: 0.7),
-          ),
-        ),
+        Text('${pane.index}', style: indexStyle),
         if (isActive &&
             widget.onSplitRequested != null &&
             width > 60 &&
@@ -278,18 +256,18 @@ class PaneLayoutVisualizerState extends State<PaneLayoutVisualizer> {
           const SizedBox(height: 2),
           Text(
             context.l10n.termTapToSplit,
-            style: GoogleFonts.jetBrainsMono(
+            style: tokens.textCap.copyWith(
               fontSize: 8,
-              color: DesignColors.primary.withValues(alpha: 0.7),
+              color: tokens.accentInk.withValues(alpha: 0.7),
             ),
           ),
         ] else if (width > 80 && height > 50) ...[
           const SizedBox(height: 2),
           Text(
             '${pane.width}x${pane.height}',
-            style: GoogleFonts.jetBrainsMono(
+            style: tokens.textCap.copyWith(
               fontSize: 9,
-              color: Colors.white.withValues(alpha: 0.5),
+              color: tokens.t1.withValues(alpha: 0.5),
             ),
           ),
         ],
@@ -302,23 +280,19 @@ class PaneLayoutVisualizerState extends State<PaneLayoutVisualizer> {
     required CustomPainter painter,
     required VoidCallback onTap,
   }) {
-    return Material(
-      color: Colors.transparent,
-      child: InkWell(
-        key: key,
-        onTap: onTap,
-        borderRadius: BorderRadius.circular(6),
-        child: Container(
-          padding: const EdgeInsets.all(6),
-          decoration: BoxDecoration(
-            color: DesignColors.primary.withValues(alpha: 0.15),
-            borderRadius: BorderRadius.circular(6),
-            border: Border.all(
-              color: DesignColors.primary.withValues(alpha: 0.4),
-            ),
-          ),
-          child: CustomPaint(size: const Size(20, 20), painter: painter),
+    final tokens = context.mux;
+    return MuxPress(
+      key: key,
+      borderRadius: MuxRadii.rChip,
+      onTap: onTap,
+      child: Container(
+        padding: const EdgeInsets.all(6),
+        decoration: BoxDecoration(
+          color: tokens.accentTint,
+          borderRadius: BorderRadius.circular(MuxRadii.rChip),
+          border: Border.all(color: tokens.accentBorder),
         ),
+        child: CustomPaint(size: const Size(20, 20), painter: painter),
       ),
     );
   }

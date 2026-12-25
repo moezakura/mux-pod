@@ -9,15 +9,13 @@ import '../../providers/file_browser_provider.dart';
 import '../../providers/file_transfer_provider.dart';
 import '../../services/sftp/overwrite_choice.dart';
 import '../../services/sftp/transfer_progress.dart';
-import '../../theme/design_colors.dart';
+import '../../theme/mux_tokens.dart';
 import '../../widgets/dialogs/overwrite_confirm_dialog.dart';
 import '../../widgets/file_transfer/transfer_progress_row.dart';
+import '../../widgets/mux_badge.dart';
+import '../../widgets/mux_button.dart';
+import '../../widgets/mux_toast.dart';
 
-/// アップロード導線（#41）: file_picker 複数選択 → 衝突確認 → 並列転送。
-///
-/// root State から `WidgetRef` と `BuildContext`（保存先・完了後の SnackBar /
-/// 一覧 refresh 用）を引数で受ける。`State.mounted` の相当判定は
-/// `context.mounted` で行う（4 箇所）。
 Future<void> runFileBrowserUpload(
   BuildContext context,
   WidgetRef ref,
@@ -38,19 +36,15 @@ Future<void> runFileBrowserUpload(
 
   var transferState = ref.read(fileTransferProvider);
   if (transferState.phase == FileTransferPhase.error) {
-    ScaffoldMessenger.of(context).showSnackBar(
-      SnackBar(
-        content: Text(l10n.fileUploadSshUnavailable),
-        backgroundColor: DesignColors.error,
-        behavior: SnackBarBehavior.floating,
-      ),
+    showMuxToast(
+      context,
+      message: l10n.fileUploadSshUnavailable,
+      tone: MuxTone.bad,
     );
     notifier.reset();
     return;
   }
 
-  // 衝突確認（基盤 showOverwriteConfirmDialog・single モード）。
-  // dismiss(null) と cancel はどちらも全体中止（基盤契約 C-8）。
   while (ref.read(fileTransferProvider).hasConflicts) {
     final index = ref.read(fileTransferProvider).conflictIndexes.first;
     final item = ref.read(fileTransferProvider).items[index];
@@ -62,12 +56,7 @@ Future<void> runFileBrowserUpload(
     if (!context.mounted) return;
     if (result == null || result.choice == OverwriteChoice.cancel) {
       notifier.reset();
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(
-          content: Text(l10n.fileUploadCancelled),
-          behavior: SnackBarBehavior.floating,
-        ),
-      );
+      showMuxToast(context, message: l10n.fileUploadCancelled);
       return;
     }
     notifier.setConflictResolution(
@@ -82,7 +71,6 @@ Future<void> runFileBrowserUpload(
   if (!context.mounted) return;
   transferState = ref.read(fileTransferProvider);
 
-  // 結果フィードバック（アップロード先パス付き）
   final doneItems = transferState.items
       .where((item) => item.status == FileTransferItemStatus.done)
       .toList();
@@ -90,61 +78,37 @@ Future<void> runFileBrowserUpload(
       .where((item) => item.status == FileTransferItemStatus.failed)
       .length;
   if (transferState.phase == FileTransferPhase.cancelled) {
-    ScaffoldMessenger.of(context).showSnackBar(
-      SnackBar(
-        content: Text(l10n.fileUploadCancelled),
-        behavior: SnackBarBehavior.floating,
-      ),
-    );
+    showMuxToast(context, message: l10n.fileUploadCancelled);
   } else if (doneItems.isEmpty) {
-    ScaffoldMessenger.of(context).showSnackBar(
-      SnackBar(
-        content: Text(l10n.fileUploadAllFailed),
-        backgroundColor: DesignColors.error,
-        behavior: SnackBarBehavior.floating,
-      ),
-    );
+    showMuxToast(context, message: l10n.fileUploadAllFailed, tone: MuxTone.bad);
   } else if (failedCount > 0) {
-    ScaffoldMessenger.of(context).showSnackBar(
-      SnackBar(
-        content: Text(
-          l10n.fileUploadPartialFailure(
-            failedCount,
-            transferState.items.length,
-          ),
-        ),
-        backgroundColor: DesignColors.error,
-        behavior: SnackBarBehavior.floating,
+    showMuxToast(
+      context,
+      message: l10n.fileUploadPartialFailure(
+        failedCount,
+        transferState.items.length,
       ),
+      tone: MuxTone.bad,
     );
   } else if (doneItems.length == 1) {
-    ScaffoldMessenger.of(context).showSnackBar(
-      SnackBar(
-        content: Text(
-          l10n.fileUploadSuccessSingle(doneItems.first.remotePath ?? ''),
-        ),
-        backgroundColor: DesignColors.success,
-        behavior: SnackBarBehavior.floating,
-      ),
+    showMuxToast(
+      context,
+      message: l10n.fileUploadSuccessSingle(doneItems.first.remotePath ?? ''),
+      tone: MuxTone.ok,
     );
   } else {
-    ScaffoldMessenger.of(context).showSnackBar(
-      SnackBar(
-        content: Text(l10n.fileUploadSuccessMulti(doneItems.length, remoteDir)),
-        backgroundColor: DesignColors.success,
-        behavior: SnackBarBehavior.floating,
-      ),
+    showMuxToast(
+      context,
+      message: l10n.fileUploadSuccessMulti(doneItems.length, remoteDir),
+      tone: MuxTone.ok,
     );
   }
 
   if (doneItems.isNotEmpty) {
-    // アップロード済みファイルを一覧へ反映
     await ref.read(fileBrowserProvider.notifier).refresh();
   }
 }
 
-/// 転送中パネル（upload 専用・基盤 TransferProgressRow × アクティブ行 +
-/// 全体カウンタ）。ダウンロードの進捗は showTransferProgressSheet の別経路。
 class FileBrowserUploadPanel extends ConsumerWidget {
   const FileBrowserUploadPanel({super.key});
 
@@ -152,15 +116,18 @@ class FileBrowserUploadPanel extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final transferState = ref.watch(fileTransferProvider);
     final l10n = context.l10n;
+    final tokens = context.mux;
     final activeIndexes = [
       for (var i = 0; i < transferState.items.length; i++)
         if (transferState.items[i].status == FileTransferItemStatus.uploading)
           i,
     ];
 
-    return Material(
-      elevation: 2,
-      color: Theme.of(context).colorScheme.surfaceContainerHighest,
+    return Container(
+      decoration: BoxDecoration(
+        color: tokens.bg4,
+        border: Border(bottom: BorderSide(color: tokens.l1)),
+      ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
@@ -168,10 +135,13 @@ class FileBrowserUploadPanel extends ConsumerWidget {
             padding: const EdgeInsets.fromLTRB(16, 8, 8, 0),
             child: Row(
               children: [
-                const SizedBox(
+                SizedBox(
                   width: 18,
                   height: 18,
-                  child: CircularProgressIndicator(strokeWidth: 2),
+                  child: CircularProgressIndicator(
+                    strokeWidth: 2,
+                    color: tokens.accent,
+                  ),
                 ),
                 const SizedBox(width: 8),
                 Expanded(
@@ -180,14 +150,15 @@ class FileBrowserUploadPanel extends ConsumerWidget {
                       transferState.settledCount,
                       transferState.items.length,
                     ),
-                    style: Theme.of(context).textTheme.labelLarge,
+                    style: tokens.textMeta.copyWith(color: tokens.t1),
                   ),
                 ),
-                TextButton.icon(
+                MuxButton(
+                  label: l10n.fileUploadCancelAll,
+                  icon: Icons.close,
+                  variant: MuxButtonVariant.quiet,
                   onPressed: () =>
                       ref.read(fileTransferProvider.notifier).cancelAll(),
-                  icon: const Icon(Icons.close, size: 16),
-                  label: Text(l10n.fileUploadCancelAll),
                 ),
               ],
             ),

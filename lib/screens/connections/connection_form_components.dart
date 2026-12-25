@@ -1,18 +1,11 @@
 import 'package:flutter/material.dart';
-import 'package:google_fonts/google_fonts.dart';
 
-import '../../theme/design_colors.dart';
+import '../../theme/mux_tokens.dart';
+import '../../widgets/mux_text_field.dart';
 
-/// フォーム入力フィールドの共有クローム。
-///
-/// 入力欄 8 箇所に現れていた重複する [InputDecoration] をパラメータ化して
-/// 1 箇所に集約する。パラメータ→InputDecoration のマッピングは
-/// HEAD（connection_form_screen.dart の各フィールド実装）と 1:1 である。
 class ConnectionInputStyle {
   const ConnectionInputStyle._();
 
-  /// 通常フィールド（name / host / port / username / path / deepLinkId）の
-  /// 枠: 角丸 12・filled・outline 罫線（enabled/focused あり）。
   static InputDecoration decoration({
     required String hintText,
     required TextStyle hintStyle,
@@ -45,10 +38,6 @@ class ConnectionInputStyle {
     );
   }
 
-  /// 枠なし（実線なし）フィールド（password / key dropdown）。
-  ///
-  /// [showFocusedBorder] が false のとき [InputDecoration.focusedBorder] を
-  /// 設定しない（key dropdown が該当）。
   static InputDecoration borderlessDecoration({
     String? hintText,
     TextStyle? hintStyle,
@@ -80,7 +69,52 @@ class ConnectionInputStyle {
   }
 }
 
-/// セクション見出し（大文字・スペーシング付き）。
+class ConnectionTextField extends StatelessWidget {
+  const ConnectionTextField({
+    super.key,
+    required this.controller,
+    this.hintText,
+    this.keyboardType,
+    this.validator,
+    this.onChanged,
+    this.prefixIcon,
+    this.suffixIcon,
+    this.obscureText = false,
+  });
+
+  final TextEditingController controller;
+  final String? hintText;
+  final TextInputType? keyboardType;
+  final FormFieldValidator<String>? validator;
+  final ValueChanged<String>? onChanged;
+  final Widget? prefixIcon;
+  final Widget? suffixIcon;
+  final bool obscureText;
+
+  @override
+  Widget build(BuildContext context) {
+    return FormField<String>(
+      initialValue: controller.text,
+      validator: (_) => validator?.call(controller.text),
+      builder: (field) {
+        return MuxTextField(
+          controller: controller,
+          hintText: hintText,
+          keyboardType: keyboardType,
+          obscureText: obscureText,
+          prefixIcon: prefixIcon,
+          suffixIcon: suffixIcon,
+          errorText: field.errorText,
+          onChanged: (value) {
+            field.didChange(value);
+            onChanged?.call(value);
+          },
+        );
+      },
+    );
+  }
+}
+
 class ConnectionSectionHeader extends StatelessWidget {
   const ConnectionSectionHeader({super.key, required this.title});
 
@@ -88,26 +122,17 @@ class ConnectionSectionHeader extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final isDark = Theme.of(context).brightness == Brightness.dark;
-    final mutedColor = isDark
-        ? DesignColors.textMuted
-        : DesignColors.textMutedLight;
+    final tokens = context.mux;
     return Padding(
       padding: const EdgeInsets.only(left: 4, bottom: 8),
       child: Text(
         title.toUpperCase(),
-        style: GoogleFonts.spaceGrotesk(
-          fontSize: 11,
-          fontWeight: FontWeight.w700,
-          letterSpacing: 1.5,
-          color: mutedColor,
-        ),
+        style: tokens.textSection.copyWith(color: tokens.t3),
       ),
     );
   }
 }
 
-/// 入力フィールドのラベル（大文字・小さめ）。
 class ConnectionFieldLabel extends StatelessWidget {
   const ConnectionFieldLabel({super.key, required this.label});
 
@@ -115,15 +140,10 @@ class ConnectionFieldLabel extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final isDark = Theme.of(context).brightness == Brightness.dark;
+    final tokens = context.mux;
     return Text(
       label.toUpperCase(),
-      style: GoogleFonts.spaceGrotesk(
-        fontSize: 10,
-        fontWeight: FontWeight.w500,
-        letterSpacing: 1,
-        color: isDark ? DesignColors.textMuted : DesignColors.textMutedLight,
-      ),
+      style: tokens.textMeta.copyWith(color: tokens.t3),
     );
   }
 }

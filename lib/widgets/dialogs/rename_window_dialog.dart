@@ -1,8 +1,9 @@
 import 'package:flutter/material.dart';
-import 'package:google_fonts/google_fonts.dart';
 
 import '../../l10n/l10n_ext.dart';
-import '../../theme/design_colors.dart';
+import '../mux_button.dart';
+import '../mux_sheet.dart';
+import '../mux_text_field.dart';
 
 /// ウィンドウ名変更ダイアログ
 class RenameWindowDialog extends StatefulWidget {
@@ -20,8 +21,8 @@ class RenameWindowDialog extends StatefulWidget {
 }
 
 class _RenameWindowDialogState extends State<RenameWindowDialog> {
-  final _formKey = GlobalKey<FormState>();
   late final TextEditingController _nameController;
+  String? _nameError;
 
   @override
   void initState() {
@@ -53,64 +54,45 @@ class _RenameWindowDialogState extends State<RenameWindowDialog> {
   }
 
   void _submit() {
-    if (_formKey.currentState!.validate()) {
-      Navigator.pop(context, _nameController.text);
-    }
+    final error = _validateWindowName(_nameController.text);
+    setState(() => _nameError = error);
+    if (error != null) return;
+    Navigator.pop(context, _nameController.text);
   }
 
   @override
   Widget build(BuildContext context) {
-    final isDark = Theme.of(context).brightness == Brightness.dark;
-    final colorScheme = Theme.of(context).colorScheme;
-    return AlertDialog(
-      title: Text(
-        context.l10n.renameWindowTitle,
-        style: GoogleFonts.spaceGrotesk(fontWeight: FontWeight.w700),
-      ),
-      content: Form(
-        key: _formKey,
-        child: TextFormField(
-          controller: _nameController,
-          autofocus: true,
-          maxLength: 50,
-          decoration: InputDecoration(
-            labelText: context.l10n.renameWindowNameLabel,
-            filled: true,
-            fillColor: isDark
-                ? DesignColors.inputDark
-                : DesignColors.inputLight,
-            border: OutlineInputBorder(
-              borderRadius: BorderRadius.circular(12),
-              borderSide: BorderSide.none,
-            ),
-            focusedBorder: OutlineInputBorder(
-              borderRadius: BorderRadius.circular(12),
-              borderSide: BorderSide(color: colorScheme.primary),
-            ),
-            errorBorder: OutlineInputBorder(
-              borderRadius: BorderRadius.circular(12),
-              borderSide: const BorderSide(color: DesignColors.error),
-            ),
-            focusedErrorBorder: OutlineInputBorder(
-              borderRadius: BorderRadius.circular(12),
-              borderSide: const BorderSide(color: DesignColors.error),
+    final l10n = context.l10n;
+    return MuxSheet(
+      title: l10n.renameWindowTitle,
+      foot: Row(
+        children: [
+          Expanded(
+            child: MuxButton(
+              label: l10n.renameWindowCancel,
+              variant: MuxButtonVariant.quiet,
+              onPressed: () => Navigator.pop(context),
             ),
           ),
-          style: GoogleFonts.jetBrainsMono(fontSize: 14),
-          validator: _validateWindowName,
-          onFieldSubmitted: (_) => _submit(),
-        ),
+          const SizedBox(width: 12),
+          Expanded(
+            child: MuxButton(
+              label: l10n.renameWindowConfirm,
+              variant: MuxButtonVariant.primary,
+              minHeight: 50,
+              onPressed: _submit,
+            ),
+          ),
+        ],
       ),
-      actions: [
-        TextButton(
-          onPressed: () => Navigator.pop(context),
-          child: Text(context.l10n.renameWindowCancel),
-        ),
-        FilledButton(
-          onPressed: _submit,
-          child: Text(context.l10n.renameWindowConfirm),
-        ),
-      ],
+      child: MuxTextField(
+        controller: _nameController,
+        label: l10n.renameWindowNameLabel,
+        errorText: _nameError,
+        autofocus: true,
+        maxLength: 50,
+        onSubmitted: (_) => _submit(),
+      ),
     );
   }
 }

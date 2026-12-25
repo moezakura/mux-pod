@@ -309,7 +309,7 @@ void main() {
       // pane セレクタを開く（pane セグメント 'Pane 1' タップ）。
       await tester.tap(find.text('Pane 1'));
       await tester.pump();
-      await tester.pump(const Duration(milliseconds: 300));
+      await tester.pump(const Duration(milliseconds: 400));
       expect(find.text('Select Pane'), findsOneWidget);
 
       // w1:p1 のタイル ⋮ → Close Pane → 確認 → Close。
@@ -320,6 +320,7 @@ void main() {
       await tester.tap(find.text('Close Pane'));
       await tester.pump();
       await tester.pump(const Duration(milliseconds: 250));
+      await tester.pump(const Duration(milliseconds: 400));
       await tester.tap(find.text('Close'));
       await tester.pump();
       await tester.pump(const Duration(milliseconds: 100));

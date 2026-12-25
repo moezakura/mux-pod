@@ -15,6 +15,7 @@ class FakeSshNotifier extends SshNotifier {
   Connection? lastConnectConnection;
   SshConnectOptions? lastConnectOptions;
   int reconnectCalls = 0;
+  int verifyOrReconnectCalls = 0;
   bool reconnectResult = false;
 
   @override
@@ -93,4 +94,9 @@ class FakeSshNotifier extends SshNotifier {
 
   @override
   Future<bool> reconnectNow() async => false;
+
+  @override
+  Future<void> verifyOrReconnect() async {
+    verifyOrReconnectCalls++;
+  }
 }
