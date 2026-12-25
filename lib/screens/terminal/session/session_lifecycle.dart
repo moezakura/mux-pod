@@ -181,7 +181,7 @@ class SessionLifecycle {
 
   Future<void> _recoverConnectionOnRouteVisible() async {
     final ssh = env.ref.read(sshProvider);
-    if (ssh.isConnecting || ssh.isReconnecting) return;
+    if (ssh.isReconnecting) return;
     final notifier = env.ref.read(sshProvider.notifier);
     if (ssh.isConnected && notifier.client != null) {
       await notifier.verifyOrReconnect();

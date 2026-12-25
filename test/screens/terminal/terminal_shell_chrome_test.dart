@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:flutter_muxpod/providers/ssh_provider.dart';
 import 'package:flutter_muxpod/providers/tmux_provider.dart';
+import 'package:flutter_muxpod/services/ssh/ssh_client.dart';
 import 'package:flutter_muxpod/screens/settings/settings_screen.dart';
 import 'package:flutter_muxpod/screens/terminal/terminal_screen.dart';
 import 'package:flutter_muxpod/screens/terminal/widgets/ansi_text_view.dart';
@@ -269,6 +270,40 @@ void main() {
         final initialConnects = ssh.connectWithoutShellCalls;
 
         await ssh.disconnect();
+        await tester.pump();
+        expect(ssh.state.isConnected, isFalse);
+
+        await tester.tap(find.byIcon(Icons.settings));
+        await tester.pump();
+        await tester.pump(const Duration(seconds: 1));
+        await tester.pump();
+        expect(find.byType(SettingsScreen), findsOneWidget);
+
+        await tester.binding.handlePopRoute();
+        await tester.pump();
+        await tester.pump(const Duration(milliseconds: 600));
+        await tester.pump();
+        await tester.pump(const Duration(milliseconds: 300));
+
+        expect(find.byType(TerminalScreen), findsOneWidget);
+        expect(ssh.connectWithoutShellCalls, greaterThan(initialConnects));
+        expect(ssh.state.isConnected, isTrue);
+      },
+    );
+
+    testWidgets(
+      'returning from Settings while stuck connecting retries setup like Retry',
+      (tester) async {
+        await TerminalTestScaffold.pumpTerminalScreen(tester);
+        final container = ProviderScope.containerOf(
+          tester.element(find.byType(TerminalScreen)),
+        );
+        final ssh = container.read(sshProvider.notifier) as FakeSshNotifier;
+        final initialConnects = ssh.connectWithoutShellCalls;
+        ssh.state = ssh.state.copyWith(
+          connectionState: SshConnectionState.connecting,
+          isReconnecting: false,
+        );
         await tester.pump();
         expect(ssh.state.isConnected, isFalse);
 
