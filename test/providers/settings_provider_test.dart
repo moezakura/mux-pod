@@ -167,6 +167,21 @@ void main() {
   });
 
   group('SettingsNotifier themeMode 永続化', () {
+    test('restores Ultra dimming only with the black theme', () async {
+      SharedPreferences.setMockInitialValues({
+        'settings_dark_mode': true,
+        'settings_amoled_mode': true,
+        'settings_ultra_dim': 65,
+      });
+      final container = ProviderContainer();
+      addTearDown(container.dispose);
+      final notifier = container.read(settingsProvider.notifier);
+      await notifier.reload();
+      expect(container.read(settingsProvider).ultraDim, 65);
+      await notifier.setDarkMode(true);
+      await notifier.reload();
+      expect(container.read(settingsProvider).ultraDim, 0);
+    });
     test('setThemeMode で dark/amoled を保存し再起動相当の再読込で復元する', () async {
       final container = ProviderContainer();
       addTearDown(container.dispose);

@@ -73,6 +73,31 @@ void main() {
       expect(prefs.getBool('settings_amoled_mode'), isFalse);
     });
 
+    testWidgets('Ultra requires explicit opt-in and resets on theme change', (
+      tester,
+    ) async {
+      SharedPreferences.setMockInitialValues({
+        'settings_dark_mode': true,
+        'settings_amoled_mode': true,
+      });
+      await buildSettingsApp(tester);
+      await openCategory(tester, 'Display');
+      expect(
+        tester.widget<MuxSwitch>(toggleSwitch('AMOLED Ultra')).value,
+        isFalse,
+      );
+      await tester.tap(toggleSwitch('AMOLED Ultra'));
+      await tester.pumpAndSettle();
+      expect(find.text('50%'), findsOneWidget);
+      final prefs = await SharedPreferences.getInstance();
+      expect(prefs.getInt('settings_ultra_dim'), 50);
+      await tester.tap(find.text('Theme'));
+      await tester.pumpAndSettle();
+      await tester.tap(choiceRow('Light'));
+      await tester.pumpAndSettle();
+      expect(find.text('AMOLED Ultra'), findsNothing);
+      expect(prefs.getInt('settings_ultra_dim'), 0);
+    });
     testWidgets('displays Adjust Mode setting', (tester) async {
       SharedPreferences.setMockInitialValues({});
       await buildSettingsApp(tester);

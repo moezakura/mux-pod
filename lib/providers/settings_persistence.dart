@@ -15,6 +15,7 @@ class SettingsPersistence {
       'settings_unknown_background_mode';
   static const String darkModeKey = 'settings_dark_mode';
   static const String amoledModeKey = 'settings_amoled_mode';
+  static const String ultraDimKey = 'settings_ultra_dim';
   static const String fontSizeKey = 'settings_font_size';
   static const String fontFamilyKey = 'settings_font_family';
   static const String biometricKey = 'settings_biometric_auth';
@@ -95,6 +96,7 @@ class SettingsPersistence {
       ),
       darkMode: darkMode,
       amoledMode: amoledMode,
+      ultraDim: amoledMode ? (prefs.getInt(ultraDimKey) ?? 0).clamp(0, 80) : 0,
       fontSize: prefs.getDouble(fontSizeKey) ?? 14.0,
       fontFamily: prefs.getString(fontFamilyKey) ?? 'JetBrains Mono',
       requireBiometricAuth: prefs.getBool(biometricKey) ?? false,

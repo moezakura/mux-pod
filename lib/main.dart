@@ -66,6 +66,10 @@ class _MyAppState extends ConsumerState<MyApp> with WidgetsBindingObserver {
     if (Platform.isAndroid) {
       WidgetsBinding.instance.addObserver(this);
       ref.read(bellProvider.notifier).onOpen = _openBell;
+      ref.listenManual(settingsProvider.select((s) => s.ultraDim), (_, dim) {
+        const channel = MethodChannel('com.muxpod.app/power_state');
+        unawaited(channel.invokeMethod<void>('setUltraDim', dim));
+      }, fireImmediately: true);
     }
   }
 

@@ -4,6 +4,12 @@ import android.content.Context
 import android.content.Intent
 import android.os.PowerManager
 import android.provider.Settings
+import android.graphics.Color
+import android.view.View
+import android.view.ViewGroup.LayoutParams
+import android.view.WindowManager
+import androidx.core.view.ViewCompat
+import androidx.core.view.WindowInsetsCompat
 import com.pravera.flutter_foreground_task.service.ForegroundServiceManager
 import io.flutter.embedding.android.FlutterActivity
 import io.flutter.embedding.engine.FlutterEngine
@@ -21,6 +27,9 @@ class MainActivity : FlutterActivity() {
     private var bellTapReady = false
     private var pendingBellTap: Map<String, String>? = null
     private var initialLink: String? = null
+    private var ultraDim = 0
+    private var resumed = false
+    private var dimLayer: View? = null
 
     override fun configureFlutterEngine(flutterEngine: FlutterEngine) {
         super.configureFlutterEngine(flutterEngine)
@@ -59,6 +68,27 @@ class MainActivity : FlutterActivity() {
         powerChannel?.setMethodCallHandler { call, result ->
             if (call.method == "shouldReduceMotion") {
                 result.success(shouldReduceMotion())
+            } else if (call.method == "setUltraDim") {
+                ultraDim = (call.arguments as Int).coerceIn(0, 80)
+                if (ultraDim > 0 && dimLayer == null) {
+                    dimLayer = View(this).apply {
+                        visibility = View.GONE
+                        importantForAccessibility = View.IMPORTANT_FOR_ACCESSIBILITY_NO
+                        addContentView(
+                            this,
+                            LayoutParams(LayoutParams.MATCH_PARENT, LayoutParams.MATCH_PARENT),
+                        )
+                    }
+                    val content = findViewById<View>(android.R.id.content)
+                    ViewCompat.setOnApplyWindowInsetsListener(content) { _, insets ->
+                        updateUltra(insets)
+                        insets
+                    }
+                    ViewCompat.requestApplyInsets(content)
+                }
+                dimLayer?.setBackgroundColor(Color.argb(255 * ultraDim / 100, 0, 0, 0))
+                updateUltra()
+                result.success(null)
             } else {
                 result.notImplemented()
             }
@@ -71,6 +101,40 @@ class MainActivity : FlutterActivity() {
 
         // コールドスタート時のインテントを処理
         initialLink = intent?.data?.toString()
+    }
+
+    override fun onResume() {
+        super.onResume()
+        resumed = true
+        updateUltra()
+    }
+
+    override fun onPause() {
+        resumed = false
+        updateUltra()
+        super.onPause()
+    }
+
+    override fun onWindowFocusChanged(hasFocus: Boolean) {
+        super.onWindowFocusChanged(hasFocus)
+        updateUltra()
+    }
+
+    private fun updateUltra(insets: WindowInsetsCompat? = null) {
+        val layer = dimLayer ?: return
+        val current = insets ?: ViewCompat.getRootWindowInsets(window.decorView)
+        // The IME and system shade have their own surfaces and cannot be dimmed here.
+        val active = ultraDim > 0 && resumed && hasWindowFocus() &&
+            current?.isVisible(WindowInsetsCompat.Type.ime()) == false
+        if (active == (layer.visibility == View.VISIBLE)) return
+        layer.visibility = if (active) View.VISIBLE else View.GONE
+        // 0.39 cleared the OnePlus 13 LTPO threshold; other panels may differ.
+        val level = if (active) 0.39f else WindowManager.LayoutParams.BRIGHTNESS_OVERRIDE_NONE
+        val params = window.attributes
+        if (params.screenBrightness != level) {
+            params.screenBrightness = level
+            window.attributes = params
+        }
     }
 
     override fun onDestroy() {

@@ -1,3 +1,4 @@
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
@@ -15,6 +16,7 @@ import '../pickers/adjust_mode_picker.dart';
 import '../pickers/language_picker.dart';
 import '../pickers/orientation_picker.dart';
 import '../pickers/refresh_rate_picker.dart';
+import '../pickers/slider_dialog.dart';
 import '../search/settings_search_item.dart';
 import '../settings_category.dart';
 import '../widgets/settings_section_header.dart';
@@ -50,6 +52,38 @@ class DisplaySection extends ConsumerWidget {
                 }
               },
             ),
+            if (settings.amoledMode &&
+                defaultTargetPlatform == TargetPlatform.android) ...[
+              MuxRow(
+                leading: const Icon(Icons.brightness_low),
+                title: l10n.amoledUltra,
+                subtitle: l10n.amoledUltraHint,
+                trailing: MuxSwitch(
+                  value: settings.ultraDim > 0,
+                  onChanged: (on) => ref
+                      .read(settingsProvider.notifier)
+                      .setUltraDim(on ? 50 : 0),
+                ),
+              ),
+              if (settings.ultraDim > 0)
+                MuxRow(
+                  leading: const Icon(Icons.tonality),
+                  title: l10n.ultraDim,
+                  subtitle: '${settings.ultraDim}%',
+                  showChevron: true,
+                  onTap: () => showSliderDialog(
+                    context,
+                    ref,
+                    title: l10n.ultraDim,
+                    value: settings.ultraDim.toDouble(),
+                    min: 1,
+                    max: 80,
+                    onSave: (value) => ref
+                        .read(settingsProvider.notifier)
+                        .setUltraDim(value.round()),
+                  ),
+                ),
+            ],
             MuxRow(
               leading: const Icon(Icons.language),
               title: l10n.settingsLanguage,
@@ -303,6 +337,8 @@ final List<SettingsSearchItem> displaySearchDescriptors = [
       (l10n) => l10n.themeDark,
       (l10n) => l10n.themeLight,
       (l10n) => l10n.themeAmoled,
+      if (defaultTargetPlatform == TargetPlatform.android)
+        (l10n) => l10n.amoledUltra,
     ],
     groupLabel: (l10n) => l10n.settingsGroupAppearance,
     icon: Icons.dark_mode,

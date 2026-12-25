@@ -44,9 +44,21 @@ class SettingsNotifier extends Notifier<AppSettings> {
   Future<void> setThemeMode(AppThemeMode mode) async {
     final darkMode = mode != AppThemeMode.light;
     final amoledMode = mode == AppThemeMode.amoled;
-    state = state.copyWith(darkMode: darkMode, amoledMode: amoledMode);
+    final resetUltra = !amoledMode && state.ultraDim != 0;
+    state = state.copyWith(
+      darkMode: darkMode,
+      amoledMode: amoledMode,
+      ultraDim: amoledMode ? state.ultraDim : 0,
+    );
+    if (resetUltra) await _persistence.save(SettingsPersistence.ultraDimKey, 0);
     await _persistence.save(SettingsPersistence.darkModeKey, darkMode);
     await _persistence.save(SettingsPersistence.amoledModeKey, amoledMode);
+  }
+
+  Future<void> setUltraDim(int percent) async {
+    final dim = state.amoledMode ? percent.clamp(0, 80) : 0;
+    state = state.copyWith(ultraDim: dim);
+    await _persistence.save(SettingsPersistence.ultraDimKey, dim);
   }
 
   /// フォントサイズを設定
