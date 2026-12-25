@@ -89,6 +89,7 @@ class SshNotifier extends Notifier<SshState> {
 
   /// SSHクライアントを取得
   SshClient? get client => _orchestrator.client;
+  Connection? get activeConnection => _orchestrator.activeConnection;
 
   /// 最後の接続情報
   Connection? get lastConnection => _orchestrator.lastConnection;
@@ -117,8 +118,8 @@ class SshNotifier extends Notifier<SshState> {
   /// 今すぐ再接続を試みる（ユーザー操作用）
   Future<bool> reconnectNow() => _reconnectPolicy.reconnectNow();
 
-  void setMaintenanceEnabled(bool enabled) {
-    _orchestrator.setMaintenanceEnabled(enabled);
+  void setMaintenanceEnabled(bool enabled, {bool probe = true}) {
+    _orchestrator.setMaintenanceEnabled(enabled && probe);
     _reconnectPolicy.setEnabled(enabled);
   }
 

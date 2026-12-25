@@ -7,9 +7,11 @@ import 'package:shared_preferences/shared_preferences.dart';
 import '../../l10n/l10n_lookup.dart';
 import '../../providers/connection_provider.dart';
 import '../../providers/settings_provider.dart';
+import '../../providers/ssh_provider.dart';
 import '../../screens/connections/connection_session_operations.dart';
 import '../backend/backend_type.dart';
 import '../network/network_monitor.dart';
+import '../ssh/ssh_client.dart';
 import '../tmux/bell.dart';
 import 'bell_monitor.dart';
 import 'bell_notifications.dart';
@@ -37,12 +39,20 @@ class BellController extends Notifier<Map<String, BellStatus>> {
   @override
   Map<String, BellStatus> build() {
     _network = ref.read(networkMonitorProvider);
-    final subscription = _network.changes.listen((_) {
+    final subscription = _network.changes.listen((change) {
       for (final watcher in _monitors.values) {
-        watcher.setOnline(_network.isOnline);
+        watcher.setOnline(
+          change.status == NetworkStatus.online,
+          kind: change.kind,
+        );
       }
     });
     ref.listen(connectionsProvider, (_, _) => _sync());
+    ref.listen(sshProvider, (_, _) {
+      for (final entry in _monitors.entries) {
+        entry.value.setTerminal(_terminalFor(_targets[entry.key]!));
+      }
+    });
     ref.onDispose(() {
       subscription.cancel();
       _notifications.dispose();
@@ -167,37 +177,42 @@ class BellController extends Notifier<Map<String, BellStatus>> {
       final id = c.id;
       if (_monitors.containsKey(id)) continue;
       _targets[id] = c;
-      _monitors[id] = BellMonitor(
-        open: () => _events(c),
-        onStatus: (s) => _status(id, s),
-        onBell: (event) => unawaited(_notify(id, event)),
-      )..setOnline(_network.isOnline);
+      _monitors[id] =
+          BellMonitor.ssh(
+              connect: () => ConnectionSessionOperations().connect(
+                connection: c,
+                l10n: lookupL10n(),
+                acceptNewHostKeys: false,
+                globalKeepAliveTimeoutSeconds: ref
+                    .read(settingsProvider)
+                    .keepAliveTimeoutSeconds,
+              ),
+              onStatus: (s) => _status(id, s),
+              onBell: (event) => unawaited(_notify(id, event)),
+            )
+            ..setTerminal(_terminalFor(c))
+            ..setOnline(_network.isOnline, kind: _network.kind);
     }
   }
 
-  Stream<BellEvent> _events(Connection c) async* {
-    final client = await ConnectionSessionOperations().connect(
-      connection: c,
-      l10n: lookupL10n(),
-      acceptNewHostKeys: false,
-      globalKeepAliveTimeoutSeconds: ref
-          .read(settingsProvider)
-          .keepAliveTimeoutSeconds,
-    );
-    try {
-      if (!ref.mounted ||
-          !_enabled.contains(c.id) ||
-          !_attached ||
-          !_network.isOnline) {
-        return;
-      }
-      yield* watchBells(
-        client,
-        onReady: () => _status(c.id, BellStatus.listening),
-      );
-    } finally {
-      await client.dispose();
+  SshClient? _terminalFor(Connection target) {
+    final ssh = ref.read(sshProvider);
+    if (!ssh.isConnected || ssh.isReconnecting) return null;
+    final terminal = ref.read(sshProvider.notifier);
+    final active = terminal.activeConnection;
+    if (active == null ||
+        active.id != target.id ||
+        active.host != target.host ||
+        active.port != target.port ||
+        active.username != target.username ||
+        active.authMethod != target.authMethod ||
+        active.keyId != target.keyId ||
+        active.proxy != target.proxy ||
+        active.multiplexer != target.multiplexer) {
+      return null;
     }
+    final client = terminal.client;
+    return client != null && client.isConnected ? client : null;
   }
 
   Future<void> _notify(String id, BellEvent event) async {

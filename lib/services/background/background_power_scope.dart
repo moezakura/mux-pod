@@ -28,6 +28,8 @@ class _BackgroundPowerScopeState extends ConsumerState<BackgroundPowerScope>
   StreamSubscription<({NetworkStatus status, NetworkKind kind})>? _network;
   bool _foreground = true;
   bool? _maintenance;
+  bool _probe = false;
+  bool _offline = false;
   bool _queued = false;
   bool _verifyOnResume = false;
   bool _detached = false;
@@ -93,10 +95,16 @@ class _BackgroundPowerScopeState extends ConsumerState<BackgroundPowerScope>
       _verifyOnResume = false;
       if (_maintenance != false) {
         _maintenance = false;
+        _probe = false;
         notifier.setMaintenanceEnabled(false);
       }
       try {
-        await SshForegroundTaskService().stopService();
+        final service = SshForegroundTaskService();
+        try {
+          await service.setPowerLocks(cpu: false, wifi: false);
+        } finally {
+          await service.stopService();
+        }
       } catch (error, stack) {
         FlutterError.reportError(
           FlutterErrorDetails(
@@ -128,12 +136,22 @@ class _BackgroundPowerScopeState extends ConsumerState<BackgroundPowerScope>
       _deadline = Timer(remaining, _scheduleSync);
     }
     final wasMaintaining = _maintenance;
-    if (_maintenance != decision.maintainConnection) {
+    final networkReturned = _offline && monitor.isOnline;
+    _offline = !monitor.isOnline;
+    if (_maintenance != decision.maintainConnection ||
+        _probe != decision.probe) {
       _maintenance = decision.maintainConnection;
-      notifier.setMaintenanceEnabled(decision.maintainConnection);
+      _probe = decision.probe;
+      notifier.setMaintenanceEnabled(
+        decision.maintainConnection,
+        probe: decision.probe,
+      );
     }
-    if (decision.maintainConnection &&
-        (_verifyOnResume || (wasMaintaining == false && !ssh.isConnected))) {
+    if (monitor.isOnline &&
+        decision.maintainConnection &&
+        (_verifyOnResume ||
+            networkReturned ||
+            (wasMaintaining == false && !ssh.isConnected))) {
       _verifyOnResume = false;
       unawaited(notifier.verifyOrReconnect());
     }

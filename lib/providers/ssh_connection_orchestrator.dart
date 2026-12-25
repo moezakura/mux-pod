@@ -34,6 +34,9 @@ class SshConnectionOrchestrator {
   final SshClient Function() _clientFactory;
 
   SshClient? _client;
+  Connection? _clientConnection;
+  Connection? get activeConnection =>
+      _client == null ? null : _clientConnection;
   bool _maintenanceEnabled = true;
   int _connectionGeneration = 0;
   Future<void> _foregroundOperations = Future<void>.value();
@@ -183,6 +186,7 @@ class SshConnectionOrchestrator {
     }
     final client = _clientFactory()..setMaintenanceEnabled(_maintenanceEnabled);
     _client = client;
+    _clientConnection = connection;
     final subscription = launchShell
         ? null
         : client.connectionStateStream.listen((newState) {
@@ -410,6 +414,7 @@ class SshConnectionOrchestrator {
 
       client = _clientFactory()..setMaintenanceEnabled(_maintenanceEnabled);
       _client = client;
+      _clientConnection = connection;
 
       // 接続状態のストリームを監視（切断検知の高速化）
       _connectionStateSubscription = client.connectionStateStream.listen((

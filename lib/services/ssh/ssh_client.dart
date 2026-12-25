@@ -11,7 +11,6 @@ import '../connection_error.dart';
 import '../tmux/ssh_tmux_command_executor.dart';
 import '../tmux/tmux_backend.dart';
 import '../tmux/tmux_executable_resolver.dart';
-import 'ssh_close.dart';
 import 'persistent_shell.dart';
 import 'ssh_authentication_error.dart';
 import 'ssh_command_executor.dart';
@@ -95,6 +94,7 @@ class SshClient implements BackendAdapter {
   /// Keep-alive（カウンタ所有者）。
   late final SshKeepAlive _keepAlive;
   bool _maintenanceEnabled = true;
+  bool get maintenanceEnabled => _maintenanceEnabled;
 
   void setMaintenanceEnabled(bool enabled) {
     if (_maintenanceEnabled == enabled) return;
@@ -103,6 +103,20 @@ class SshClient implements BackendAdapter {
       _keepAlive.start();
     } else {
       _keepAlive.stop();
+    }
+  }
+
+  /// Lightweight monitors have no persistent shell or terminal keepalive.
+  Future<bool> probeTransport() async {
+    final transport = _resourceManager.client;
+    if (transport == null || !isConnected) return false;
+    try {
+      await transport.ping().timeout(
+        Duration(seconds: keepAliveProbeTimeoutSeconds),
+      );
+      return isConnected && identical(transport, _resourceManager.client);
+    } catch (_) {
+      return false;
     }
   }
 
@@ -496,12 +510,25 @@ class SshClient implements BackendAdapter {
     StreamSubscription<Uint8List>? stdout;
     StreamSubscription<Uint8List>? stderr;
     var cancelled = false;
+    late Future<void> opening;
+
+    Future<void> closeChannel(SSHSession session) async {
+      try {
+        await session.channel.close().timeout(const Duration(seconds: 2));
+      } catch (_) {
+        try {
+          session.channel.destroy();
+        } catch (_) {
+          // Already disconnected.
+        }
+      }
+    }
 
     Future<void> open() async {
       try {
         final opened = await transport.execute(command);
         if (cancelled || _resourceManager.client != transport) {
-          closeSessionQuietly(opened);
+          await closeChannel(opened);
           unawaited(output.close());
           return;
         }
@@ -521,12 +548,20 @@ class SshClient implements BackendAdapter {
     }
 
     output = StreamController<Uint8List>(
-      onListen: open,
-      onCancel: () {
+      onListen: () {
+        opening = open();
+      },
+      onCancel: () async {
         cancelled = true;
-        closeSessionQuietly(channel);
-        unawaited(stdout?.cancel());
-        unawaited(stderr?.cancel());
+        final session = channel;
+        if (session == null) {
+          // A late execute still closes its own channel after this deadline.
+          await opening.timeout(const Duration(seconds: 2), onTimeout: () {});
+          return;
+        }
+        await closeChannel(session);
+        await stdout?.cancel();
+        await stderr?.cancel();
       },
     );
     return output.stream;

@@ -51,7 +51,13 @@ void main() {
   });
 
   test('balance expires at 60 seconds, not after another network grace', () {
-    expect(decision(BackgroundMode.balanced, seconds: 59).holdCpu, true);
+    final idle = decision(BackgroundMode.balanced, seconds: 59);
+    expect(idle.maintainConnection, true);
+    expect(idle.holdCpu, false);
+    expect(idle.holdWifi, false);
+    expect(idle.probe, false);
+    expect(decision(BackgroundMode.connection).probe, true);
+    expect(decision(BackgroundMode.balanced, transfer: true).probe, true);
     expect(
       decision(BackgroundMode.balanced, seconds: 59).remainingGrace,
       const Duration(seconds: 1),
@@ -68,6 +74,29 @@ void main() {
         expect(result.remainingGrace, null);
       }
     }
+  });
+
+  test('no grace timer on dashboard, offline or during transfer', () {
+    expect(
+      decidePower(
+        foreground: false,
+        online: true,
+        connectedOrConnecting: false,
+        transferring: false,
+        mode: BackgroundMode.balanced,
+        network: NetworkKind.wifi,
+        backgroundElapsed: Duration.zero,
+      ).remainingGrace,
+      isNull,
+    );
+    expect(
+      decision(BackgroundMode.balanced, online: false).remainingGrace,
+      isNull,
+    );
+    expect(
+      decision(BackgroundMode.balanced, transfer: true).remainingGrace,
+      isNull,
+    );
   });
 
   test('foreground keeps responsiveness without idle locks', () {

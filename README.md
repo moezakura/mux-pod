@@ -62,7 +62,9 @@ On Android, expand a saved tmux server under **Servers** and enable **Background
 
 Opening **Alerts** refreshes the current tmux flags on saved servers. This list is not a history of Android notifications.
 
-Each enabled server uses one extra SSH connection and a temporary `alert-bell` hook. The monitor needs Bash, `mkfifo`, `mktemp` and tmux bell monitoring on the server. It sends no pane output and holds no CPU or Wi-Fi lock. Android may delay delivery during sleep. Events missed while disconnected are not replayed.
+Background alerts share the terminal's SSH connection for the same saved server. When the terminal closes, the monitor switches to its own lightweight connection. A bell during the switch can be missed. The temporary `alert-bell` hook needs Bash, `mkfifo`, `mktemp` and tmux bell monitoring on the server. It sends no pane output.
+
+In Balanced mode, the terminal stops regular probes and releases CPU and Wi-Fi locks as soon as you leave the app, unless a file transfer is active. It can still reconnect for one minute. After five minutes without a bell, the monitor checks the socket unless the terminal already maintains it. Switching networks restarts monitoring. Retries back off to once every 30 minutes. Android may delay delivery during sleep. Missed events are not replayed.
 
 The **Alerts** tab separately shows tmux window flags:
 
