@@ -4,7 +4,6 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../../l10n/app_localizations.dart';
 import '../../../l10n/l10n_ext.dart';
 import '../../../providers/settings_provider.dart';
-import '../../../theme/mux_tokens.dart';
 import '../../../widgets/dialogs/font_family_dialog.dart';
 import '../../../widgets/dialogs/font_size_dialog.dart';
 import '../../../widgets/dialogs/min_font_size_dialog.dart';
@@ -32,8 +31,8 @@ class DisplaySection extends ConsumerWidget {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        SettingsSectionHeader(title: l10n.settingsGroupAppearance),
-        MuxSection(
+        SettingsGroup(
+          title: l10n.settingsGroupAppearance,
           children: [
             MuxRow(
               leading: const Icon(Icons.dark_mode),
@@ -60,9 +59,8 @@ class DisplaySection extends ConsumerWidget {
             ),
           ],
         ),
-        const SizedBox(height: MuxSpacing.gapMd),
-        SettingsSectionHeader(title: l10n.settingsGroupTerminal),
-        MuxSection(
+        SettingsGroup(
+          title: l10n.settingsGroupTerminal,
           children: [
             MuxRow(
               leading: const Icon(Icons.abc),
@@ -191,9 +189,8 @@ class DisplaySection extends ConsumerWidget {
             ),
           ],
         ),
-        const SizedBox(height: MuxSpacing.gapMd),
-        SettingsSectionHeader(title: l10n.settingsGroupScreen),
-        MuxSection(
+        SettingsGroup(
+          title: l10n.settingsGroupScreen,
           children: [
             MuxRow(
               leading: const Icon(Icons.brightness_high),

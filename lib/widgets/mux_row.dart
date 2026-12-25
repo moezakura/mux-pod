@@ -137,16 +137,24 @@ class MuxRow extends StatelessWidget {
       children: [
         Text(
           title,
-          maxLines: 1,
-          overflow: TextOverflow.ellipsis,
-          style: tokens.textBody.copyWith(color: titleColor),
+          maxLines: tappable ? 1 : null,
+          overflow: tappable ? TextOverflow.ellipsis : TextOverflow.clip,
+          style: tokens.textBody.copyWith(
+            color: titleColor,
+            fontWeight: selected || subtitle != null
+                ? FontWeight.w500
+                : FontWeight.w400,
+          ),
         ),
         if (subtitle != null)
-          Text(
-            subtitle!,
-            maxLines: 1,
-            overflow: TextOverflow.ellipsis,
-            style: tokens.textMeta.copyWith(color: subtitleColor),
+          Padding(
+            padding: const EdgeInsets.only(top: MuxSpacing.gapXs),
+            child: Text(
+              subtitle!,
+              maxLines: tappable ? 1 : null,
+              overflow: tappable ? TextOverflow.ellipsis : TextOverflow.clip,
+              style: tokens.textMeta.copyWith(color: subtitleColor),
+            ),
           ),
       ],
     );
@@ -168,7 +176,14 @@ class MuxRow extends StatelessWidget {
                           leadingWidget,
                           const SizedBox(width: 14),
                         ],
-                        Expanded(child: textColumn),
+                        Expanded(
+                          child: Padding(
+                            padding: const EdgeInsets.symmetric(
+                              vertical: MuxSpacing.gapSm,
+                            ),
+                            child: textColumn,
+                          ),
+                        ),
                       ],
                     ),
                   ),

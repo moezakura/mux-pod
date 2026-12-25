@@ -9,6 +9,7 @@ import '../../widgets/mux_button.dart';
 import '../../widgets/mux_sheet.dart';
 import '../../widgets/mux_switch.dart';
 import '../../widgets/mux_text_field.dart';
+import '../../widgets/mux_segmented_control.dart';
 import 'connection_form_components.dart';
 
 /// hop 行の入力状態（view 用の参照・チェーン順）。
@@ -99,38 +100,32 @@ class ConnectionProxySection extends StatelessWidget {
   Widget build(BuildContext context) {
     final tokens = context.mux;
     return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
+      crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
         ConnectionSectionHeader(title: context.l10n.connSectionProxy),
-        Container(
-          decoration: BoxDecoration(
-            color: tokens.bg3,
-            borderRadius: BorderRadius.circular(MuxRadii.rPanel),
-            border: Border.all(color: tokens.l1),
-          ),
-          padding: const EdgeInsets.all(16),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Text(
-                context.l10n.connProxyScopeHint,
-                style: tokens.textMeta.copyWith(color: tokens.t3),
-              ),
-              const SizedBox(height: 8),
-              _buildEnableSwitch(context),
-              if (enabled) ...[
-                const SizedBox(height: 8),
-                for (final row in hopRows) ...[
-                  _buildHopRow(context, row),
-                  const SizedBox(height: 16),
-                ],
-                _buildForwardTarget(context),
-                const SizedBox(height: 8),
-                _buildAddHopButton(context),
-              ],
-            ],
-          ),
+        Text(
+          context.l10n.connProxyScopeHint,
+          style: tokens.textMeta.copyWith(color: tokens.t3),
         ),
+        const SizedBox(height: 8),
+        _buildEnableSwitch(context),
+        if (enabled) ...[
+          const SizedBox(height: 12),
+          for (var i = 0; i < hopRows.length; i++) ...[
+            if (i > 0) ...[
+              const SizedBox(height: 12),
+              Container(height: 1, color: tokens.l1),
+              const SizedBox(height: 12),
+            ],
+            _buildHopRow(context, hopRows[i]),
+          ],
+          const SizedBox(height: 14),
+          Container(height: 1, color: tokens.l1),
+          const SizedBox(height: 14),
+          _buildForwardTarget(context),
+          const SizedBox(height: 12),
+          _buildAddHopButton(context),
+        ],
       ],
     );
   }
@@ -188,78 +183,67 @@ class ConnectionProxySection extends StatelessWidget {
 
   Widget _buildHopRow(BuildContext context, ProxyHopRowData row) {
     final tokens = context.mux;
-    return Container(
-      padding: const EdgeInsets.all(12),
-      decoration: BoxDecoration(
-        color: tokens.fill1,
-        borderRadius: BorderRadius.circular(MuxRadii.rCard),
-        border: Border.all(color: tokens.l1),
-      ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Row(
-            children: [
-              Expanded(
-                child: Text(
-                  context.l10n.connProxyHopLabel(row.index + 1),
-                  style: tokens.textCap.copyWith(
-                    fontWeight: FontWeight.w700,
-                    color: tokens.t2,
-                  ),
-                ),
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        Row(
+          children: [
+            Expanded(
+              child: Text(
+                context.l10n.connProxyHopLabel(row.index + 1),
+                style: tokens.textSub.copyWith(color: tokens.t2),
               ),
-              if (hopRows.length > 1)
-                MuxIconButton(
-                  key: Key('proxy_hop_remove_${row.index}'),
-                  icon: Icons.delete_outline,
-                  iconSize: 20,
-                  tooltip: context.l10n.connProxyRemoveHop,
-                  onPressed: () => onHopRemoved(row.index),
-                ),
-            ],
-          ),
-          const SizedBox(height: 8),
-          ConnectionFieldLabel(label: context.l10n.connProxyHost),
-          const SizedBox(height: 8),
-          _buildHopHostInput(context, row),
-          const SizedBox(height: 12),
-          Row(
-            children: [
-              Expanded(
-                flex: 1,
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    ConnectionFieldLabel(label: context.l10n.connProxyPort),
-                    const SizedBox(height: 8),
-                    _buildHopPortInput(context, row),
-                  ],
-                ),
+            ),
+            if (hopRows.length > 1)
+              MuxIconButton(
+                key: Key('proxy_hop_remove_${row.index}'),
+                icon: Icons.delete_outline,
+                iconSize: 20,
+                tooltip: context.l10n.connProxyRemoveHop,
+                onPressed: () => onHopRemoved(row.index),
               ),
-              const SizedBox(width: 16),
-              Expanded(
-                flex: 2,
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    ConnectionFieldLabel(label: context.l10n.connProxyUsername),
-                    const SizedBox(height: 8),
-                    _buildHopUsernameInput(context, row),
-                  ],
-                ),
+          ],
+        ),
+        const SizedBox(height: 8),
+        ConnectionFieldLabel(label: context.l10n.connProxyHost),
+        const SizedBox(height: 8),
+        _buildHopHostInput(context, row),
+        const SizedBox(height: 12),
+        Row(
+          children: [
+            Expanded(
+              flex: 1,
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  ConnectionFieldLabel(label: context.l10n.connProxyPort),
+                  const SizedBox(height: 8),
+                  _buildHopPortInput(context, row),
+                ],
               ),
-            ],
-          ),
-          const SizedBox(height: 12),
-          _buildHopAuthToggle(context, row),
-          const SizedBox(height: 8),
-          if (row.authMethod == 'key')
-            _buildHopKeySelector(context, row)
-          else
-            _buildHopPasswordInput(context, row),
-        ],
-      ),
+            ),
+            const SizedBox(width: 16),
+            Expanded(
+              flex: 2,
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  ConnectionFieldLabel(label: context.l10n.connProxyUsername),
+                  const SizedBox(height: 8),
+                  _buildHopUsernameInput(context, row),
+                ],
+              ),
+            ),
+          ],
+        ),
+        const SizedBox(height: 12),
+        _buildHopAuthToggle(context, row),
+        const SizedBox(height: 8),
+        if (row.authMethod == 'key')
+          _buildHopKeySelector(context, row)
+        else
+          _buildHopPasswordInput(context, row),
+      ],
     );
   }
 
@@ -313,60 +297,21 @@ class ConnectionProxySection extends StatelessWidget {
   }
 
   Widget _buildHopAuthToggle(BuildContext context, ProxyHopRowData row) {
-    return Row(
-      children: [
-        Expanded(
-          child: _buildHopAuthOption(
-            context,
-            key: Key('proxy_hop_auth_password_${row.index}'),
-            label: context.l10n.connAuthPassword,
-            selected: row.authMethod == 'password',
-            onTap: () => onHopAuthChanged(row.index, 'password'),
-          ),
+    return MuxSegmentedControl(
+      segments: [
+        MuxSegment(
+          key: Key('proxy_hop_auth_password_${row.index}'),
+          label: context.l10n.connAuthPassword,
+          selected: row.authMethod == 'password',
+          onTap: () => onHopAuthChanged(row.index, 'password'),
         ),
-        const SizedBox(width: 8),
-        Expanded(
-          child: _buildHopAuthOption(
-            context,
-            key: Key('proxy_hop_auth_key_${row.index}'),
-            label: context.l10n.connAuthPrivateKey,
-            selected: row.authMethod == 'key',
-            onTap: () => onHopAuthChanged(row.index, 'key'),
-          ),
+        MuxSegment(
+          key: Key('proxy_hop_auth_key_${row.index}'),
+          label: context.l10n.connAuthPrivateKey,
+          selected: row.authMethod == 'key',
+          onTap: () => onHopAuthChanged(row.index, 'key'),
         ),
       ],
-    );
-  }
-
-  Widget _buildHopAuthOption(
-    BuildContext context, {
-    required Key key,
-    required String label,
-    required bool selected,
-    required VoidCallback onTap,
-  }) {
-    final tokens = context.mux;
-    return GestureDetector(
-      key: key,
-      behavior: HitTestBehavior.opaque,
-      onTap: onTap,
-      child: Container(
-        constraints: const BoxConstraints(minHeight: MuxSizes.ctlH),
-        alignment: Alignment.center,
-        decoration: BoxDecoration(
-          color: selected ? tokens.fill3 : tokens.fill1,
-          borderRadius: BorderRadius.circular(MuxRadii.rCtl),
-          border: Border.all(color: selected ? tokens.l2 : tokens.l1),
-        ),
-        child: Text(
-          label,
-          textAlign: TextAlign.center,
-          style: tokens.textCap.copyWith(
-            fontWeight: FontWeight.w700,
-            color: selected ? tokens.t1 : tokens.t3,
-          ),
-        ),
-      ),
     );
   }
 

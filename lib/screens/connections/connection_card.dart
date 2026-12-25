@@ -89,9 +89,13 @@ class ConnectionCardState extends ConsumerState<ConnectionCard> {
           hasDamagedKey: hasDamagedKey,
           onTap: _toggleExpand,
         ),
-        Container(height: 1, color: tokens.l1),
-        // Expanded Content - Sessions List
-        if (_isExpanded) _buildExpandedContent(activeSessions),
+        if (_isExpanded) ...[
+          Padding(
+            padding: const EdgeInsets.only(left: 62),
+            child: Container(height: 1, color: tokens.l1),
+          ),
+          _buildExpandedContent(activeSessions),
+        ],
       ],
     );
   }

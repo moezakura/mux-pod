@@ -93,6 +93,9 @@ Used for every pushed screen and the terminal screen. Phone metrics
   page, then the global actions. On the terminal: Find, bell/inbox badge
   (if alerts exist for the connection), `⋯` (pane & tab actions), `+`
   (new window/pane) — only actions MuxPod actually supports.
+- **Root tabs:** use `pageTitle` and a circular `fill2` surface for the
+  last action. At larger text sizes, drop the subtitle when both lines
+  no longer fit. Keep the title and actions accessible.
 - **Slim mode:** when `MediaQuery.viewInsetsOf(context).bottom > 0` or window
   height < 520 px, render the 44 px bar with title (and leading Back if
   pushed); hide subtitle, page tools and global actions.
@@ -109,7 +112,8 @@ Replace the current 72 px bar with the floating 72 px gradient/glow circle
 - Container: height **56 px + bottom safe inset** (or 64 px max), opaque
   `bg2` with a 1 px `l1` top hairline. No shadow, no blur, no rounded floating
   pill, no notch.
-- 5 equal items; each has a 44×44+ hit area, icon 22–24 px, label 11/14 w500.
+- 5 equal items; each has a 44×44+ hit area, icon 22–24 px and a 12/16 w500
+  label. Fit long labels to the tab width rather than showing an ellipsis.
 - Inactive: `t3`; active: `accentInk` + w600 label (no filled pill behind
   it, no gradient; an optional 3 px neutral/accent dot is not needed).
 - Keep `currentTabProvider` indices (0 Servers, 1 Keys, 2 Dashboard,
@@ -200,7 +204,7 @@ yourself. Prefer a custom route/overlay with `PopupRoute` or
     as the single detent (menu style). Medium exists only when Large is at
     least 48 px taller than Medium.
   - **Large:** just under the top bar (`topBar + 6 px`), edge-to-edge,
-    top corners **12 px**, opaque `bg6` without backdrop blur. Body scrolls
+    top corners **12 px**, same glass and blur as Medium. Body scrolls
     inside Large; at Medium the body does not scroll and dragging it up grows
     the sheet.
 - **Grabber:** 36×5 px, radius 3, `t4`, 7 px top padding inside an 18 px grab
@@ -242,7 +246,7 @@ yourself. Prefer a custom route/overlay with `PopupRoute` or
 - Entrance/exit: rise with `out`/spring (~500 ms); exit ~250 ms and about
   half the entrance.
 - Corners/inset morph between Medium (inset 8 / radius 20 / floating glass)
-  and Large (inset 0 / radius 12 / opaque `bg6`) with drag progress; clip
+  and Large (inset 0 / radius 12) with drag progress; clip
   overhang at the screen foot.
 - **Pushed pages:** header shows Back naming the parent; new page slides in
   from 30% of width (`out`, 180–250 ms); Esc/Android back pops one page
@@ -297,7 +301,7 @@ Replaces the current `SpecialKeysBar` visuals (keep the custom-keys feature).
   is hidden on tablets), height **48 px**; **96 px** when the optional custom
   keys row is shown. Caps are horizontally scrollable; pane content stops
   above it (`--ek-bar`).
-- **Default caps:** `esc tab ctrl alt ← ↓ ↑ → Paste Enter Hide keyboard`
+- **Default caps:** `esc tab ctrl alt ← ↓ ↑ → Paste Enter`
   (in MuxPod add existing keys only if supported). Extra keys row shows the
   user's custom chords (`⌃B %` style labels; on touch keep plain key names).
 - **Caps:** min 44×40–44 hit area, gap 6, radius 8, `fill2` background when
@@ -316,8 +320,8 @@ Replaces the current `SpecialKeysBar` visuals (keep the custom-keys feature).
   it sends that modifier + key. At a shell prompt, holding `↑` **400 ms**
   opens History (corner clock hint); hidden in full-screen programs/chats
   without history.
-- **Paste / Enter / Hide keyboard:** paste button uses the existing paste
-  flow; Enter sends carriage return; Hide dismisses the keyboard.
+- **Paste / Enter:** paste button uses the existing paste flow; Enter sends
+  carriage return.
 - **Keyboard handling:** use `MediaQuery.viewInsets` + `AnimatedPadding`/
   `resizeToAvoidBottomInset` so the row rides the keyboard and pane retains
   focus. Keep the keyboard up when tapping key caps (`GestureDetector` must

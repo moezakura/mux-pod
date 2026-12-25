@@ -40,43 +40,56 @@ class KeyTile extends StatelessWidget {
               Icon(_getKeyTypeIcon(), size: 20, color: tokens.t2),
               const SizedBox(width: 14),
               Expanded(
-                child: Column(
-                  mainAxisSize: MainAxisSize.min,
-                  mainAxisAlignment: MainAxisAlignment.center,
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(
-                      keyMeta.name,
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                      style: tokens.textBody,
-                    ),
-                    Row(
-                      children: [
-                        Text(_getKeyTypeLabel(), style: tokens.textMeta),
-                        const SizedBox(width: 8),
-                        _buildSourceBadge(context),
-                        if (!keyMeta.isAvailable) ...[
-                          const SizedBox(width: MuxSpacing.gapSm),
-                          _buildUnavailableBadge(context),
-                        ],
-                        if (keyMeta.hasPassphrase) ...[
-                          const SizedBox(width: MuxSpacing.gapSm),
-                          Icon(Icons.lock, size: 12, color: tokens.t3),
-                        ],
-                      ],
-                    ),
-                    if (keyMeta.fingerprint != null)
+                child: Padding(
+                  padding: const EdgeInsets.symmetric(vertical: 8),
+                  child: Column(
+                    mainAxisSize: MainAxisSize.min,
+                    mainAxisAlignment: MainAxisAlignment.center,
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
                       Text(
-                        keyMeta.fingerprint!,
+                        keyMeta.name,
                         maxLines: 1,
                         overflow: TextOverflow.ellipsis,
-                        style: tokens.textMeta.copyWith(
-                          fontFamily: 'monospace',
-                          color: tokens.t3,
-                        ),
+                        style: tokens.textBody,
                       ),
-                  ],
+                      const SizedBox(height: 2),
+                      Wrap(
+                        crossAxisAlignment: WrapCrossAlignment.center,
+                        spacing: MuxSpacing.gapSm,
+                        runSpacing: 4,
+                        children: [
+                          Text(
+                            '${_getKeyTypeLabel()} · '
+                            '${_sourceLabel(context)}',
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: tokens.textMeta,
+                          ),
+                          if (!keyMeta.isAvailable)
+                            _buildUnavailableBadge(context),
+                          if (keyMeta.hasPassphrase)
+                            Icon(
+                              Icons.lock_outline,
+                              size: 13,
+                              color: tokens.t3,
+                            ),
+                        ],
+                      ),
+                      if (keyMeta.fingerprint != null) ...[
+                        const SizedBox(height: 2),
+                        Text(
+                          keyMeta.fingerprint!,
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: tokens.textMeta.copyWith(
+                            fontFamily: 'monospace',
+                            color: tokens.t3,
+                          ),
+                        ),
+                      ],
+                    ],
+                  ),
                 ),
               ),
               const SizedBox(width: MuxSpacing.gapXs),
@@ -151,14 +164,10 @@ class KeyTile extends StatelessWidget {
     return keyMeta.type.toUpperCase();
   }
 
-  Widget _buildSourceBadge(BuildContext context) {
-    final isGenerated = keyMeta.source == KeySource.generated;
-    return MuxBadge(
-      label: isGenerated
-          ? context.l10n.keyMgmtGenerated
-          : context.l10n.keyMgmtImported,
-      tone: isGenerated ? MuxTone.accent : MuxTone.muted,
-    );
+  String _sourceLabel(BuildContext context) {
+    return keyMeta.source == KeySource.generated
+        ? context.l10n.keyMgmtGenerated
+        : context.l10n.keyMgmtImported;
   }
 
   /// 破損鍵（秘密鍵を読み出せない鍵）のバッジ

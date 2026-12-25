@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:flutter_muxpod/l10n/app_localizations.dart';
 import 'package:flutter_muxpod/providers/custom_keys_provider.dart';
 import 'package:flutter_muxpod/screens/custom_keys/custom_keys_screen.dart';
 import 'package:flutter_muxpod/widgets/mux_button.dart';
@@ -9,18 +10,30 @@ import 'package:flutter_muxpod/widgets/mux_button.dart';
 
 Future<void> pumpScreen(
   WidgetTester tester,
-  ProviderContainer container,
-) async {
+  ProviderContainer container, {
+  Size size = const Size(1080, 1920),
+  TextScaler? textScaler,
+}) async {
   // Tall viewport so every strip (including the bottom shelf) is laid out
   // and hittable without scrolling.
-  tester.view.physicalSize = const Size(1080, 1920);
+  tester.view.physicalSize = size;
   tester.view.devicePixelRatio = 1.0;
   addTearDown(tester.view.reset);
 
   await tester.pumpWidget(
     UncontrolledProviderScope(
       container: container,
-      child: const MaterialApp(home: CustomKeysScreen()),
+      child: MaterialApp(
+        localizationsDelegates: AppLocalizations.localizationsDelegates,
+        supportedLocales: AppLocalizations.supportedLocales,
+        builder: textScaler == null
+            ? null
+            : (context, child) => MediaQuery(
+                data: MediaQuery.of(context).copyWith(textScaler: textScaler),
+                child: child!,
+              ),
+        home: const CustomKeysScreen(),
+      ),
     ),
   );
   // Flush the async SharedPreferences load.
@@ -39,7 +52,7 @@ Future<void> addButton(
   String label,
   String stepValue,
 ) async {
-  await tester.tap(find.text('+ Add button'));
+  await tester.tap(find.text('Add button'));
   await tester.pumpAndSettle();
   await enterField(tester, const Key('label-field'), label);
   await enterField(tester, const Key('step-value-0'), stepValue);

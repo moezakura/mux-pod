@@ -18,7 +18,7 @@ class SettingsCategoryDetailScreen extends StatelessWidget {
         title: category.labelKey(l10n),
         leading: MuxTopBarBackButton(label: l10n.settingsTitle),
       ),
-      body: SettingsCategoryBody(category: category),
+      body: SettingsCategoryBody(category: category, showTitle: false),
     );
   }
 }

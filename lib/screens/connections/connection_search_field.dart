@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import '../../l10n/l10n_ext.dart';
+import '../../theme/mux_tokens.dart';
 import '../../widgets/mux_button.dart';
 import '../../widgets/mux_text_field.dart';
 
@@ -47,19 +48,26 @@ class SearchFieldState extends State<SearchField> {
 
   @override
   Widget build(BuildContext context) {
+    final tokens = context.mux;
     return MuxTextField(
       controller: _controller,
       autofocus: true,
       hintText: context.l10n.connSearchHint,
-      contentPadding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
-      onChanged: widget.onChanged,
+      prefixIcon: Icon(Icons.search, size: 17, color: tokens.t3),
+      contentPadding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
+      onChanged: (value) {
+        setState(() {});
+        widget.onChanged(value);
+      },
       suffixIcon: _controller.text.isNotEmpty
           ? MuxIconButton(
               icon: Icons.clear,
               tooltip: context.l10n.connClearSearch,
               iconSize: 16,
+              color: tokens.t3,
               onPressed: () {
                 _controller.clear();
+                setState(() {});
                 widget.onClear();
               },
             )

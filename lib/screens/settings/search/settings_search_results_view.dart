@@ -43,6 +43,7 @@ class SettingsSearchResultsView extends ConsumerWidget {
       grouped.putIfAbsent(hit.item.category, () => []).add(hit);
     }
 
+    final entries = grouped.entries.toList();
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
@@ -55,11 +56,12 @@ class SettingsSearchResultsView extends ConsumerWidget {
           ),
           child: Text(l10n.settingsSearchResults, style: tokens.textMeta),
         ),
-        for (final entry in grouped.entries) ...[
-          SettingsSectionHeader(title: entry.key.labelKey(l10n)),
-          MuxSection(
+        for (var i = 0; i < entries.length; i++)
+          SettingsGroup(
+            title: entries[i].key.labelKey(l10n),
+            showTopDivider: i > 0,
             children: [
-              for (final hit in entry.value)
+              for (final hit in entries[i].value)
                 MuxRow(
                   leading: hit.item.icon == null
                       ? null
@@ -67,13 +69,12 @@ class SettingsSearchResultsView extends ConsumerWidget {
                   title: hit.item.title(l10n),
                   subtitle:
                       hit.item.groupLabel?.call(l10n) ??
-                      entry.key.labelKey(l10n),
+                      entries[i].key.labelKey(l10n),
                   showChevron: true,
                   onTap: () => onResultTap(context, hit.item),
                 ),
             ],
           ),
-        ],
       ],
     );
   }

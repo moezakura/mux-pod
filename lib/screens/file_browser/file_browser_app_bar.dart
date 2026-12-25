@@ -35,6 +35,9 @@ class FileBrowserAppBar extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
+    final canPop = ModalRoute.of(context)?.canPop ?? false;
+    final leading = canPop ? const MuxTopBarBackButton() : null;
+
     if (selectMode) {
       return _sliver(
         context,
@@ -44,13 +47,11 @@ class FileBrowserAppBar extends ConsumerWidget {
             MuxIconButton(
               icon: Icons.download,
               tooltip: context.l10n.fileBatchDownload,
-              iconSize: 22,
               onPressed: selectedCount == 0 ? null : onBatchDownload,
             ),
             MuxIconButton(
               icon: Icons.close,
               tooltip: context.l10n.fileClearSelection,
-              iconSize: 22,
               onPressed: onExitSelection,
             ),
           ],
@@ -70,11 +71,11 @@ class FileBrowserAppBar extends ConsumerWidget {
       context,
       MuxTopBar(
         title: dirName,
+        leading: leading,
         actions: [
           MuxIconButton(
             icon: Icons.upload_file,
             tooltip: context.l10n.fileUploadAction,
-            iconSize: 22,
             onPressed: transferInProgress ? null : onUpload,
           ),
           MuxIconButton(
@@ -82,14 +83,12 @@ class FileBrowserAppBar extends ConsumerWidget {
             tooltip: state.showHidden
                 ? context.l10n.fileHideHiddenFiles
                 : context.l10n.fileShowHiddenFiles,
-            iconSize: 22,
             onPressed: () =>
                 ref.read(fileBrowserProvider.notifier).toggleShowHidden(),
           ),
           MuxIconButton(
             icon: Icons.sort,
             tooltip: context.l10n.fileSort,
-            iconSize: 22,
             onPressed: () => _showSortSheet(context, ref, state),
           ),
         ],

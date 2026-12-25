@@ -48,8 +48,11 @@ class _PathBarState extends State<PathBar> {
     final tokens = context.mux;
     return Container(
       width: double.infinity,
-      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
-      color: tokens.bg2,
+      height: MuxSizes.ctlH,
+      decoration: BoxDecoration(
+        color: tokens.bg3,
+        border: Border(bottom: BorderSide(color: tokens.l1)),
+      ),
       child: _isEditing ? _buildEditMode(context) : _buildBreadcrumb(context),
     );
   }
@@ -57,8 +60,10 @@ class _PathBarState extends State<PathBar> {
   Widget _buildBreadcrumb(BuildContext context) {
     final tokens = context.mux;
     final segments = _pathSegments(widget.currentPath);
+    final lastIndex = segments.length - 1;
 
     return GestureDetector(
+      behavior: HitTestBehavior.opaque,
       onLongPress: () => setState(() => _isEditing = true),
       child: SingleChildScrollView(
         scrollDirection: Axis.horizontal,
@@ -68,24 +73,36 @@ class _PathBarState extends State<PathBar> {
             for (var i = 0; i < segments.length; i++) ...[
               if (i > 0)
                 Padding(
-                  padding: const EdgeInsets.symmetric(horizontal: 2),
-                  child: Icon(Icons.chevron_right, size: 16, color: tokens.t2),
+                  padding: const EdgeInsets.symmetric(horizontal: 1),
+                  child: Icon(
+                    Icons.chevron_right_rounded,
+                    size: 16,
+                    color: tokens.t4,
+                  ),
                 ),
               MuxPress(
-                onTap: () => widget.onPathSelected(segments[i].path),
                 borderRadius: MuxRadii.rChip,
-                child: Padding(
-                  padding: const EdgeInsets.symmetric(
-                    horizontal: 4,
-                    vertical: 2,
+                semanticLabel: segments[i].label,
+                onTap: () => widget.onPathSelected(segments[i].path),
+                child: ConstrainedBox(
+                  constraints: const BoxConstraints(
+                    minWidth: MuxSizes.ctlH,
+                    minHeight: MuxSizes.ctlH,
                   ),
-                  child: Text(
-                    segments[i].label,
-                    style: tokens.textMeta.copyWith(
-                      color: i == segments.length - 1 ? tokens.t1 : tokens.t2,
-                      fontWeight: i == segments.length - 1
-                          ? FontWeight.w600
-                          : FontWeight.w400,
+                  child: Padding(
+                    padding: const EdgeInsets.symmetric(horizontal: 8),
+                    child: Center(
+                      child: Text(
+                        segments[i].label,
+                        maxLines: 1,
+                        style: tokens.textSub.copyWith(
+                          color: i == lastIndex ? tokens.t1 : tokens.t3,
+                          fontWeight: i == lastIndex
+                              ? FontWeight.w600
+                              : FontWeight.w400,
+                          letterSpacing: -0.30,
+                        ),
+                      ),
                     ),
                   ),
                 ),
@@ -98,36 +115,38 @@ class _PathBarState extends State<PathBar> {
   }
 
   Widget _buildEditMode(BuildContext context) {
-    return Row(
-      children: [
-        Expanded(
-          child: MuxTextField(
-            controller: _controller,
-            autofocus: true,
-            contentPadding: const EdgeInsets.symmetric(
-              horizontal: 8,
-              vertical: 8,
+    return Padding(
+      padding: const EdgeInsets.symmetric(horizontal: 8),
+      child: Row(
+        children: [
+          Expanded(
+            child: MuxTextField(
+              controller: _controller,
+              autofocus: true,
+              contentPadding: const EdgeInsets.symmetric(
+                horizontal: 10,
+                vertical: 10,
+              ),
+              onSubmitted: (value) {
+                setState(() => _isEditing = false);
+                if (value.isNotEmpty) {
+                  widget.onPathSelected(value);
+                }
+              },
             ),
-            onSubmitted: (value) {
+          ),
+          const SizedBox(width: 4),
+          MuxIconButton(
+            icon: Icons.close,
+            tooltip: MaterialLocalizations.of(context).closeButtonTooltip,
+            iconSize: 20,
+            onPressed: () {
               setState(() => _isEditing = false);
-              if (value.isNotEmpty) {
-                widget.onPathSelected(value);
-              }
+              _controller.text = widget.currentPath;
             },
           ),
-        ),
-        const SizedBox(width: 8),
-        MuxIconButton(
-          icon: Icons.close,
-          tooltip: MaterialLocalizations.of(context).closeButtonTooltip,
-          size: 32,
-          iconSize: 20,
-          onPressed: () {
-            setState(() => _isEditing = false);
-            _controller.text = widget.currentPath;
-          },
-        ),
-      ],
+        ],
+      ),
     );
   }
 

@@ -30,8 +30,8 @@ class BehaviorSection extends ConsumerWidget {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        SettingsSectionHeader(title: l10n.settingsGroupKeyOverlay),
-        MuxSection(
+        SettingsGroup(
+          title: l10n.settingsGroupKeyOverlay,
           children: [
             MuxRow(
               leading: const Icon(Icons.visibility),
@@ -115,9 +115,8 @@ class BehaviorSection extends ConsumerWidget {
             ],
           ],
         ),
-        const SizedBox(height: MuxSpacing.gapMd),
-        SettingsSectionHeader(title: l10n.settingsGroupInput),
-        MuxSection(
+        SettingsGroup(
+          title: l10n.settingsGroupInput,
           children: [
             MuxRow(
               leading: const Icon(Icons.apps),
@@ -156,9 +155,8 @@ class BehaviorSection extends ConsumerWidget {
             ),
           ],
         ),
-        const SizedBox(height: MuxSpacing.gapMd),
-        SettingsSectionHeader(title: l10n.settingsGroupScrollSend),
-        MuxSection(
+        SettingsGroup(
+          title: l10n.settingsGroupScrollSend,
           children: [
             // inventory: SETTINGS-UI-INPUT-001
             MuxRow(
@@ -219,9 +217,7 @@ class BehaviorSection extends ConsumerWidget {
             ),
           ],
         ),
-        const SizedBox(height: MuxSpacing.gapMd),
-        // inventory: SETTINGS-UI-INVERT-001
-        MuxSection(
+        SettingsGroup(
           children: [
             MuxRow(
               leading: const Icon(Icons.swipe),

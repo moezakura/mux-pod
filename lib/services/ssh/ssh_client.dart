@@ -8,7 +8,10 @@ import '../../l10n/app_localizations.dart';
 import '../command/command_request.dart';
 import '../command/command_result.dart';
 import '../connection_error.dart';
+import '../tmux/ssh_tmux_command_executor.dart';
 import '../tmux/tmux_backend.dart';
+import '../tmux/tmux_executable_resolver.dart';
+import 'ssh_close.dart';
 import 'persistent_shell.dart';
 import 'ssh_authentication_error.dart';
 import 'ssh_command_executor.dart';
@@ -473,6 +476,57 @@ class SshClient implements BackendAdapter {
   @override
   Future<CommandResult> execute(CommandRequest request) =>
       _executor.execute(request);
+
+  /// Only consume output here. With `read-only`, tmux 3.8 can reject
+  /// send-keys from other channels when this is the only attached client.
+  Stream<Uint8List> watchTmuxOutput(String session) {
+    final transport = _resourceManager.client;
+    if (transport == null || !isConnected) return const Stream.empty();
+    final binary = tmuxExecutor.tmuxPath ?? userExecutablePath ?? 'tmux';
+    final command =
+        '${TmuxExecutableResolver.shQuote(binary)} -C '
+        'attach-session -E -f ignore-size -t '
+        '${TmuxExecutableResolver.shQuote('=$session')}';
+    late final StreamController<Uint8List> output;
+    SSHSession? channel;
+    StreamSubscription<Uint8List>? stdout;
+    StreamSubscription<Uint8List>? stderr;
+    var cancelled = false;
+
+    Future<void> open() async {
+      try {
+        final opened = await transport.execute(command);
+        if (cancelled || _resourceManager.client != transport) {
+          closeSessionQuietly(opened);
+          unawaited(output.close());
+          return;
+        }
+        channel = opened;
+        stderr = opened.stderr.listen((_) {}, onError: output.addError);
+        stdout = opened.stdout.listen(
+          output.add,
+          onError: output.addError,
+          onDone: output.close,
+        );
+      } catch (error, stack) {
+        if (!cancelled) {
+          output.addError(error, stack);
+          unawaited(output.close());
+        }
+      }
+    }
+
+    output = StreamController<Uint8List>(
+      onListen: open,
+      onCancel: () {
+        cancelled = true;
+        closeSessionQuietly(channel);
+        unawaited(stdout?.cancel());
+        unawaited(stderr?.cancel());
+      },
+    );
+    return output.stream;
+  }
 
   // inventory: SSH-035
   // inventory: LEGACY-0160

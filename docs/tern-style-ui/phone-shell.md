@@ -195,7 +195,7 @@ Keep the same sheet shape and items that exist in MuxPod:
 
 Exact spec in `components.md` §9. Summary of Tern behavior to copy:
 
-- Default caps: `esc tab ctrl alt ← ↓ ↑ → Paste Enter Hide keyboard`;
+- Default caps: `esc tab ctrl alt ← ↓ ↑ → Paste Enter`;
   height 48 px (96 px with custom keys row); horizontal scroll, no
   scrollbar; caps tint on press with no dip and no haptic.
 - Ctrl latch → caps cross-fade to named chords (`^C stop`, `^R search`, …);

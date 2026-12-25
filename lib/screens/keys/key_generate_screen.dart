@@ -8,6 +8,7 @@ import '../../services/keychain/ssh_key_service.dart';
 import '../../theme/mux_tokens.dart';
 import '../../widgets/mux_badge.dart';
 import '../../widgets/mux_button.dart';
+import '../../widgets/mux_segmented_control.dart';
 import '../../widgets/mux_text_field.dart';
 import '../../widgets/mux_toast.dart';
 import '../../widgets/mux_top_bar.dart';
@@ -47,7 +48,12 @@ class _KeyGenerateScreenState extends ConsumerState<KeyGenerateScreen> {
       body: Form(
         key: _formKey,
         child: ListView(
-          padding: const EdgeInsets.all(MuxSpacing.pagePad),
+          padding: const EdgeInsets.fromLTRB(
+            MuxSpacing.pagePad,
+            MuxSpacing.pagePad,
+            MuxSpacing.pagePad,
+            24,
+          ),
           children: [
             FormField<String>(
               validator: (_) {
@@ -68,38 +74,76 @@ class _KeyGenerateScreenState extends ConsumerState<KeyGenerateScreen> {
             const SizedBox(height: 24),
             Text(l10n.keyMgmtKeyType, style: tokens.textSection),
             const SizedBox(height: 8),
-            SegmentedButton<String>(
-              segments: const [
-                ButtonSegment(value: 'ed25519', label: Text('Ed25519')),
-                ButtonSegment(value: 'rsa', label: Text('RSA')),
+            MuxSegmentedControl(
+              segments: [
+                for (final type in const {
+                  'ed25519': 'Ed25519',
+                  'rsa': 'RSA',
+                }.entries)
+                  MuxSegment(
+                    label: type.value,
+                    selected: _keyType == type.key,
+                    onTap: () => setState(() => _keyType = type.key),
+                  ),
               ],
-              selected: {_keyType},
-              onSelectionChanged: (selected) {
-                setState(() {
-                  _keyType = selected.first;
-                });
-              },
             ),
             if (_keyType == 'rsa') ...[
-              const SizedBox(height: 16),
+              const SizedBox(height: 20),
               Text(l10n.keyMgmtRsaKeySize, style: tokens.textSection),
-              Slider(
-                value: _rsaBits.toDouble(),
-                min: 2048,
-                max: 4096,
-                divisions: 2,
-                label: l10n.keyMgmtBits(_rsaBits),
-                onChanged: (value) {
-                  setState(() {
-                    _rsaBits = value.toInt();
-                  });
-                },
+              const SizedBox(height: 8),
+              MuxSegmentedControl(
+                segments: [
+                  for (final bits in const [2048, 3072, 4096])
+                    MuxSegment(
+                      label: l10n.keyMgmtBits(bits),
+                      selected: _rsaBits == bits,
+                      onTap: () => setState(() => _rsaBits = bits),
+                    ),
+                ],
               ),
-              Center(
-                child: Text(l10n.keyMgmtBits(_rsaBits), style: tokens.textMeta),
+              const SizedBox(height: 10),
+              Text(
+                l10n.keyMgmtRsaGenerationNote,
+                style: tokens.textMeta,
+                textAlign: TextAlign.center,
               ),
             ],
-            const SizedBox(height: 32),
+          ],
+        ),
+      ),
+      bottomNavigationBar: _buildFoot(context),
+    );
+  }
+
+  Widget _buildFoot(BuildContext context) {
+    final tokens = context.mux;
+    final l10n = context.l10n;
+    return Container(
+      decoration: BoxDecoration(
+        color: tokens.bg3,
+        border: Border(top: BorderSide(color: tokens.l1)),
+      ),
+      padding: const EdgeInsets.fromLTRB(
+        MuxSpacing.pagePad,
+        12,
+        MuxSpacing.pagePad,
+        12,
+      ),
+      child: SafeArea(
+        top: false,
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            if (_isGenerating && _statusMessage != null) ...[
+              Padding(
+                padding: const EdgeInsets.only(bottom: 8),
+                child: Text(
+                  _statusMessage!,
+                  textAlign: TextAlign.center,
+                  style: tokens.textMeta,
+                ),
+              ),
+            ],
             MuxButton(
               label: l10n.keyMgmtGenerate,
               variant: MuxButtonVariant.primary,
@@ -108,18 +152,6 @@ class _KeyGenerateScreenState extends ConsumerState<KeyGenerateScreen> {
               busy: _isGenerating,
               onPressed: _generate,
             ),
-            if (_isGenerating && _statusMessage != null) ...[
-              const SizedBox(height: MuxSpacing.gapMd),
-              Center(child: Text(_statusMessage!, style: tokens.textMeta)),
-            ],
-            if (_keyType == 'rsa') ...[
-              const SizedBox(height: 8),
-              Text(
-                l10n.keyMgmtRsaGenerationNote,
-                style: tokens.textMeta,
-                textAlign: TextAlign.center,
-              ),
-            ],
           ],
         ),
       ),

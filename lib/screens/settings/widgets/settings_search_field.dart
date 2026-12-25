@@ -80,18 +80,23 @@ class _SettingsSearchFieldState extends ConsumerState<SettingsSearchField> {
         MuxSpacing.pagePad,
         MuxSpacing.gapMd,
       ),
-      child: SizedBox(
-        height: MuxSizes.ctlH,
+      child: ConstrainedBox(
+        constraints: const BoxConstraints(minHeight: MuxSizes.ctlH),
         child: MuxTextField(
           controller: _controller,
           focusNode: _focusNode,
           autofocus: false,
           hintText: l10n.settingsSearchHint,
+          keyboardType: TextInputType.text,
+          textInputAction: TextInputAction.search,
+          autocorrect: false,
+          enableSuggestions: false,
           contentPadding: const EdgeInsets.symmetric(
             vertical: MuxSpacing.touchGap,
           ),
           onChanged: (value) =>
               ref.read(settingsSearchProvider.notifier).setQuery(value),
+          onSubmitted: (_) => _focusNode.unfocus(),
           prefixIcon: SizedBox(
             width: MuxSizes.ctlH,
             height: MuxSizes.ctlH,

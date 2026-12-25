@@ -17,8 +17,14 @@ class SettingsMasterDetailView extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final selected = ref.watch(settingsCategoryProvider);
     final l10n = context.l10n;
+    final canPop = ModalRoute.of(context)?.canPop ?? false;
     return Scaffold(
-      appBar: MuxTopBar(title: l10n.settingsTitle),
+      appBar: MuxTopBar(
+        title: l10n.settingsTitle,
+        leading: canPop
+            ? MuxTopBarBackButton(label: l10n.settingsGroupTerminal)
+            : null,
+      ),
       body: Row(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
@@ -31,6 +37,7 @@ class SettingsMasterDetailView extends ConsumerWidget {
                 Expanded(
                   child: SingleChildScrollView(
                     child: SettingsSearchContentSwitcher(
+                      selectedCategory: selected,
                       onResultTap: (context, item) {
                         ref
                             .read(settingsCategoryProvider.notifier)

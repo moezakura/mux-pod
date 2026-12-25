@@ -53,18 +53,19 @@ class _KeysScreenState extends ConsumerState<KeysScreen> {
     final l10n = context.l10n;
     return MuxTopBar(
       title: l10n.keyMgmtTitle,
+      countBadge: state.keys.isEmpty ? null : '${state.keys.length}',
       actions: [
+        MuxIconButton(
+          icon: Icons.settings,
+          tooltip: l10n.keyMgmtSettings,
+          onPressed: () => ref.read(currentTabProvider.notifier).setTab(4),
+        ),
         if (state.keys.isNotEmpty)
           MuxIconButton(
             icon: Icons.add,
             tooltip: l10n.keyMgmtAddKey,
             onPressed: () => _showAddKeyOptions(context),
           ),
-        MuxIconButton(
-          icon: Icons.settings,
-          tooltip: l10n.keyMgmtSettings,
-          onPressed: () => ref.read(currentTabProvider.notifier).setTab(3),
-        ),
       ],
     );
   }
@@ -140,7 +141,7 @@ class _KeysScreenState extends ConsumerState<KeysScreen> {
 
     // 鍵一覧
     return ListView(
-      padding: const EdgeInsets.only(top: MuxSpacing.gapSm, bottom: 32),
+      padding: const EdgeInsets.only(top: 4, bottom: 32),
       children: [
         MuxSection(
           children: [
@@ -234,6 +235,7 @@ class _KeysScreenState extends ConsumerState<KeysScreen> {
       builder: (sheetContext, controller) {
         final l10n = sheetContext.l10n;
         return MuxSheet(
+          title: l10n.keyMgmtAddKey,
           padding: EdgeInsets.zero,
           child: SafeArea(
             top: false,
@@ -303,7 +305,7 @@ class _KeysScreenState extends ConsumerState<KeysScreen> {
                   Expanded(
                     child: MuxButton(
                       label: l10n.keyMgmtDeleteSelected,
-                      variant: MuxButtonVariant.primary,
+                      variant: MuxButtonVariant.danger,
                       minHeight: 50,
                       onPressed: selected.isEmpty
                           ? null

@@ -52,7 +52,12 @@ class _KeyImportScreenState extends ConsumerState<KeyImportScreen> {
       body: Form(
         key: _formKey,
         child: ListView(
-          padding: const EdgeInsets.all(MuxSpacing.pagePad),
+          padding: const EdgeInsets.fromLTRB(
+            MuxSpacing.pagePad,
+            MuxSpacing.pagePad,
+            MuxSpacing.pagePad,
+            24,
+          ),
           children: [
             FormField<String>(
               validator: (_) {
@@ -70,17 +75,18 @@ class _KeyImportScreenState extends ConsumerState<KeyImportScreen> {
                 );
               },
             ),
-            const SizedBox(height: 16),
+            const SizedBox(height: 20),
             MuxButton(
               label: _selectedFilePath != null
                   ? _selectedFilePath!.split('/').last
                   : l10n.keyMgmtSelectFile,
-              icon: Icons.file_upload,
-              variant: MuxButtonVariant.quiet,
+              icon: Icons.file_upload_outlined,
+              variant: MuxButtonVariant.default_,
               expanded: true,
+              minHeight: 48,
               onPressed: _pickFile,
             ),
-            const SizedBox(height: 8),
+            const SizedBox(height: 12),
             Text(l10n.keyMgmtOrPaste, style: tokens.textMeta),
             const SizedBox(height: 8),
             FormField<String>(
@@ -147,16 +153,35 @@ class _KeyImportScreenState extends ConsumerState<KeyImportScreen> {
                 ),
               ),
             ],
-            const SizedBox(height: 32),
-            MuxButton(
-              label: l10n.keyMgmtImport,
-              variant: MuxButtonVariant.primary,
-              expanded: true,
-              minHeight: 50,
-              busy: _isImporting,
-              onPressed: _import,
-            ),
           ],
+        ),
+      ),
+      bottomNavigationBar: _buildFoot(context),
+    );
+  }
+
+  Widget _buildFoot(BuildContext context) {
+    final tokens = context.mux;
+    return Container(
+      decoration: BoxDecoration(
+        color: tokens.bg3,
+        border: Border(top: BorderSide(color: tokens.l1)),
+      ),
+      padding: const EdgeInsets.fromLTRB(
+        MuxSpacing.pagePad,
+        12,
+        MuxSpacing.pagePad,
+        12,
+      ),
+      child: SafeArea(
+        top: false,
+        child: MuxButton(
+          label: context.l10n.keyMgmtImport,
+          variant: MuxButtonVariant.primary,
+          expanded: true,
+          minHeight: 50,
+          busy: _isImporting,
+          onPressed: _import,
         ),
       ),
     );

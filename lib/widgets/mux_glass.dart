@@ -6,8 +6,8 @@ import '../theme/mux_tokens.dart';
 
 /// Tern-style floating glass surface: blurred backdrop, tinted face and edge.
 ///
-/// Use only for floating chrome (floating sheets, toasts, popovers). Content
-/// surfaces, full-height sheets and nested glass stay opaque. Under
+/// Use only for overlays (sheets at either detent, toasts, popovers). Content
+/// surfaces and nested glass stay opaque. Under
 /// [MediaQueryData.highContrast], or when [glass] is false, the surface falls
 /// back to an opaque `bg6` face without a backdrop filter.
 class MuxGlass extends StatelessWidget {

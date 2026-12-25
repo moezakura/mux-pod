@@ -17,11 +17,13 @@ class SettingsSearchContentSwitcher extends ConsumerWidget {
   final void Function(BuildContext context, SettingsSearchItem item)
   onResultTap;
   final ValueChanged<SettingsCategory> onCategorySelected;
+  final SettingsCategory? selectedCategory;
 
   const SettingsSearchContentSwitcher({
     super.key,
     required this.onResultTap,
     required this.onCategorySelected,
+    this.selectedCategory,
   });
 
   @override
@@ -30,6 +32,9 @@ class SettingsSearchContentSwitcher extends ConsumerWidget {
     if (query.isNotEmpty) {
       return SettingsSearchResultsView(onResultTap: onResultTap);
     }
-    return SettingsCategoryList(onCategorySelected: onCategorySelected);
+    return SettingsCategoryList(
+      onCategorySelected: onCategorySelected,
+      selected: selectedCategory,
+    );
   }
 }

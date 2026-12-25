@@ -30,9 +30,8 @@ class ConnectionSection extends ConsumerWidget {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        SettingsSectionHeader(title: l10n.settingsGroupImageTransfer),
-        MuxSection(
-          showDivider: true,
+        SettingsGroup(
+          title: l10n.settingsGroupImageTransfer,
           children: [
             MuxRow(
               leading: const Icon(Icons.folder),
@@ -156,9 +155,8 @@ class ConnectionSection extends ConsumerWidget {
             ),
           ],
         ),
-        SettingsSectionHeader(title: l10n.settingsGroupFileTransfer),
-        MuxSection(
-          showDivider: true,
+        SettingsGroup(
+          title: l10n.settingsGroupFileTransfer,
           children: [
             MuxRow(
               leading: const Icon(Icons.rule),
@@ -206,9 +204,8 @@ class ConnectionSection extends ConsumerWidget {
             ),
           ],
         ),
-        SettingsSectionHeader(title: l10n.settingsGroupSsh),
-        MuxSection(
-          showDivider: true,
+        SettingsGroup(
+          title: l10n.settingsGroupSsh,
           children: [
             MuxRow(
               leading: const Icon(Icons.timer_outlined),
@@ -222,9 +219,7 @@ class ConnectionSection extends ConsumerWidget {
             ),
           ],
         ),
-        MuxSection(
-          padding: const EdgeInsets.only(top: 16),
-          showDivider: true,
+        SettingsGroup(
           children: [
             MuxRow(
               leading: const Icon(Icons.key_off),

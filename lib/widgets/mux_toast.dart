@@ -106,6 +106,7 @@ void showMuxToast(
             color: Theme.of(context).colorScheme.shadow.withValues(
               alpha: tokens.brightness == Brightness.dark ? 0.45 : 0.16,
             ),
+            blurStyle: BlurStyle.outer,
             blurRadius: 21,
             offset: const Offset(0, 8),
           ),

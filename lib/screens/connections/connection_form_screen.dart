@@ -206,14 +206,14 @@ class _ConnectionFormScreenState extends ConsumerState<ConnectionFormScreen> {
     final tokens = context.mux;
 
     return Scaffold(
-      backgroundColor: tokens.bg1,
+      backgroundColor: tokens.bg2,
       appBar: _buildAppBar(),
       body: Stack(
         children: [
           Form(
             key: _formKey,
             child: ListView(
-              padding: const EdgeInsets.fromLTRB(16, 16, 16, 120),
+              padding: const EdgeInsets.fromLTRB(16, 12, 16, 120),
               children: [
                 ConnectionServerSection(
                   nameController: _nameController,
@@ -303,9 +303,9 @@ class _ConnectionFormScreenState extends ConsumerState<ConnectionFormScreen> {
       right: 0,
       bottom: 0,
       child: Container(
-        padding: const EdgeInsets.all(MuxSpacing.gapLg),
+        padding: const EdgeInsets.all(MuxSpacing.pagePad),
         decoration: BoxDecoration(
-          color: tokens.bg1,
+          color: tokens.bg2,
           border: Border(top: BorderSide(color: tokens.l1)),
         ),
         child: SafeArea(
@@ -315,7 +315,6 @@ class _ConnectionFormScreenState extends ConsumerState<ConnectionFormScreen> {
               Expanded(
                 child: MuxButton(
                   label: l10n.connTestConnection,
-                  icon: Icons.terminal,
                   variant: MuxButtonVariant.default_,
                   expanded: true,
                   busy: _isTesting,
@@ -323,7 +322,7 @@ class _ConnectionFormScreenState extends ConsumerState<ConnectionFormScreen> {
                   onPressed: _isTesting ? null : _testConnection,
                 ),
               ),
-              const SizedBox(width: MuxSpacing.gapLg),
+              const SizedBox(width: MuxSpacing.touchGap),
               Expanded(
                 child: MuxButton(
                   label: l10n.connSave,

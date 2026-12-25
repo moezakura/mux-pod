@@ -196,8 +196,8 @@ void main() {
       expect(d.modalDim, Colors.black.withValues(alpha: 0.55));
       expect(l.sheetScrim, l.t1.withValues(alpha: 0.08));
       expect(d.sheetScrim, Colors.black.withValues(alpha: 0.30));
-      expect(l.glassFill, l.bg6.withValues(alpha: 0.78));
-      expect(d.glassFill, d.bg6.withValues(alpha: 0.74));
+      expect(l.glassFill, l.bg6.withValues(alpha: 0.64));
+      expect(d.glassFill, d.bg6.withValues(alpha: 0.60));
       expect(l.glassBlurSigma, 24);
       expect(d.glassBlurSigma, 24);
       expect(l.selBg, const Color(0xFFFFFFFF));
@@ -215,6 +215,7 @@ void main() {
     test('phone ladder uses bundled Geist at the contracted sizes', () {
       const t = MuxTokens.dark;
       final cases = <(TextStyle, double, double, FontWeight, double?, Color)>[
+        (t.textPageTitle, 23, 27, FontWeight.w600, -0.62, t.t1),
         (t.textTitle, 17, 22, FontWeight.w600, -0.34, t.t1),
         (t.textBody, 17, 22, FontWeight.w400, -0.34, t.t1),
         (t.textSub, 15, 20, FontWeight.w500, -0.30, t.t1),

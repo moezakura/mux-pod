@@ -104,7 +104,7 @@ void main() {
       expect(find.text('Custom Buttons'), findsOneWidget);
 
       // エディタダイアログで新規ボタンを追加。
-      await tester.tap(find.text('+ Add button'));
+      await tester.tap(find.text('Add button'));
       await pumpMuxSheetOpen(tester);
       await tester.enterText(
         find.descendant(

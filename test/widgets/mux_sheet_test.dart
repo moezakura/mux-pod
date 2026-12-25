@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_muxpod/theme/app_theme.dart';
+import 'package:flutter_muxpod/widgets/mux_glass.dart';
 import 'package:flutter_muxpod/widgets/mux_sheet.dart';
 import 'package:flutter_test/flutter_test.dart';
 
@@ -48,6 +49,25 @@ Color? _sheetFillColor(WidgetTester tester) {
 }
 
 void main() {
+  testWidgets('floating menu and last action clear system navigation', (
+    tester,
+  ) async {
+    final context = await _pumpHost(tester);
+    tester.view.padding = const FakeViewPadding(bottom: 48);
+    await tester.pump();
+    showMuxSheet<void>(
+      context,
+      builder: (_, controller) => const MuxSheet(
+        title: 'Session',
+        child: SizedBox(height: 44, child: Text('Last action')),
+      ),
+    );
+    await tester.pumpAndSettle();
+    expect(tester.getBottomLeft(find.byType(MuxSheet)).dy, lessThan(844 - 48));
+    await tester.tapAt(const Offset(4, 4));
+    await tester.pumpAndSettle();
+  });
+
   testWidgets('short content floats at content height and barrier dismisses', (
     tester,
   ) async {
@@ -130,7 +150,7 @@ void main() {
     await future;
   });
 
-  testWidgets('large sheet is opaque and does not blur its backdrop', (
+  testWidgets('large sheet opens with a translucent blurred backdrop', (
     tester,
   ) async {
     final context = await _pumpHost(tester);
@@ -141,16 +161,15 @@ void main() {
       builder: (_, controller) {
         sheet = controller;
         return MuxSheet(
-          title: 'Solid',
+          title: 'Glass',
           child: const SizedBox(height: 44, child: Text('Body')),
         );
       },
     );
     await tester.pumpAndSettle();
 
-    expect(find.byType(BackdropFilter), findsNothing);
-    final fill = _sheetFillColor(tester);
-    expect(fill, const Color(0xFF232326));
+    expect(find.byType(BackdropFilter), findsOneWidget);
+    expect(_sheetFillColor(tester)!.a, lessThan(1));
 
     sheet.close();
     await tester.pumpAndSettle();
@@ -180,6 +199,32 @@ void main() {
     sheet.close();
     await tester.pumpAndSettle();
     await future;
+  });
+
+  testWidgets('pane context and Done stay visible together at phone width', (
+    tester,
+  ) async {
+    final context = await _pumpHost(tester);
+    final future = showMuxSheet<bool>(
+      context,
+      builder: (_, controller) => MuxSheet(
+        leadingIcon: Icons.terminal,
+        title: 'Pane 1',
+        subtitle: 'work · shell',
+        doneLabel: 'Done',
+        onDone: () => controller.close(true),
+        child: const SizedBox(height: 44),
+      ),
+    );
+    await tester.pumpAndSettle();
+    final icon = tester.getRect(find.byIcon(Icons.terminal));
+    final subtitle = tester.getRect(find.text('work · shell'));
+    final done = tester.getRect(find.text('Done'));
+    expect(icon.right, lessThan(subtitle.left));
+    expect(subtitle.right, lessThan(done.left));
+    await tester.tap(find.text('Done'));
+    await tester.pumpAndSettle();
+    expect(await future, isTrue);
   });
 
   testWidgets('header Done closes with the chosen result', (tester) async {
@@ -291,6 +336,121 @@ void main() {
     await tester.tap(find.text('Apply'));
     await tester.pumpAndSettle();
     await future;
+  });
+
+  testWidgets(
+    'body drag expands before scrolling and keeps the bottom anchored',
+    (tester) async {
+      final context = await _pumpHost(tester);
+      showMuxSheet<void>(
+        context,
+        builder: (_, controller) => const MuxSheet(
+          title: 'Pane',
+          child: Column(
+            children: [Text('First'), SizedBox(height: 1200), Text('Last')],
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+      final sheet = find.byType(MuxSheet);
+      final medium = tester.getRect(sheet);
+      final fill = _sheetFillColor(tester);
+      final blur = tester
+          .widget<BackdropFilter>(find.byType(BackdropFilter))
+          .filter;
+      void expectSameGlass() {
+        expect(_sheetFillColor(tester), fill);
+        expect(
+          tester.widget<BackdropFilter>(find.byType(BackdropFilter)).filter,
+          blur,
+        );
+      }
+
+      final gesture = await tester.startGesture(medium.center);
+      await gesture.moveBy(const Offset(0, -30));
+      await gesture.moveBy(const Offset(0, -170));
+      await tester.pump();
+      final moving = tester.getRect(sheet);
+      expectSameGlass();
+      expect(moving.top, lessThan(medium.top - 120));
+      expect(moving.bottom, greaterThanOrEqualTo(medium.bottom));
+      await gesture.up();
+      await tester.pumpAndSettle();
+      expect(tester.getTopLeft(sheet).dy, closeTo(58, 1));
+      expect(find.text('First').hitTestable(), findsOneWidget);
+      expectSameGlass();
+      await tester.drag(sheet, const Offset(0, -650));
+      await tester.pumpAndSettle();
+      expect(find.text('Last').hitTestable(), findsOneWidget);
+      await tester.tapAt(const Offset(4, 4));
+      await tester.pumpAndSettle();
+    },
+  );
+
+  testWidgets('short selector never expands into empty space', (tester) async {
+    final context = await _pumpHost(tester);
+    showMuxSheet<void>(
+      context,
+      builder: (_, controller) =>
+          const MuxSheet(title: 'Select Pane', child: SizedBox(height: 120)),
+    );
+    await tester.pumpAndSettle();
+    final sheet = find.byType(MuxSheet);
+    final before = tester.getRect(sheet);
+    await tester.drag(sheet, const Offset(0, -200));
+    await tester.pumpAndSettle();
+    expect(tester.getRect(sheet), before);
+    await tester.tapAt(const Offset(4, 4));
+    await tester.pumpAndSettle();
+  });
+
+  testWidgets('large sheet paints through navigation but keeps actions clear', (
+    tester,
+  ) async {
+    final context = await _pumpHost(tester);
+    tester.view.padding = const FakeViewPadding(bottom: 48);
+    await tester.pump();
+    showMuxSheet<void>(
+      context,
+      initialDetent: MuxSheetDetent.large,
+      builder: (_, controller) => const MuxSheet(
+        title: 'Pane',
+        foot: Text('Apply'),
+        child: SizedBox(height: 1200),
+      ),
+    );
+    await tester.pumpAndSettle();
+    expect(
+      tester.getRect(find.byType(MuxGlass)),
+      const Rect.fromLTRB(0, 58, 390, 844),
+    );
+    expect(tester.getBottomLeft(find.text('Apply')).dy, lessThan(796));
+    await tester.tapAt(const Offset(4, 4));
+    await tester.pumpAndSettle();
+  });
+
+  testWidgets('pulling a large list down from its top collapses the panel', (
+    tester,
+  ) async {
+    final context = await _pumpHost(tester);
+    showMuxSheet<void>(
+      context,
+      initialDetent: MuxSheetDetent.large,
+      builder: (_, controller) =>
+          const MuxSheet(title: 'Pane', child: SizedBox(height: 1500)),
+    );
+    await tester.pumpAndSettle();
+    final sheet = find.byType(MuxSheet);
+    await tester.drag(sheet, const Offset(0, -240));
+    await tester.pumpAndSettle();
+    await tester.drag(sheet, const Offset(0, 110));
+    await tester.pumpAndSettle();
+    expect(tester.getTopLeft(sheet).dy, closeTo(58, 1));
+    await tester.dragFrom(const Offset(180, 220), const Offset(0, 390));
+    await tester.pumpAndSettle();
+    expect(tester.getSize(sheet).height, closeTo(844 * .55, 1));
+    await tester.tapAt(const Offset(4, 4));
+    await tester.pumpAndSettle();
   });
 
   testWidgets('dragging below the dismiss threshold pops the sheet', (

@@ -20,7 +20,7 @@
   "connClose": "Close",
   "connAddTitle": "Add Connection",
   "connEditTitle": "Edit Connection",
-  "connTestConnection": "TEST CONNECTION",
+  "connTestConnection": "Test connection",
   "connSectionServer": "Server",
   "connSectionAuth": "Authentication",
   "connFieldConnectionName": "Connection name",
@@ -347,7 +347,7 @@
       }
     }
   },
-  "connActiveSessions": "ACTIVE SESSIONS",
+  "connActiveSessions": "Active sessions",
   "connReloadSessions": "Reload sessions",
   "connNoSessionsFound": "No tmux sessions found",
   "connNoWorkspacesFound": "No herdr workspaces found",
@@ -1593,6 +1593,8 @@
   "settingsGroupInput": "Input",
   "settingsGroupScrollSend": "Scroll Send",
   "settingsCustomButtons": "Custom Buttons",
+  "customKeysAddButton": "Add button",
+  "customKeysAddRow": "Add row",
   "settingsCustomButtonsDescription": "Add buttons and action sequences to the key bar",
   "settingsClearHostKeys": "Clear SSH Host Keys",
   "settingsClearHostKeysDescription": "Reset saved server fingerprints",

@@ -251,7 +251,7 @@ void main() {
         await tester.enterText(find.byType(TextField).at(6), 'password');
         await tester.pump();
 
-        await tester.tap(find.text('TEST CONNECTION'));
+        await tester.tap(find.text('Test connection'));
         await tester.pumpAndSettle();
 
         expect(
@@ -293,7 +293,7 @@ void main() {
       await tester.enterText(find.byType(TextField).at(6), 'password');
       await tester.pump();
 
-      await tester.tap(find.text('TEST CONNECTION'));
+      await tester.tap(find.text('Test connection'));
       await tester.pumpAndSettle();
 
       expect(
@@ -354,7 +354,7 @@ void main() {
       await tester.enterText(find.byType(TextField).at(6), 'password');
       await tester.pump();
 
-      await tester.tap(find.text('TEST CONNECTION'));
+      await tester.tap(find.text('Test connection'));
       await tester.pumpAndSettle();
 
       expect(
@@ -406,7 +406,7 @@ void main() {
       await tester.pumpAndSettle();
 
       // 接続テスト
-      await tester.tap(find.text('TEST CONNECTION'));
+      await tester.tap(find.text('Test connection'));
       await tester.pumpAndSettle();
 
       // 統一エラーが表示される（生の Keystore エラーではなく再インポート案内）
@@ -513,7 +513,7 @@ void main() {
         await fillHop(tester, 0);
         await tester.pump();
 
-        await tester.tap(find.text('TEST CONNECTION'));
+        await tester.tap(find.text('Test connection'));
         await tester.pumpAndSettle();
 
         // 未保存の jump password でもテストが通る（MR-3）。

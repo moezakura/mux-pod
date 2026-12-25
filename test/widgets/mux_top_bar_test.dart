@@ -61,9 +61,7 @@ void main() {
     expect(find.byIcon(Icons.add), findsOneWidget);
 
     final titleStyle = tester.widget<Text>(find.text('Servers')).style!;
-    expect(titleStyle.fontSize, tokens.textTitle.fontSize);
-    expect(titleStyle.fontWeight, tokens.textTitle.fontWeight);
-    expect(titleStyle.color, tokens.textTitle.color);
+    expect(titleStyle, tokens.textPageTitle);
     final subtitleStyle = tester.widget<Text>(find.text('12 online')).style!;
     expect(subtitleStyle.fontSize, tokens.textMeta.fontSize);
     expect(subtitleStyle.color, tokens.textMeta.color);
@@ -74,6 +72,46 @@ void main() {
 
     await tester.tap(find.byIcon(Icons.add));
     expect(actionsTap, 1);
+  });
+
+  testWidgets('large text keeps the title and action inside the bar', (
+    tester,
+  ) async {
+    var taps = 0;
+    await tester.pumpWidget(
+      _wrap(
+        MediaQuery(
+          data: const MediaQueryData(
+            size: Size(390, 844),
+            textScaler: TextScaler.linear(1.5),
+          ),
+          child: SizedBox(
+            width: 390,
+            child: MuxTopBar(
+              title: 'Dashboard',
+              subtitle: 'Servers and recent sessions',
+              actions: [
+                MuxIconButton(
+                  icon: Icons.add,
+                  tooltip: 'Add',
+                  onPressed: () => taps++,
+                ),
+              ],
+            ),
+          ),
+        ),
+      ),
+    );
+    final bar = tester.getRect(find.byType(MuxTopBar));
+    final title = tester.getRect(find.text('Dashboard'));
+    expect(title.top, greaterThanOrEqualTo(bar.top));
+    expect(title.bottom, lessThanOrEqualTo(bar.bottom));
+    expect(
+      title.right,
+      lessThanOrEqualTo(tester.getTopLeft(find.byIcon(Icons.add)).dx),
+    );
+    await tester.tap(find.byIcon(Icons.add));
+    expect(taps, 1);
   });
 
   testWidgets('preferredSize includes the bottom widget height', (

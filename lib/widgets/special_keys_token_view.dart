@@ -21,7 +21,6 @@ class SpecialKeysTokenView {
     this.onImagePickRequested,
     this.onCustomButtonEdit,
     this.onHistory,
-    this.onHideKeyboard,
     this.sendChord,
   });
 
@@ -36,7 +35,6 @@ class SpecialKeysTokenView {
   final VoidCallback? onImagePickRequested;
   final void Function(CustomKeyButton)? onCustomButtonEdit;
   final VoidCallback? onHistory;
-  final VoidCallback? onHideKeyboard;
   final void Function(String tmuxKey)? sendChord;
 
   static const List<({String label, String tmuxKey})> ctrlChords = [
@@ -88,14 +86,14 @@ class SpecialKeysTokenView {
         return SpecialKeyButton(
           label: 'ESC',
           onTap: () => sendSpecialKey('Escape'),
-          width: 48,
+          width: 44,
           height: height,
         );
       case 'tab':
         return SpecialKeyButton(
           label: 'TAB',
           onTap: () => sendSpecialKey('Tab'),
-          width: 48,
+          width: 44,
           height: height,
         );
       case 'ctrl':
@@ -104,7 +102,7 @@ class SpecialKeysTokenView {
           isPressed: modifiers.ctrl,
           isLocked: modifiers.ctrlLocked,
           onPressed: modifiers.toggleCtrl,
-          width: 56,
+          width: 48,
           height: height,
         );
       case 'alt':
@@ -112,7 +110,7 @@ class SpecialKeysTokenView {
           label: 'ALT',
           isPressed: modifiers.alt,
           onPressed: modifiers.toggleAlt,
-          width: 48,
+          width: 44,
           height: height,
         );
       case 'shift':
@@ -120,7 +118,7 @@ class SpecialKeysTokenView {
           label: 'SHIFT',
           isPressed: modifiers.shift,
           onPressed: modifiers.toggleShift,
-          width: 56,
+          width: 48,
           height: height,
         );
       case 'enter':
@@ -132,7 +130,7 @@ class SpecialKeysTokenView {
       case 'senter':
         return ShiftEnterKeyButton(
           onTap: () => sendSpecialKey('S-Enter'),
-          width: 64,
+          width: 56,
           height: height,
         );
       case 'slash':
@@ -202,15 +200,6 @@ class SpecialKeysTokenView {
         );
       case 'input':
         return CmdInputButton(onTap: onInputTap);
-      case 'hide_keyboard':
-        return MuxKeyCap(
-          label: 'Hide keyboard',
-          minWidth: 44,
-          maxWidth: 140,
-          height: height,
-          onTap: () => onHideKeyboard?.call(),
-          semanticLabel: 'Hide keyboard',
-        );
       case 'num1':
         return NumberKeyButton(label: '1', onTap: () => sendLiteralKey('1'));
       case 'num2':

@@ -1,6 +1,9 @@
+import 'dart:math' as math;
+
 import 'package:flutter/material.dart';
 
 import '../../l10n/l10n_ext.dart';
+import '../../theme/mux_tokens.dart';
 import '../../widgets/mux_top_bar.dart';
 import 'category_detail_screen.dart';
 import 'search/settings_search_content_switcher.dart';
@@ -12,18 +15,32 @@ class SettingsCategoryListView extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final l10n = context.l10n;
+    final canPop = ModalRoute.of(context)?.canPop ?? false;
+    final headerExtent = math.max(
+      _SearchFieldHeaderDelegate.minHeight,
+      MediaQuery.textScalerOf(context).scale(20) + 24 + MuxSpacing.gapMd * 2,
+    );
+    final bottomInset = canPop
+        ? MediaQuery.paddingOf(context).bottom + MuxSpacing.gapLg * 2
+        : MuxSizes.bottomNav + MuxSizes.ctlH;
     return Scaffold(
-      appBar: MuxTopBar(title: l10n.settingsTitle),
+      appBar: MuxTopBar(
+        title: l10n.settingsTitle,
+        leading: canPop
+            ? MuxTopBarBackButton(label: l10n.settingsGroupTerminal)
+            : null,
+      ),
       body: CustomScrollView(
         slivers: [
           SliverPersistentHeader(
             pinned: true,
             delegate: _SearchFieldHeaderDelegate(
+              height: headerExtent,
               child: const SettingsSearchField(),
             ),
           ),
           SliverPadding(
-            padding: const EdgeInsets.fromLTRB(0, 0, 0, 100),
+            padding: EdgeInsets.fromLTRB(0, 0, 0, bottomInset),
             sliver: SliverToBoxAdapter(
               child: SettingsSearchContentSwitcher(
                 onResultTap: (context, item) {
@@ -54,16 +71,17 @@ class SettingsCategoryListView extends StatelessWidget {
 /// min/max must match so pinned header geometry stays valid.
 class _SearchFieldHeaderDelegate extends SliverPersistentHeaderDelegate {
   final Widget child;
+  final double height;
 
-  const _SearchFieldHeaderDelegate({required this.child});
+  const _SearchFieldHeaderDelegate({required this.child, required this.height});
+
+  static const double minHeight = 64;
 
   @override
-  double get minExtent => _kSearchHeaderHeight;
+  double get minExtent => height;
 
   @override
-  double get maxExtent => _kSearchHeaderHeight;
-
-  static const double _kSearchHeaderHeight = 64;
+  double get maxExtent => height;
 
   @override
   Widget build(
@@ -71,10 +89,17 @@ class _SearchFieldHeaderDelegate extends SliverPersistentHeaderDelegate {
     double shrinkOffset,
     bool overlapsContent,
   ) {
-    return child;
+    final tokens = context.mux;
+    return DecoratedBox(
+      decoration: BoxDecoration(
+        color: tokens.bg2,
+        border: Border(bottom: BorderSide(color: tokens.l1, width: 1)),
+      ),
+      child: child,
+    );
   }
 
   @override
   bool shouldRebuild(covariant _SearchFieldHeaderDelegate oldDelegate) =>
-      child != oldDelegate.child;
+      child != oldDelegate.child || height != oldDelegate.height;
 }

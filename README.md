@@ -128,6 +128,16 @@ Choose from three exclusive modes in the terminal options menu:
 - **Scroll Send** — Drag to send scroll (wheel / PgUp / PgDn) to the app running in the pane. Local scrolling and text selection are disabled.
 - **Select** — Browse history and select text. Terminal updates are buffered while you select, so content won't jump. Selected text copies to system clipboard.
 
+### Inline images from omp
+
+Open the tmux pane in MuxPod before asking omp to display an image. If omp shows a text label instead, start it in that pane with:
+
+```sh
+PI_FORCE_IMAGE_PROTOCOL=kitty PI_KITTY_PLACEHOLDERS=1 PI_NO_KITTY_FILES=1 omp
+```
+
+MuxPod reads inline PNGs with Kitty Unicode placeholders from a tmux control client. The client streams live pane output over SSH and counts as attached, but `ignore-size` keeps it from resizing windows. MuxPod does not use the `read-only` flag because it can block keyboard input on tmux 3.8. No server helper is needed. Images sent before attachment or while disconnected are not in the tmux text history. Ask omp to send them again. File references, Sixel and iTerm2 images are not supported.
+
 ### ⚡ Connection Resilience
 
 - **Auto-reconnect** — Up to 5 retries with exponential backoff

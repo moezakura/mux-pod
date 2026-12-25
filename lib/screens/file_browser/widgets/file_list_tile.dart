@@ -51,7 +51,6 @@ class FileListTile extends StatelessWidget {
     return MuxIconButton(
       icon: Icons.more_vert,
       tooltip: MaterialLocalizations.of(context).moreButtonTooltip,
-      iconSize: 22,
       onPressed: onMenuPressed,
     );
   }
@@ -65,14 +64,14 @@ class FileListTile extends StatelessWidget {
       icon = Icons.link;
       color = tokens.accent;
     } else if (entry.isDirectory) {
-      icon = Icons.folder;
-      color = tokens.warn;
+      icon = Icons.folder_outlined;
+      color = tokens.t2;
     } else {
       icon = _getFileIcon(entry.extension);
       color = tokens.t2;
     }
 
-    return Icon(icon, color: color, size: 24);
+    return Icon(icon, color: color, size: 20);
   }
 
   String? _buildSubtitle() {
@@ -89,7 +88,7 @@ class FileListTile extends StatelessWidget {
     }
 
     if (parts.isEmpty) return null;
-    return parts.join('  ');
+    return parts.join(' · ');
   }
 
   static IconData _getFileIcon(String extension) {

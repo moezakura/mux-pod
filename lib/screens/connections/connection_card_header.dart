@@ -35,13 +35,11 @@ class CardHeader extends StatelessWidget {
       child: ConstrainedBox(
         constraints: const BoxConstraints(minHeight: MuxSizes.rowLg),
         child: Padding(
-          padding: const EdgeInsets.symmetric(vertical: 8),
+          padding: const EdgeInsets.fromLTRB(28, 8, 24, 8),
           child: Row(
             children: [
               Icon(Icons.dns, size: 20, color: tokens.t2),
-              const SizedBox(width: MuxSpacing.gapMd),
-              MuxStatusDot(tone: tone, size: 8),
-              const SizedBox(width: MuxSpacing.gapMd),
+              const SizedBox(width: 14),
               Expanded(
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
@@ -54,7 +52,7 @@ class CardHeader extends StatelessWidget {
                             connection.name,
                             maxLines: 1,
                             overflow: TextOverflow.ellipsis,
-                            style: tokens.textBody,
+                            style: tokens.textTitle,
                           ),
                         ),
                         if (hasDamagedKey) ...[
@@ -67,8 +65,9 @@ class CardHeader extends StatelessWidget {
                         ],
                       ],
                     ),
+                    const SizedBox(height: MuxSpacing.gapXs),
                     Text(
-                      '${connection.host} • ${connection.username}',
+                      '${connection.host} · ${connection.username}',
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
                       style: tokens.textMeta,
@@ -80,6 +79,8 @@ class CardHeader extends StatelessWidget {
                   ],
                 ),
               ),
+              const SizedBox(width: MuxSpacing.gapSm),
+              MuxStatusDot(tone: tone, size: 8),
               const SizedBox(width: MuxSpacing.gapSm),
               Icon(
                 isExpanded ? Icons.expand_less : Icons.expand_more,

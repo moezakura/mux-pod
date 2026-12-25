@@ -107,7 +107,7 @@ class MuxTokens extends ThemeExtension<MuxTokens> {
 
   /// Floating glass face: Tern's tinted modal/popover material approximated
   /// over Flutter's backdrop blur.
-  Color get glassFill => bg6.withValues(alpha: _isLight ? 0.78 : 0.74);
+  Color get glassFill => bg6.withValues(alpha: _isLight ? 0.64 : 0.60);
 
   /// Backdrop blur sigma for floating glass surfaces.
   double get glassBlurSigma => 24;
@@ -124,6 +124,15 @@ class MuxTokens extends ThemeExtension<MuxTokens> {
   Color get rowFocus => accentRing;
 
   static const String _fontFamily = 'Geist';
+
+  TextStyle get textPageTitle => TextStyle(
+    fontFamily: _fontFamily,
+    fontSize: 23,
+    height: 27 / 23,
+    fontWeight: FontWeight.w600,
+    letterSpacing: -0.62,
+    color: t1,
+  );
 
   TextStyle get textTitle => TextStyle(
     fontFamily: _fontFamily,

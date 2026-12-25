@@ -27,11 +27,12 @@ class MuxKeyRow extends StatelessWidget {
       if (i > 0) content.add(const SizedBox(width: MuxSpacing.gapSm));
       content.add(children[i]);
     }
+    final verticalPad = ((height - 40) / 2).clamp(0.0, 4.0);
     final scroll = SingleChildScrollView(
       controller: controller,
       scrollDirection: Axis.horizontal,
       physics: const ClampingScrollPhysics(),
-      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+      padding: EdgeInsets.symmetric(horizontal: 6, vertical: verticalPad),
       child: Row(mainAxisSize: MainAxisSize.min, children: content),
     );
     Widget result = SizedBox(
@@ -40,7 +41,7 @@ class MuxKeyRow extends StatelessWidget {
         children: [
           Expanded(child: scroll),
           if (trailing != null)
-            Padding(padding: const EdgeInsets.only(right: 8), child: trailing),
+            Padding(padding: const EdgeInsets.only(right: 6), child: trailing),
         ],
       ),
     );
@@ -194,6 +195,7 @@ class _MuxKeyCapState extends State<MuxKeyCap> {
         Widget label = Text(
           widget.label!,
           maxLines: 1,
+          textAlign: TextAlign.center,
           overflow: TextOverflow.ellipsis,
           style: labelStyle,
         );
@@ -227,7 +229,7 @@ class _MuxKeyCapState extends State<MuxKeyCap> {
           maxWidth: widget.maxWidth ?? double.infinity,
         ),
         alignment: Alignment.center,
-        padding: const EdgeInsets.symmetric(horizontal: 8),
+        padding: const EdgeInsets.symmetric(horizontal: 6),
         decoration: BoxDecoration(
           color: background,
           borderRadius: BorderRadius.circular(MuxRadii.rCtl),

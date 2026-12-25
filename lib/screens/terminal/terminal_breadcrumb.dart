@@ -1,3 +1,5 @@
+import 'dart:ui' as ui;
+
 import 'package:flutter/foundation.dart' show ValueListenable;
 import 'package:flutter/material.dart';
 
@@ -116,40 +118,43 @@ class BreadcrumbItem extends StatelessWidget {
         : isSelected
         ? tokens.t1
         : tokens.t2;
-    final content = Padding(
-      padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 4),
-      child: Row(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          if (icon != null) ...[
-            Icon(
-              icon,
-              size: 13,
-              color: isActive ? tokens.accentInk : tokens.t3,
+    final iconInk = isActive ? tokens.accentInk : tokens.t3;
+    final content = ConstrainedBox(
+      constraints: const BoxConstraints(minHeight: MuxSizes.ctlH),
+      child: Padding(
+        padding: const EdgeInsets.symmetric(horizontal: 8),
+        child: Row(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            if (icon != null) ...[
+              Icon(icon, size: 15, color: iconInk),
+              const SizedBox(width: 5),
+            ],
+            ConstrainedBox(
+              constraints: const BoxConstraints(maxWidth: 160),
+              child: Text(
+                label.isEmpty ? '...' : label,
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: tokens.textMeta.copyWith(
+                  color: ink,
+                  fontWeight: isActive || isSelected
+                      ? FontWeight.w500
+                      : FontWeight.w400,
+                ),
+              ),
             ),
-            const SizedBox(width: 4),
+            if (onTap != null) ...[
+              const SizedBox(width: 2),
+              Icon(Icons.expand_more_rounded, size: 14, color: tokens.t4),
+            ],
           ],
-          Text(
-            label.isEmpty ? '...' : label,
-            maxLines: 1,
-            overflow: TextOverflow.ellipsis,
-            style: tokens.textMeta.copyWith(
-              color: ink,
-              fontWeight: isActive || isSelected
-                  ? FontWeight.w600
-                  : FontWeight.w400,
-            ),
-          ),
-          if (onTap != null) ...[
-            const SizedBox(width: 2),
-            Icon(Icons.arrow_drop_down, size: 14, color: tokens.t4),
-          ],
-        ],
+        ),
       ),
     );
     if (onTap == null) return content;
     return MuxPress(
-      borderRadius: MuxRadii.rChip,
+      borderRadius: MuxRadii.rCtl,
       onTap: onTap,
       semanticLabel: label,
       child: content,
@@ -163,11 +168,8 @@ class BreadcrumbSeparator extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Padding(
-      padding: const EdgeInsets.symmetric(horizontal: 2),
-      child: Text(
-        '/',
-        style: context.mux.textMeta.copyWith(color: context.mux.t4),
-      ),
+      padding: const EdgeInsets.symmetric(horizontal: 1),
+      child: Icon(Icons.chevron_right_rounded, size: 15, color: context.mux.t4),
     );
   }
 }
@@ -222,10 +224,6 @@ class TerminalBreadcrumbHeader extends StatelessWidget {
     final l10n = context.l10n;
     final media = MediaQuery.of(context);
     final slim = media.viewInsets.bottom > 0 || media.size.height < 520;
-    final contextParts = [
-      if (data.window != null && data.window!.isNotEmpty) data.window!,
-      if (data.pane != null && data.pane!.isNotEmpty) data.pane!,
-    ];
     final canPop = Navigator.canPop(context);
     final switcherTap =
         onPaneSwitcherTap ?? data.onPaneTap ?? data.onSessionTap;
@@ -259,104 +257,120 @@ class TerminalBreadcrumbHeader extends StatelessWidget {
         ),
     ];
 
-    final statusRow = SizedBox(
-      height: 34,
-      child: Padding(
-        padding: const EdgeInsets.symmetric(horizontal: 8),
-        child: Row(
-          children: [
-            Expanded(
-              child: SingleChildScrollView(
-                scrollDirection: Axis.horizontal,
-                child: Row(
-                  children: [
-                    if (data.window != null) ...[
-                      BreadcrumbItem(
-                        label: data.window!,
-                        icon: Icons.tab,
-                        isSelected: true,
-                        onTap: data.onWindowTap,
+    final showWindow = data.window != null && data.window!.isNotEmpty;
+    final showPane = data.pane != null && data.pane!.isNotEmpty;
+    final statusRow = Container(
+      height: MuxSizes.ctlH,
+      decoration: BoxDecoration(
+        border: Border(bottom: BorderSide(color: tokens.l1, width: 1)),
+      ),
+      child: Row(
+        children: [
+          Expanded(
+            child: SingleChildScrollView(
+              scrollDirection: Axis.horizontal,
+              padding: const EdgeInsets.symmetric(horizontal: 4),
+              child: Row(
+                children: [
+                  if (showWindow)
+                    BreadcrumbItem(
+                      label: data.window!,
+                      icon: Icons.tab,
+                      isSelected: !showPane,
+                      onTap: data.onWindowTap,
+                    ),
+                  if (showWindow && showPane) const BreadcrumbSeparator(),
+                  if (showPane)
+                    BreadcrumbItem(
+                      label: data.pane!,
+                      icon: Icons.terminal,
+                      isSelected: true,
+                      onTap: data.onPaneTap,
+                    ),
+                ],
+              ),
+            ),
+          ),
+          if (mode == TerminalMode.normal &&
+              canSendSpecialKey &&
+              onFileBrowser != null)
+            MuxIconButton(
+              icon: Icons.folder_outlined,
+              tooltip: l10n.termFileBrowser,
+              onPressed: onFileBrowser,
+            ),
+          if (mode != TerminalMode.normal)
+            Tooltip(
+              message: l10n.termTapReturnNormal,
+              child: MuxPress(
+                borderRadius: MuxRadii.rCtl,
+                onTap: onExitToNormalMode,
+                semanticLabel: l10n.termTapReturnNormal,
+                child: ConstrainedBox(
+                  constraints: const BoxConstraints(
+                    minWidth: MuxSizes.ctlH,
+                    minHeight: MuxSizes.ctlH,
+                  ),
+                  child: Center(
+                    child: Container(
+                      height: 28,
+                      padding: const EdgeInsets.symmetric(horizontal: 8),
+                      decoration: BoxDecoration(
+                        color: tokens.warnTint,
+                        borderRadius: BorderRadius.circular(MuxRadii.rChip),
+                        border: Border.all(color: tokens.warnBorder),
                       ),
-                    ],
-                    if (data.window != null && data.pane != null)
-                      const BreadcrumbSeparator(),
-                    if (data.pane != null)
-                      BreadcrumbItem(
-                        label: data.pane!,
-                        icon: Icons.terminal,
-                        onTap: data.onPaneTap,
+                      child: Row(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          Icon(
+                            mode == TerminalMode.scrollSend
+                                ? Icons.swipe_up
+                                : Icons.unfold_more,
+                            size: 13,
+                            color: tokens.warnInk,
+                          ),
+                          const SizedBox(width: 3),
+                          Icon(Icons.close, size: 13, color: tokens.warnInk),
+                        ],
                       ),
-                  ],
+                    ),
+                  ),
                 ),
               ),
             ),
-            if (mode == TerminalMode.normal &&
-                canSendSpecialKey &&
-                onFileBrowser != null)
-              Padding(
-                padding: const EdgeInsets.only(left: 4),
-                child: MuxIconButton(
-                  icon: Icons.folder_outlined,
-                  tooltip: l10n.termFileBrowser,
-                  onPressed: onFileBrowser,
-                  size: 34,
-                  iconSize: 17,
-                ),
+          if (isZoomed)
+            ConstrainedBox(
+              constraints: const BoxConstraints(
+                minWidth: MuxSizes.ctlH,
+                minHeight: MuxSizes.ctlH,
               ),
-            if (mode != TerminalMode.normal)
-              Padding(
-                padding: const EdgeInsets.only(left: 6),
-                child: MuxPress(
-                  borderRadius: MuxRadii.rChip,
-                  onTap: onExitToNormalMode,
-                  semanticLabel: l10n.termTapReturnNormal,
-                  child: Container(
-                    padding: const EdgeInsets.symmetric(
-                      horizontal: 6,
-                      vertical: 4,
-                    ),
-                    decoration: BoxDecoration(
-                      color: tokens.warnTint,
-                      borderRadius: BorderRadius.circular(MuxRadii.rChip),
-                      border: Border.all(color: tokens.warnBorder),
-                    ),
-                    child: Row(
-                      mainAxisSize: MainAxisSize.min,
-                      children: [
-                        Icon(
-                          mode == TerminalMode.scrollSend
-                              ? Icons.swipe_up
-                              : Icons.unfold_more,
-                          size: 12,
-                          color: tokens.warnInk,
-                        ),
-                        const SizedBox(width: 3),
-                        Icon(Icons.close, size: 12, color: tokens.warnInk),
-                      ],
-                    ),
-                  ),
-                ),
-              ),
-            if (isZoomed)
-              Padding(
-                padding: const EdgeInsets.only(left: 6),
+              child: Center(
                 child: Container(
-                  padding: const EdgeInsets.symmetric(
-                    horizontal: 6,
-                    vertical: 4,
-                  ),
+                  height: 28,
+                  padding: const EdgeInsets.symmetric(horizontal: 8),
                   decoration: BoxDecoration(
-                    color: tokens.warnTint,
+                    color: tokens.fill2,
                     borderRadius: BorderRadius.circular(MuxRadii.rChip),
                   ),
-                  child: Text(
-                    '${(effectiveZoom * 100).round()}%',
-                    style: tokens.textCap.copyWith(color: tokens.warnInk),
+                  child: Center(
+                    child: Text(
+                      '${(effectiveZoom * 100).round()}%',
+                      style: tokens.textCap.copyWith(
+                        color: tokens.t2,
+                        fontFeatures: const [ui.FontFeature.tabularFigures()],
+                      ),
+                    ),
                   ),
                 ),
               ),
-            Padding(
-              padding: const EdgeInsets.only(left: 6),
+            ),
+          ConstrainedBox(
+            constraints: const BoxConstraints(
+              minWidth: MuxSizes.ctlH,
+              minHeight: MuxSizes.ctlH,
+            ),
+            child: Center(
               child: ValueListenableBuilder<int>(
                 valueListenable: latencyNotifier,
                 builder: (context, latency, _) => sshState.isReconnecting
@@ -375,14 +389,14 @@ class TerminalBreadcrumbHeader extends StatelessWidget {
                       ),
               ),
             ),
-          ],
-        ),
+          ),
+          const SizedBox(width: 4),
+        ],
       ),
     );
 
     return MuxTopBar(
       title: data.session,
-      subtitle: contextParts.isEmpty ? null : contextParts.join(' · '),
       countBadge: paneCountBadge,
       leading: leading,
       actions: actions,
@@ -390,7 +404,7 @@ class TerminalBreadcrumbHeader extends StatelessWidget {
       bottom: slim
           ? null
           : PreferredSize(
-              preferredSize: const Size.fromHeight(34),
+              preferredSize: const Size.fromHeight(MuxSizes.ctlH),
               child: statusRow,
             ),
     );

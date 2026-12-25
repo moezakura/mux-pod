@@ -310,21 +310,6 @@ void main() {
       expect(specials, ['Up']);
     });
 
-    testWidgets('hide keyboard callback renders a working cap', (tester) async {
-      var hidden = 0;
-      await tester.pumpWidget(customHarness(onHideKeyboard: () => hidden++));
-      await tester.pump();
-
-      expect(find.text('Hide keyboard'), findsOneWidget);
-      await tester.tap(find.text('Hide keyboard'));
-      await tester.pump();
-      expect(hidden, 1);
-
-      await tester.pumpWidget(customHarness());
-      await tester.pump();
-      expect(find.text('Hide keyboard'), findsNothing);
-    });
-
     testWidgets('tapping caps does not steal focus from direct input', (
       tester,
     ) async {

@@ -9,6 +9,7 @@ import '../../../widgets/mux_row.dart';
 import '../licenses_screen.dart';
 import '../search/settings_search_item.dart';
 import '../settings_category.dart';
+import '../widgets/settings_section_header.dart';
 
 /// About（このアプリについて）カテゴリ（フラット・グループ見出しなし）。
 class AboutSection extends ConsumerWidget {
@@ -18,8 +19,7 @@ class AboutSection extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final l10n = context.l10n;
 
-    return MuxSection(
-      showDivider: true,
+    return SettingsGroup(
       children: [
         MuxRow(
           leading: const Icon(Icons.info),

@@ -44,11 +44,27 @@ class MuxTopBar extends StatelessWidget implements PreferredSizeWidget {
         MediaQuery.viewInsetsOf(context).bottom > 0 ||
         MediaQuery.sizeOf(context).height < 520;
     final barHeight = slim ? MuxSizes.topBarSlim : MuxSizes.topBar;
+    final root = leading == null && onTitleTap == null && !slim;
+    final scaler = MediaQuery.textScalerOf(context);
+    final titleStyle =
+        root && scaler.scale(tokens.textPageTitle.fontSize!) <= barHeight * 0.66
+        ? tokens.textPageTitle
+        : tokens.textTitle;
+    final showSubtitle =
+        subtitle != null &&
+        !slim &&
+        scaler.scale(titleStyle.fontSize!) * titleStyle.height! +
+                scaler.scale(tokens.textMeta.fontSize!) *
+                    tokens.textMeta.height! <=
+            barHeight;
 
     Widget titleBlock = ConstrainedBox(
       constraints: const BoxConstraints(minHeight: 44, minWidth: 120),
       child: Padding(
-        padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
+        padding: EdgeInsetsDirectional.only(
+          start: root ? MuxSpacing.pagePad : 8,
+          end: 8,
+        ),
         child: Column(
           mainAxisSize: MainAxisSize.min,
           mainAxisAlignment: MainAxisAlignment.center,
@@ -61,17 +77,31 @@ class MuxTopBar extends StatelessWidget implements PreferredSizeWidget {
                     title,
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
-                    style: tokens.textTitle,
+                    style: titleStyle,
                   ),
                 ),
                 if (countBadge != null)
                   Padding(
                     padding: const EdgeInsets.only(left: 6),
-                    child: Text(
-                      countBadge!,
-                      maxLines: 1,
-                      style: tokens.textMeta.copyWith(
-                        fontFeatures: const [ui.FontFeature.tabularFigures()],
+                    child: DecoratedBox(
+                      decoration: BoxDecoration(
+                        color: tokens.fill2,
+                        borderRadius: BorderRadius.circular(MuxRadii.rChip),
+                      ),
+                      child: Padding(
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: MuxSpacing.gapSm,
+                        ),
+                        child: Text(
+                          countBadge!,
+                          maxLines: 1,
+                          style: tokens.textMeta.copyWith(
+                            color: tokens.t2,
+                            fontFeatures: const [
+                              ui.FontFeature.tabularFigures(),
+                            ],
+                          ),
+                        ),
                       ),
                     ),
                   ),
@@ -86,7 +116,7 @@ class MuxTopBar extends StatelessWidget implements PreferredSizeWidget {
                   ),
               ],
             ),
-            if (subtitle != null && !slim)
+            if (showSubtitle)
               Text(
                 subtitle!,
                 maxLines: 1,
@@ -112,18 +142,22 @@ class MuxTopBar extends StatelessWidget implements PreferredSizeWidget {
       crossAxisAlignment: CrossAxisAlignment.center,
       children: [
         if (leading != null) leading!,
-        Expanded(child: titleBlock),
+        Expanded(child: Semantics(header: true, child: titleBlock)),
         for (final action in visibleActions)
-          SizedBox(
-            width: 44,
-            height: 44,
-            child: Center(
-              child: ConstrainedBox(
-                constraints: const BoxConstraints(minWidth: 44, minHeight: 44),
-                child: action,
-              ),
-            ),
+          SizedBox.square(
+            dimension: MuxSizes.ctlH,
+            child: root && action == visibleActions.last
+                ? DecoratedBox(
+                    decoration: BoxDecoration(
+                      shape: BoxShape.circle,
+                      color: tokens.fill2,
+                    ),
+                    child: action,
+                  )
+                : action,
           ),
+        if (root && visibleActions.isNotEmpty)
+          const SizedBox(width: MuxSpacing.gapSm),
       ],
     );
 

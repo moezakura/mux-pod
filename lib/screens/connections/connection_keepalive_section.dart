@@ -22,53 +22,40 @@ class ConnectionKeepaliveSection extends StatelessWidget {
   Widget build(BuildContext context) {
     final tokens = context.mux;
     return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
+      crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
         ConnectionSectionHeader(title: context.l10n.connSectionKeepalive),
-        Container(
-          decoration: BoxDecoration(
-            color: tokens.bg3,
-            borderRadius: BorderRadius.circular(MuxRadii.rPanel),
-            border: Border.all(color: tokens.l1),
+        ConnectionFieldLabel(label: context.l10n.connKeepaliveTimeout),
+        const SizedBox(height: 8),
+        FormField<String>(
+          initialValue: controller.text,
+          validator: (value) {
+            final text = value?.trim() ?? '';
+            if (text.isEmpty) {
+              return null;
+            }
+            final seconds = int.tryParse(text);
+            if (seconds == null ||
+                seconds < minKeepaliveSeconds ||
+                seconds > maxKeepaliveSeconds) {
+              return context.l10n.connKeepaliveRange;
+            }
+            return null;
+          },
+          builder: (field) => MuxTextField(
+            key: const Key('keepalive_timeout_field'),
+            controller: controller,
+            keyboardType: TextInputType.number,
+            inputFormatters: [FilteringTextInputFormatter.digitsOnly],
+            hintText: '10',
+            errorText: field.errorText,
+            onChanged: field.didChange,
           ),
-          padding: const EdgeInsets.all(16),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              ConnectionFieldLabel(label: context.l10n.connKeepaliveTimeout),
-              const SizedBox(height: 8),
-              FormField<String>(
-                initialValue: controller.text,
-                validator: (value) {
-                  final text = value?.trim() ?? '';
-                  if (text.isEmpty) {
-                    return null;
-                  }
-                  final seconds = int.tryParse(text);
-                  if (seconds == null ||
-                      seconds < minKeepaliveSeconds ||
-                      seconds > maxKeepaliveSeconds) {
-                    return context.l10n.connKeepaliveRange;
-                  }
-                  return null;
-                },
-                builder: (field) => MuxTextField(
-                  key: const Key('keepalive_timeout_field'),
-                  controller: controller,
-                  keyboardType: TextInputType.number,
-                  inputFormatters: [FilteringTextInputFormatter.digitsOnly],
-                  hintText: '10',
-                  errorText: field.errorText,
-                  onChanged: field.didChange,
-                ),
-              ),
-              const SizedBox(height: 6),
-              Text(
-                context.l10n.connKeepaliveHint,
-                style: tokens.textMeta.copyWith(color: tokens.t3),
-              ),
-            ],
-          ),
+        ),
+        const SizedBox(height: 6),
+        Text(
+          context.l10n.connKeepaliveHint,
+          style: tokens.textMeta.copyWith(color: tokens.t3),
         ),
       ],
     );

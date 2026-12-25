@@ -214,7 +214,9 @@ class MultiplexerSelectorSheetState extends State<MultiplexerSelectorSheet> {
     final headerActions = _content?.headerActions ?? widget.headerActions;
     final top = _content?.top ?? widget.top;
     final hasTop = top != null || widget.topExpected;
-    final maxHeight = MediaQuery.sizeOf(context).height * (hasTop ? 0.7 : 0.6);
+    final maxHeight = _loading
+        ? MediaQuery.sizeOf(context).height * (hasTop ? 0.7 : 0.6)
+        : double.infinity;
 
     return ConstrainedBox(
       constraints: BoxConstraints(maxHeight: maxHeight),

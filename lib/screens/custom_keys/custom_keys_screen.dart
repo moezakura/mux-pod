@@ -1,12 +1,14 @@
+import 'dart:ui' as ui;
+
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../l10n/l10n_ext.dart';
 import '../../providers/custom_keys_provider.dart';
 import '../../services/custom_keys/custom_key_button.dart';
 import '../../theme/app_theme.dart';
 import '../../theme/mux_tokens.dart';
 import '../../widgets/dialogs/custom_key_button_editor_dialog.dart';
-import '../../widgets/mux_badge.dart';
 import '../../widgets/mux_button.dart';
 import '../../widgets/mux_press.dart';
 import '../../widgets/mux_row.dart';
@@ -26,78 +28,88 @@ class CustomKeysScreen extends ConsumerWidget {
 
     return Scaffold(
       appBar: MuxTopBar(
-        title: 'Custom Buttons',
+        title: context.l10n.settingsCustomButtons,
         leading: canPop ? const MuxTopBarBackButton() : null,
       ),
-      body: ListView(
-        padding: const EdgeInsets.only(bottom: 24),
-        children: [
-          MuxSection(
-            title: 'Buttons',
-            children: [
-              MuxRow(
-                leading: const Icon(Icons.add),
-                title: '+ Add button',
-                onTap: () => _addButton(context, ref),
-              ),
-              for (final button in state.buttons)
-                MuxRow(
-                  leading: const MuxStatusDot(tone: MuxTone.warn, size: 10),
-                  title: button.label,
-                  subtitle: _stepSummary(button.steps),
-                  trailing: MuxIconButton(
-                    key: Key('delete-${button.id}'),
-                    icon: Icons.delete_outline,
-                    tooltip: 'Delete button',
-                    color: tokens.bad,
-                    onPressed: () => ref
-                        .read(customKeysProvider.notifier)
-                        .deleteButton(button.id),
+      body: SafeArea(
+        top: false,
+        child: Center(
+          child: ConstrainedBox(
+            constraints: const BoxConstraints(maxWidth: 720),
+            child: ListView(
+              padding: const EdgeInsets.only(bottom: 24),
+              children: [
+                MuxSection(
+                  title: 'Buttons',
+                  children: [
+                    MuxRow(
+                      leading: const Icon(Icons.add),
+                      title: context.l10n.customKeysAddButton,
+                      onTap: () => _addButton(context, ref),
+                    ),
+                    for (final button in state.buttons)
+                      MuxRow(
+                        leading: const Icon(Icons.keyboard_outlined),
+                        title: button.label,
+                        subtitle: _stepSummary(button.steps),
+                        trailing: MuxIconButton(
+                          key: Key('delete-${button.id}'),
+                          icon: Icons.delete_outline,
+                          tooltip: 'Delete button',
+                          color: tokens.bad,
+                          onPressed: () => ref
+                              .read(customKeysProvider.notifier)
+                              .deleteButton(button.id),
+                        ),
+                        onTap: () => _editButton(context, ref, button),
+                      ),
+                  ],
+                ),
+                for (var row = 0; row < state.rows.length; row++) ...[
+                  _RowHeader(
+                    title: 'Layout — Row ${row + 1}',
+                    onAdd: () =>
+                        _addButton(context, ref, row: row, toIndex: null),
+                    onDelete: () =>
+                        ref.read(customKeysProvider.notifier).removeRow(row),
+                    addKey: Key('row-$row-add'),
+                    deleteKey: Key('row-$row-delete'),
                   ),
-                  onTap: () => _editButton(context, ref, button),
+                  _buildRowStrip(context, ref, state, row, state.rows[row]),
+                ],
+                MuxSection(
+                  showDivider: false,
+                  children: [
+                    MuxRow(
+                      key: const Key('add-row'),
+                      leading: const Icon(Icons.playlist_add),
+                      title: context.l10n.customKeysAddRow,
+                      enabled: state.rows.length < CustomKeyRows.maxRows,
+                      onTap: state.rows.length >= CustomKeyRows.maxRows
+                          ? null
+                          : () =>
+                                ref.read(customKeysProvider.notifier).addRow(),
+                    ),
+                  ],
                 ),
-            ],
-          ),
-          for (var row = 0; row < state.rows.length; row++) ...[
-            _RowHeader(
-              title: 'Layout — Row ${row + 1}',
-              onAdd: () => _addButton(context, ref, row: row, toIndex: null),
-              onDelete: () =>
-                  ref.read(customKeysProvider.notifier).removeRow(row),
-              addKey: Key('row-$row-add'),
-              deleteKey: Key('row-$row-delete'),
+                MuxSection(
+                  title: 'Unused',
+                  showDivider: false,
+                  children: [
+                    Padding(
+                      padding: const EdgeInsets.fromLTRB(16, 0, 16, 4),
+                      child: Text(
+                        'Drag buttons here to hide them from the bar.',
+                        style: tokens.textMeta,
+                      ),
+                    ),
+                    _buildShelfStrip(context, ref, state, state.unusedTokens()),
+                  ],
+                ),
+              ],
             ),
-            _buildRowStrip(context, ref, state, row, state.rows[row]),
-          ],
-          MuxSection(
-            showDivider: false,
-            children: [
-              MuxRow(
-                key: const Key('add-row'),
-                leading: const Icon(Icons.playlist_add),
-                title: '+ Add row',
-                enabled: state.rows.length < CustomKeyRows.maxRows,
-                onTap: state.rows.length >= CustomKeyRows.maxRows
-                    ? null
-                    : () => ref.read(customKeysProvider.notifier).addRow(),
-              ),
-            ],
           ),
-          MuxSection(
-            title: 'Unused',
-            showDivider: false,
-            children: [
-              Padding(
-                padding: const EdgeInsets.fromLTRB(16, 0, 16, 4),
-                child: Text(
-                  'Drag buttons here to hide them from the bar.',
-                  style: tokens.textMeta,
-                ),
-              ),
-              _buildShelfStrip(context, ref, state, state.unusedTokens()),
-            ],
-          ),
-        ],
+        ),
       ),
     );
   }
@@ -148,7 +160,7 @@ class CustomKeysScreen extends ConsumerWidget {
           padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 8),
           decoration: BoxDecoration(
             borderRadius: BorderRadius.circular(MuxRadii.rCard),
-            color: active ? mux.accentTint : mux.fill1,
+            color: active ? mux.accentTint : mux.bg1,
             border: Border.all(color: active ? mux.accentBorder : mux.l1),
           ),
           // Wrap, never a horizontal scroller: during a drag the strip cannot
@@ -213,8 +225,8 @@ class CustomKeysScreen extends ConsumerWidget {
           constraints: const BoxConstraints(minHeight: 56),
           decoration: BoxDecoration(
             borderRadius: BorderRadius.circular(MuxRadii.rCard),
-            color: active ? mux.accentTint : mux.fill1,
-            border: Border.all(color: active ? mux.accentBorder : mux.l2),
+            color: active ? mux.accentTint : mux.bg1,
+            border: Border.all(color: active ? mux.accentBorder : mux.l1),
           ),
           child: chips.isEmpty
               ? Center(child: Text('No unused buttons', style: mux.textMeta))
@@ -262,13 +274,19 @@ class CustomKeysScreen extends ConsumerWidget {
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
       decoration: BoxDecoration(
-        color: tokens.fill1,
+        color: tokens.fill2,
         borderRadius: BorderRadius.circular(MuxRadii.rCtl),
-        border: Border.all(color: tokens.l1),
+        border: Border.all(color: tokens.l2),
       ),
       child: Text(
         CustomKeyRows.tokenLabel(token) ?? token,
-        style: tokens.textMeta.copyWith(color: tokens.t2, fontFamily: mono),
+        maxLines: 1,
+        overflow: TextOverflow.ellipsis,
+        style: tokens.textMeta.copyWith(
+          color: tokens.t2,
+          fontFamily: mono,
+          fontFeatures: const [ui.FontFeature.tabularFigures()],
+        ),
       ),
     );
   }
@@ -282,9 +300,14 @@ class CustomKeysScreen extends ConsumerWidget {
     final mono = AppTheme.monoTextStyle.fontFamily;
     return MuxPress(
       borderRadius: MuxRadii.rCtl,
+      semanticLabel: button.label,
       onTap: () => _editButton(context, ref, button),
       child: Container(
-        padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
+        constraints: const BoxConstraints(
+          minWidth: MuxSizes.ctlH,
+          minHeight: MuxSizes.ctlH,
+        ),
+        padding: const EdgeInsets.symmetric(horizontal: 10),
         decoration: BoxDecoration(
           color: tokens.fill2,
           borderRadius: BorderRadius.circular(MuxRadii.rCtl),
@@ -295,11 +318,16 @@ class CustomKeysScreen extends ConsumerWidget {
           children: [
             Icon(Icons.tune, size: 14, color: tokens.accentInk),
             const SizedBox(width: MuxSpacing.gapSm),
-            Text(
-              button.label,
-              style: tokens.textMeta.copyWith(
-                color: tokens.t1,
-                fontFamily: mono,
+            Flexible(
+              child: Text(
+                button.label,
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: tokens.textMeta.copyWith(
+                  color: tokens.t1,
+                  fontFamily: mono,
+                  fontFeatures: const [ui.FontFeature.tabularFigures()],
+                ),
               ),
             ),
           ],
@@ -320,7 +348,7 @@ class CustomKeysScreen extends ConsumerWidget {
         final tokens = context.mux;
         return Container(
           width: 12,
-          height: 40,
+          height: MuxSizes.ctlH,
           margin: const EdgeInsets.symmetric(horizontal: 2),
           decoration: BoxDecoration(
             borderRadius: BorderRadius.circular(MuxRadii.rChip),
@@ -436,11 +464,14 @@ class _RowHeader extends StatelessWidget {
       child: Row(
         children: [
           Expanded(
-            child: Text(
-              title,
-              maxLines: 1,
-              overflow: TextOverflow.ellipsis,
-              style: tokens.textSection,
+            child: Semantics(
+              header: true,
+              child: Text(
+                title,
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: tokens.textSection,
+              ),
             ),
           ),
           MuxIconButton(

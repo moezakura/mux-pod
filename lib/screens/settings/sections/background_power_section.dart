@@ -41,9 +41,8 @@ class BackgroundPowerSection extends ConsumerWidget {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        SettingsSectionHeader(title: l10n.settingsBackgroundPower),
-        MuxSection(
-          showDivider: true,
+        SettingsGroup(
+          title: l10n.settingsBackgroundPower,
           children: [
             for (final network in NetworkKind.values)
               MuxRow(

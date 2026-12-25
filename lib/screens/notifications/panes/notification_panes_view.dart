@@ -1,3 +1,5 @@
+import 'dart:ui' as ui;
+
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
@@ -112,13 +114,24 @@ class _NotificationPanesScreenState
           (alert) => _filter.flag == null || alert.primaryFlag == _filter.flag,
         )
         .toList(growable: false);
+    final totalAlerts = alertState.alertPanes.length;
+    final counts = <_AlertFlagFilter, int>{
+      for (final filter in _AlertFlagFilter.values)
+        filter: filter.flag == null
+            ? totalAlerts
+            : alertState.alertPanes
+                  .where((alert) => alert.primaryFlag == filter.flag)
+                  .length,
+    };
 
     return Scaffold(
       appBar: MuxTopBar(
         title: context.l10n.notifAlerts,
+        countBadge: totalAlerts == 0 ? null : '$totalAlerts',
         actions: [_buildRefreshAction(context)],
         bottom: _AlertFilterBar(
           selected: _filter,
+          counts: counts,
           onSelected: (filter) => setState(() => _filter = filter),
         ),
       ),
@@ -163,7 +176,7 @@ class _NotificationPanesScreenState
                       if (index < alerts.length - 1)
                         Container(
                           height: 1,
-                          margin: const EdgeInsets.only(left: 60),
+                          margin: const EdgeInsets.only(left: 62),
                           color: tokens.l1,
                         ),
                     ],
@@ -204,6 +217,11 @@ class _NotificationPanesScreenState
 
   Widget _buildEmptyState(BuildContext context) {
     final tokens = context.mux;
+    final icon = switch (_filter) {
+      _AlertFlagFilter.all || _AlertFlagFilter.bell => Icons.notifications_none,
+      _AlertFlagFilter.activity => Icons.trending_up,
+      _AlertFlagFilter.silence => Icons.notifications_off_outlined,
+    };
     return Center(
       child: Padding(
         padding: const EdgeInsets.symmetric(horizontal: 32),
@@ -211,7 +229,7 @@ class _NotificationPanesScreenState
           mainAxisSize: MainAxisSize.min,
           mainAxisAlignment: MainAxisAlignment.center,
           children: [
-            Icon(Icons.notifications_none, size: 40, color: tokens.t3),
+            Icon(icon, size: 40, color: tokens.t3),
             const SizedBox(height: 12),
             Text(
               context.l10n.notifNoAlerts,
@@ -232,9 +250,14 @@ class _NotificationPanesScreenState
 }
 
 class _AlertFilterBar extends StatelessWidget implements PreferredSizeWidget {
-  const _AlertFilterBar({required this.selected, required this.onSelected});
+  const _AlertFilterBar({
+    required this.selected,
+    required this.counts,
+    required this.onSelected,
+  });
 
   final _AlertFlagFilter selected;
+  final Map<_AlertFlagFilter, int> counts;
   final ValueChanged<_AlertFlagFilter> onSelected;
 
   @override
@@ -257,6 +280,7 @@ class _AlertFilterBar extends StatelessWidget implements PreferredSizeWidget {
                 padding: const EdgeInsets.symmetric(horizontal: 4),
                 child: _AlertFilterPlate(
                   filter: filter,
+                  count: counts[filter] ?? 0,
                   selected: filter == selected,
                   onTap: () => onSelected(filter),
                 ),
@@ -271,11 +295,13 @@ class _AlertFilterBar extends StatelessWidget implements PreferredSizeWidget {
 class _AlertFilterPlate extends StatelessWidget {
   const _AlertFilterPlate({
     required this.filter,
+    required this.count,
     required this.selected,
     required this.onTap,
   });
 
   final _AlertFlagFilter filter;
+  final int count;
   final bool selected;
   final VoidCallback onTap;
 
@@ -310,14 +336,36 @@ class _AlertFilterPlate extends StatelessWidget {
                   color: selected ? tokens.fill3 : null,
                   borderRadius: BorderRadius.circular(MuxRadii.rCtl),
                 ),
-                child: Text(
-                  label,
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                  style: tokens.textMeta.copyWith(
-                    color: selected ? tokens.t1 : tokens.t3,
-                    fontWeight: selected ? FontWeight.w600 : FontWeight.w500,
-                  ),
+                padding: const EdgeInsets.symmetric(horizontal: 6),
+                child: Row(
+                  mainAxisAlignment: MainAxisAlignment.center,
+                  children: [
+                    Flexible(
+                      child: Text(
+                        label,
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: tokens.textMeta.copyWith(
+                          color: selected ? tokens.t1 : tokens.t3,
+                          fontWeight: selected
+                              ? FontWeight.w600
+                              : FontWeight.w500,
+                        ),
+                      ),
+                    ),
+                    if (count > 0) ...[
+                      const SizedBox(width: 4),
+                      Text(
+                        '$count',
+                        maxLines: 1,
+                        style: tokens.textMeta.copyWith(
+                          color: selected ? tokens.t2 : tokens.t3,
+                          fontWeight: FontWeight.w500,
+                          fontFeatures: const [ui.FontFeature.tabularFigures()],
+                        ),
+                      ),
+                    ],
+                  ],
                 ),
               ),
             ),

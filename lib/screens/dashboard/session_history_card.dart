@@ -1,3 +1,5 @@
+import 'dart:ui' as ui;
+
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
@@ -44,7 +46,7 @@ class SessionHistoryCard extends ConsumerWidget {
       direction: DismissDirection.endToStart,
       background: Container(
         alignment: Alignment.centerRight,
-        padding: const EdgeInsets.only(right: 20),
+        padding: const EdgeInsets.only(right: 24),
         color: tokens.badTint,
         child: Row(
           mainAxisSize: MainAxisSize.min,
@@ -53,7 +55,10 @@ class SessionHistoryCard extends ConsumerWidget {
             const SizedBox(width: MuxSpacing.gapSm),
             Text(
               context.l10n.dashRemove,
-              style: tokens.textMeta.copyWith(color: tokens.bad),
+              style: tokens.textSub.copyWith(
+                color: tokens.badInk,
+                fontWeight: FontWeight.w500,
+              ),
             ),
           ],
         ),
@@ -71,30 +76,13 @@ class SessionHistoryCard extends ConsumerWidget {
         onTap: onTap,
         borderRadius: 0,
         child: ConstrainedBox(
-          constraints: const BoxConstraints(minHeight: 64),
+          constraints: const BoxConstraints(minHeight: MuxSizes.rowLg),
           child: Padding(
-            padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 10),
+            padding: const EdgeInsets.fromLTRB(28, 8, 24, 8),
             child: Row(
               children: [
-                DecoratedBox(
-                  decoration: BoxDecoration(
-                    color: isAttached ? tokens.accentTint : tokens.fill2,
-                    borderRadius: BorderRadius.circular(MuxRadii.rCtl),
-                    border: isAttached
-                        ? Border.all(color: tokens.accentBorder)
-                        : null,
-                  ),
-                  child: SizedBox(
-                    width: 36,
-                    height: 36,
-                    child: Icon(
-                      Icons.terminal,
-                      size: 20,
-                      color: isAttached ? tokens.accentInk : tokens.t3,
-                    ),
-                  ),
-                ),
-                const SizedBox(width: MuxSpacing.touchGap),
+                Icon(Icons.terminal, size: 20, color: tokens.t2),
+                const SizedBox(width: 14),
                 Expanded(
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
@@ -105,11 +93,9 @@ class SessionHistoryCard extends ConsumerWidget {
                           Flexible(
                             child: Text(
                               '${session.connectionName}: ${session.sessionName}',
-                              maxLines: 1,
+                              maxLines: 2,
                               overflow: TextOverflow.ellipsis,
-                              style: tokens.textBody.copyWith(
-                                fontWeight: FontWeight.w600,
-                              ),
+                              style: tokens.textTitle,
                             ),
                           ),
                           if (hasDamagedKey) ...[
@@ -127,6 +113,9 @@ class SessionHistoryCard extends ConsumerWidget {
                         children: [
                           MuxStatusDot(
                             tone: isAttached ? MuxTone.ok : MuxTone.muted,
+                            semanticLabel: isAttached
+                                ? context.l10n.connAttached
+                                : context.l10n.connDetached,
                           ),
                           const SizedBox(width: MuxSpacing.gapSm),
                           Flexible(
@@ -137,14 +126,6 @@ class SessionHistoryCard extends ConsumerWidget {
                               style: tokens.textMeta,
                             ),
                           ),
-                          Text(' • ', style: tokens.textMeta),
-                          Text(
-                            _formatRelativeTime(
-                              context.l10n,
-                              session.lastAccessedAt ?? session.connectedAt,
-                            ),
-                            style: tokens.textMeta,
-                          ),
                         ],
                       ),
                       if (hasDamagedKey) ...[
@@ -154,34 +135,43 @@ class SessionHistoryCard extends ConsumerWidget {
                           tone: MuxTone.bad,
                         ),
                       ],
-                      const SizedBox(height: MuxSpacing.gapXs),
-                      Row(
-                        children: [
-                          Text(
-                            context.l10n.appWindowCount(session.windowCount),
-                            style: tokens.textCap,
-                          ),
-                          if (session.lastPaneId != null) ...[
-                            Text(' • ', style: tokens.textCap),
-                            Icon(Icons.history, size: 12, color: tokens.t3),
-                            const SizedBox(width: MuxSpacing.gapXs),
-                            Flexible(
-                              child: Text(
-                                context.l10n.dashLastWindow(
-                                  session.lastWindowIndex ?? 0,
-                                ),
-                                maxLines: 1,
-                                overflow: TextOverflow.ellipsis,
-                                style: tokens.textCap,
-                              ),
-                            ),
-                          ],
-                        ],
-                      ),
                     ],
                   ),
                 ),
                 const SizedBox(width: MuxSpacing.gapMd),
+                ConstrainedBox(
+                  constraints: const BoxConstraints(maxWidth: 96),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.end,
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      Text(
+                        _formatRelativeTime(
+                          context.l10n,
+                          session.lastAccessedAt ?? session.connectedAt,
+                        ),
+                        maxLines: 2,
+                        overflow: TextOverflow.ellipsis,
+                        textAlign: TextAlign.end,
+                        style: tokens.textMeta.copyWith(
+                          fontFeatures: const [ui.FontFeature.tabularFigures()],
+                        ),
+                      ),
+                      const SizedBox(height: MuxSpacing.gapXs),
+                      Text(
+                        _formatWindowsMeta(context),
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        textAlign: TextAlign.end,
+                        style: tokens.textCap.copyWith(
+                          color: tokens.t3,
+                          fontFeatures: const [ui.FontFeature.tabularFigures()],
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+                const SizedBox(width: MuxSpacing.gapSm),
                 Icon(Icons.chevron_right, size: 16, color: tokens.t4),
               ],
             ),
@@ -189,6 +179,13 @@ class SessionHistoryCard extends ConsumerWidget {
         ),
       ),
     );
+  }
+
+  String _formatWindowsMeta(BuildContext context) {
+    final l10n = context.l10n;
+    final count = l10n.appWindowCount(session.windowCount);
+    if (session.lastPaneId == null) return count;
+    return '$count · ${l10n.dashLastWindow(session.lastWindowIndex ?? 0)}';
   }
 
   String _formatRelativeTime(AppLocalizations l10n, DateTime dateTime) {

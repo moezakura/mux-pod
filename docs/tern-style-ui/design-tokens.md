@@ -107,12 +107,13 @@ OKLCH pairs (light 55% L / dark 68% L, chroma 0.10–0.12, hues 255/30/150/75/
 - **Glass** in Tern is a custom GPU `glass()` shader. MuxPod approximates it
   only for floating chrome through `MuxGlass` (`lib/widgets/mux_glass.dart`):
   `BackdropFilter(ImageFilter.blur(...))` with tokens `glassBlurSigma` (24)
-  and `glassFill` (`bg6` at 78% light / 74% dark alpha). Applied to Medium
-  floating `MuxSheet`s (inset 8 / radius 20), `MuxToast` and the key overlay
-  HUD. Large sheets stay opaque `bg6`; content, top bar, bottom nav, key row
-  and terminal grid never blur. Detent changes ramp fill/blur over ~280 ms.
+  and `glassFill` (`bg6` at 64% light / 60% dark alpha). `MuxSheet` keeps
+  the same tint and blur throughout the drag from Medium to Large. Only
+  the backdrop blurs, not the sheet contents. `MuxToast` and the key overlay
+  HUD use the same glass. The top bar, bottom nav, key row and terminal grid
+  stay opaque.
   - Sheet scrim: `sheetScrim` (`t1` at 8% light / black at 30% dark) so the
-    Medium glass backdrop stays visible; heavier `modalDim` (~50–55%) is for
+    glass backdrop stays visible; heavier `modalDim` (~50–55%) is for
     non-sheet loading overlays only.
   - **Fallbacks:** under `MediaQuery.highContrast`, or when positioned in a
     large scrolling area, `MuxGlass` uses opaque `bg6` without a backdrop
@@ -158,7 +159,8 @@ terminal surface with an opaque card or border.
 
 | Role | Size / line | Weight | Use |
 |---|---|---|---|
-| `title` | 17 / 22 | 550 (w600) | Top-bar title, sheet title, nav title |
+| `pageTitle` | 23 / 27 | 600 | Root tab title, with 16 px leading inset |
+| `title` | 17 / 22 | 550 (w600) | Terminal, pushed pages, sheets and compact headers |
 | `text` | 17 / 22 | 400 | Row labels, body in touch lists/forms |
 | `sub` | 15 / 20 | 400–500 | Secondary rows, buttons, pill labels |
 | `meta` | 13 / 18 | 400–500 | Subtitles, section headers, meta, captions |

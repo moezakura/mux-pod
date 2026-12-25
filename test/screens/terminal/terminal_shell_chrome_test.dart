@@ -474,9 +474,10 @@ void main() {
       await TerminalTestScaffold.pumpTerminalScreen(tester);
 
       expect(find.text('mysession'), findsOneWidget);
-      expect(find.text('shell · Pane 0'), findsOneWidget);
+      expect(find.text('shell · Pane 0'), findsNothing);
       expect(find.text('shell'), findsOneWidget);
       expect(find.text('Pane 0'), findsOneWidget);
+      expect(find.byIcon(Icons.chevron_right_rounded), findsOneWidget);
       expect(find.byIcon(Icons.grid_view_rounded), findsOneWidget);
       expect(find.byIcon(Icons.more_horiz), findsOneWidget);
       expect(find.byIcon(Icons.settings), findsOneWidget);

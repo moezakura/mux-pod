@@ -94,16 +94,25 @@ class _MuxNavItem extends StatelessWidget {
                 mainAxisSize: MainAxisSize.min,
                 children: [
                   Icon(icon, size: 23, color: ink),
-                  const SizedBox(height: 2),
-                  Text(
-                    destination.label,
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                    style: tokens.textCap.copyWith(
-                      fontSize: 11,
-                      height: 14 / 11,
-                      fontWeight: selected ? FontWeight.w600 : FontWeight.w500,
-                      color: ink,
+                  const SizedBox(height: MuxSpacing.gapXs),
+                  Flexible(
+                    child: Padding(
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: MuxSpacing.gapXs,
+                      ),
+                      child: FittedBox(
+                        fit: BoxFit.scaleDown,
+                        child: Text(
+                          destination.label,
+                          maxLines: 1,
+                          style: tokens.textCap.copyWith(
+                            fontWeight: selected
+                                ? FontWeight.w600
+                                : FontWeight.w500,
+                            color: ink,
+                          ),
+                        ),
+                      ),
                     ),
                   ),
                 ],

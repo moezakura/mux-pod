@@ -2,10 +2,9 @@ import 'package:flutter/material.dart';
 
 import '../../../l10n/l10n_ext.dart';
 import '../../../providers/notification_panes_provider.dart';
-import '../../../theme/app_theme.dart';
 import '../../../theme/mux_tokens.dart';
 import '../../../widgets/mux_badge.dart';
-import '../../../widgets/mux_press.dart';
+import '../../../widgets/mux_row.dart';
 import 'alert_flag_style.dart';
 
 /// Flat alert row with tap-to-jump and swipe-to-dismiss actions.
@@ -24,14 +23,17 @@ class AlertPaneCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final tokens = context.mux;
+    final l10n = context.l10n;
     final flag = alert.primaryFlag;
     final tone = alertFlagTone(flag);
-    final mono = AppTheme.monoTextStyle.fontFamily;
+    final position =
+        '${l10n.notifWindowPosition(alert.windowIndex, alert.windowName)}'
+        '${l10n.notifPanePosition(alert.paneIndex)}';
     final meta = [
-      context.l10n.notifWindowPosition(alert.windowIndex, alert.windowName),
-      context.l10n.notifPanePosition(alert.paneIndex),
-      if (alert.currentCommand != null) ' • ${alert.currentCommand}',
-    ].join();
+      alert.host,
+      position,
+      if (alert.currentCommand != null) alert.currentCommand!,
+    ].join(' • ');
 
     return Dismissible(
       key: Key(alert.key),
@@ -47,83 +49,28 @@ class AlertPaneCard extends StatelessWidget {
             Icon(Icons.notifications_off, size: 18, color: tokens.badInk),
             const SizedBox(width: 6),
             Text(
-              context.l10n.notifDismiss,
+              l10n.notifDismiss,
               style: tokens.textCap.copyWith(color: tokens.badInk),
             ),
           ],
         ),
       ),
-      child: MuxPress(
-        borderRadius: 0,
-        onTap: onTap,
-        child: ConstrainedBox(
-          constraints: const BoxConstraints(minHeight: MuxSizes.rowLg),
-          child: Padding(
-            padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 10),
-            child: Row(
-              children: [
-                Container(
-                  width: 32,
-                  height: 32,
-                  decoration: BoxDecoration(
-                    color: alertFlagBackgroundColor(tokens, flag),
-                    borderRadius: BorderRadius.circular(MuxRadii.rCtl),
-                    border: Border.all(
-                      color: alertFlagBorderColor(tokens, flag),
-                    ),
-                  ),
-                  child: Icon(
-                    alertFlagIcon(flag),
-                    size: 18,
-                    color: alertFlagIconColor(tokens, flag),
-                  ),
-                ),
-                const SizedBox(width: 12),
-                Expanded(
-                  child: Column(
-                    mainAxisSize: MainAxisSize.min,
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Row(
-                        children: [
-                          Expanded(
-                            child: Text(
-                              '${alert.connectionName}: ${alert.sessionName}',
-                              style: tokens.textBody.copyWith(
-                                fontWeight: FontWeight.w500,
-                              ),
-                              maxLines: 1,
-                              overflow: TextOverflow.ellipsis,
-                            ),
-                          ),
-                          const SizedBox(width: 8),
-                          MuxBadge(
-                            label: alertFlagLabel(context.l10n, flag),
-                            tone: tone,
-                          ),
-                        ],
-                      ),
-                      const SizedBox(height: 2),
-                      Text(
-                        alert.host,
-                        style: tokens.textMeta.copyWith(fontFamily: mono),
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                      ),
-                      const SizedBox(height: 2),
-                      Text(
-                        meta,
-                        style: tokens.textMeta.copyWith(fontFamily: mono),
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                      ),
-                    ],
-                  ),
-                ),
-              ],
+      child: MuxRow(
+        leading: SizedBox(
+          width: 20,
+          height: 20,
+          child: Center(
+            child: MuxStatusDot(
+              tone: tone,
+              size: 8,
+              semanticLabel: alertFlagLabel(l10n, flag),
             ),
           ),
         ),
+        title: '${alert.connectionName}: ${alert.sessionName}',
+        subtitle: meta,
+        trailing: MuxBadge(label: alertFlagLabel(l10n, flag), tone: tone),
+        onTap: onTap,
       ),
     );
   }

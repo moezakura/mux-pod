@@ -63,6 +63,7 @@ import 'terminal_screen_access_impl.dart' show TerminalScreenAccessImpl;
 import 'terminal_root_bindings.dart' show TerminalScreenAdapter;
 import 'terminal_view_shell.dart' show TerminalViewShell;
 import 'widgets/ansi_text_view.dart' show AnsiTextViewState;
+import 'widgets/kitty_channel.dart';
 
 /// ターミナル画面（公開 API・コンストラクタは HEAD と同一）。
 class TerminalScreen extends ConsumerStatefulWidget {
@@ -658,7 +659,7 @@ class _TerminalScreenState extends ConsumerState<TerminalScreen>
                   }
                 }
         : null;
-    return TerminalViewShell(
+    final shell = TerminalViewShell(
       viewNotifier: runtime.viewNotifier,
       herdrDisplayNotifier: _adapter.herdr.displayNotifier,
       herdrPaneIndicatorNotifier: _adapter.herdr.indicatorNotifier,
@@ -712,7 +713,6 @@ class _TerminalScreenState extends ConsumerState<TerminalScreen>
       onHistory: input.enterSelectMode,
       onPaste: () => input.pasteFromClipboard(),
       canPaste: runtime.can(const PaneCapabilities(paste: true)),
-      onHideKeyboard: () => FocusManager.instance.primaryFocus?.unfocus(),
       onFileBrowser: () => _adapter.transfer.handleFileBrowser(),
       onRetryNow: () => _adapter.connection.retryConnection(),
       headerLink: _reconnectUi.headerLink,
@@ -735,6 +735,10 @@ class _TerminalScreenState extends ConsumerState<TerminalScreen>
       onImagePickRequested: () => _adapter.transfer.handleImageTransfer(),
       onCustomButtonEdit: (button) => input.editCustomButton(button, context),
       onManageCustomKeys: () => input.openCustomKeysScreen(context),
+    );
+    return TerminalGraphics(
+      enabled: runtime.backendKind == MultiplexerBackendKind.tmux,
+      child: shell,
     );
   }
 }

@@ -119,7 +119,7 @@ class CmdInputButton extends StatelessWidget {
       icon: Icons.keyboard,
       label: 'Cmd',
       onTap: () => onTap?.call(),
-      minWidth: 64,
+      minWidth: 60,
       semanticLabel: 'Cmd',
     );
   }

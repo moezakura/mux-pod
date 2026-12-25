@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import '../../../l10n/l10n_ext.dart';
+import '../../../theme/mux_tokens.dart';
 import '../../../widgets/mux_row.dart';
 import '../settings_category.dart';
 
@@ -11,8 +12,13 @@ import '../settings_category.dart';
 /// [onCategorySelected] で外部から注入する。
 class SettingsCategoryList extends StatelessWidget {
   final ValueChanged<SettingsCategory> onCategorySelected;
+  final SettingsCategory? selected;
 
-  const SettingsCategoryList({super.key, required this.onCategorySelected});
+  const SettingsCategoryList({
+    super.key,
+    required this.onCategorySelected,
+    this.selected,
+  });
 
   @override
   Widget build(BuildContext context) {
@@ -23,7 +29,9 @@ class SettingsCategoryList extends StatelessWidget {
           MuxRow(
             leading: Icon(category.icon, size: 20),
             title: category.labelKey(l10n),
+            selected: category == selected,
             showChevron: true,
+            minHeight: MuxSizes.rowLg,
             onTap: () => onCategorySelected(category),
           ),
       ],

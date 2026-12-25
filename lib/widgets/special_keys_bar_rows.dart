@@ -42,24 +42,25 @@ class DirectInputRow extends StatelessWidget {
   Widget build(BuildContext context) {
     final tokens = context.mux;
     return Padding(
-      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+      padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
       child: Focus(
         onKeyEvent: engine.handleHardwareKeyEvent,
         child: Container(
           height: 40,
           decoration: BoxDecoration(
-            color: tokens.fill2,
+            color: tokens.bg1,
             borderRadius: BorderRadius.circular(MuxRadii.rCtl),
-            border: Border.all(color: tokens.l2),
+            border: Border.all(color: tokens.l1),
           ),
           child: Row(
             children: [
               Container(
                 margin: const EdgeInsets.only(left: 8),
-                padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 3),
+                padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
                 decoration: BoxDecoration(
-                  color: tokens.ok.withValues(alpha: 0.16),
+                  color: tokens.okTint,
                   borderRadius: BorderRadius.circular(MuxRadii.rChip),
+                  border: Border.all(color: tokens.okBorder),
                 ),
                 child: Row(
                   mainAxisSize: MainAxisSize.min,
@@ -74,13 +75,16 @@ class DirectInputRow extends StatelessWidget {
                     ),
                     const SizedBox(width: 4),
                     Text(
-                      'LIVE',
-                      style: tokens.textCap.copyWith(color: tokens.okInk),
+                      'Live',
+                      style: tokens.textCap.copyWith(
+                        fontWeight: FontWeight.w500,
+                        color: tokens.okInk,
+                      ),
                     ),
                   ],
                 ),
               ),
-              const SizedBox(width: 8),
+              const SizedBox(width: 4),
               Expanded(
                 child: TextField(
                   controller: engine.controller,
@@ -106,7 +110,7 @@ class DirectInputRow extends StatelessWidget {
                     border: InputBorder.none,
                     contentPadding: const EdgeInsets.symmetric(
                       horizontal: 8,
-                      vertical: 10,
+                      vertical: 8,
                     ),
                     isDense: true,
                   ),

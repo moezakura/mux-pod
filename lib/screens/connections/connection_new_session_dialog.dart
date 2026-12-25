@@ -67,25 +67,14 @@ class NewSessionDialogState extends State<NewSessionDialog> {
     final l10n = context.l10n;
     return MuxSheet(
       title: l10n.connNewSession,
-      foot: Row(
-        children: [
-          Expanded(
-            child: MuxButton(
-              label: l10n.connCancel,
-              variant: MuxButtonVariant.quiet,
-              onPressed: () => Navigator.pop(context),
-            ),
-          ),
-          const SizedBox(width: 12),
-          Expanded(
-            child: MuxButton(
-              label: l10n.connCreate,
-              variant: MuxButtonVariant.primary,
-              minHeight: 50,
-              onPressed: _submit,
-            ),
-          ),
-        ],
+      cancelLabel: l10n.connCancel,
+      onCancel: () => Navigator.pop(context),
+      foot: MuxButton(
+        label: l10n.connCreate,
+        variant: MuxButtonVariant.primary,
+        expanded: true,
+        minHeight: 50,
+        onPressed: _submit,
       ),
       child: Form(
         key: _formKey,

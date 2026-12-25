@@ -138,7 +138,8 @@ class _MuxButtonSurfaceState extends State<_MuxButtonSurface> {
 
     final text = Text(
       widget.label,
-      maxLines: 1,
+      textAlign: TextAlign.center,
+      maxLines: widget.expanded ? 2 : 1,
       overflow: TextOverflow.ellipsis,
       style: labelStyle,
     );
@@ -151,7 +152,7 @@ class _MuxButtonSurfaceState extends State<_MuxButtonSurface> {
           Icon(widget.icon, size: 17, color: foreground),
           const SizedBox(width: 8),
         ],
-        if (widget.expanded) Flexible(child: text) else text,
+        Flexible(child: text),
       ],
     );
 
@@ -184,7 +185,11 @@ class _MuxButtonSurfaceState extends State<_MuxButtonSurface> {
                 : MuxMotion.pressFade,
             curve: MuxMotion.out,
             constraints: BoxConstraints(minHeight: height),
-            padding: const EdgeInsets.symmetric(horizontal: 16),
+            padding: EdgeInsets.symmetric(
+              horizontal: widget.expanded
+                  ? MuxSpacing.cardIn
+                  : MuxSpacing.pagePad,
+            ),
             decoration: BoxDecoration(
               color: background ?? Colors.transparent,
               borderRadius: radius,

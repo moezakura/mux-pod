@@ -109,7 +109,7 @@ void main() {
       await tester.enterText(find.byType(TextField).at(6), 'password');
       await tester.pump();
 
-      await tester.tap(find.text('TEST CONNECTION'));
+      await tester.tap(find.text('Test connection'));
       await tester.pumpAndSettle();
 
       // 修正後: tmux と揃えて l10n.connTestSuccessHerdr の文言が表示される
@@ -136,7 +136,7 @@ void main() {
       await tester.enterText(find.byType(TextField).at(6), 'password');
       await tester.pump();
 
-      await tester.tap(find.text('TEST CONNECTION'));
+      await tester.tap(find.text('Test connection'));
       await tester.pumpAndSettle();
 
       expect(

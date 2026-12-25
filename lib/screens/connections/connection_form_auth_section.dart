@@ -4,6 +4,7 @@ import '../../l10n/l10n_ext.dart';
 import '../../providers/key_provider.dart';
 import '../../theme/mux_tokens.dart';
 import '../../widgets/mux_button.dart';
+import '../../widgets/mux_segmented_control.dart';
 import 'connection_form_components.dart';
 
 class ConnectionAuthSection extends StatelessWidget {
@@ -32,54 +33,30 @@ class ConnectionAuthSection extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final tokens = context.mux;
     final l10n = context.l10n;
     return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
+      crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
         ConnectionSectionHeader(title: l10n.connSectionAuth),
-        Container(
-          decoration: BoxDecoration(
-            color: tokens.bg3,
-            borderRadius: BorderRadius.circular(MuxRadii.rPanel),
-            border: Border.all(color: tokens.l1),
-          ),
-          padding: const EdgeInsets.all(MuxSpacing.gapLg),
-          child: Column(
-            children: [
-              Row(
-                children: [
-                  Expanded(
-                    child: MuxButton(
-                      label: l10n.connAuthPassword,
-                      variant: authMethod == 'password'
-                          ? MuxButtonVariant.primary
-                          : MuxButtonVariant.default_,
-                      expanded: true,
-                      onPressed: () => onAuthMethodChanged('password'),
-                    ),
-                  ),
-                  const SizedBox(width: MuxSpacing.gapSm),
-                  Expanded(
-                    child: MuxButton(
-                      label: l10n.connAuthPrivateKey,
-                      variant: authMethod == 'key'
-                          ? MuxButtonVariant.primary
-                          : MuxButtonVariant.default_,
-                      expanded: true,
-                      onPressed: () => onAuthMethodChanged('key'),
-                    ),
-                  ),
-                ],
-              ),
-              const SizedBox(height: 16),
-              if (authMethod == 'password')
-                _buildPasswordInput(context)
-              else
-                _buildKeyDropdown(context, keysState),
-            ],
-          ),
+        MuxSegmentedControl(
+          segments: [
+            MuxSegment(
+              label: l10n.connAuthPassword,
+              selected: authMethod == 'password',
+              onTap: () => onAuthMethodChanged('password'),
+            ),
+            MuxSegment(
+              label: l10n.connAuthPrivateKey,
+              selected: authMethod == 'key',
+              onTap: () => onAuthMethodChanged('key'),
+            ),
+          ],
         ),
+        const SizedBox(height: 16),
+        if (authMethod == 'password')
+          _buildPasswordInput(context)
+        else
+          _buildKeyDropdown(context, keysState),
       ],
     );
   }

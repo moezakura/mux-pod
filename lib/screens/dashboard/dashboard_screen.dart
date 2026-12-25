@@ -22,13 +22,14 @@ class DashboardScreen extends ConsumerWidget {
     final l10n = context.l10n;
 
     return Scaffold(
-      backgroundColor: tokens.bg1,
+      backgroundColor: tokens.bg2,
       appBar: MuxTopBar(
         title: l10n.dashTitle,
         subtitle: l10n.dashSubtitle,
         actions: [
           MuxIconButton(
             icon: Icons.add,
+            color: tokens.accentInk,
             tooltip: l10n.dashAddServer,
             onPressed: () => _addNewConnection(context),
           ),
@@ -37,7 +38,7 @@ class DashboardScreen extends ConsumerWidget {
       body: sessions.isEmpty
           ? _buildEmptyState(context)
           : ListView(
-              padding: const EdgeInsets.only(bottom: MuxSpacing.pagePad),
+              padding: const EdgeInsets.only(bottom: 24),
               children: [
                 MuxSection(
                   title: l10n.dashRecentSessions,

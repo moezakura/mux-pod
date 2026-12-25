@@ -1593,6 +1593,8 @@
   "settingsGroupInput": "入力",
   "settingsGroupScrollSend": "スクロール送信",
   "settingsCustomButtons": "カスタムボタン",
+  "customKeysAddButton": "ボタンを追加",
+  "customKeysAddRow": "行を追加",
   "settingsCustomButtonsDescription": "キーバーにボタンとアクションシーケンスを追加",
   "settingsClearHostKeys": "SSHホストキーをクリア",
   "settingsClearHostKeysDescription": "保存済みのサーバーフィンガープリントをリセット",

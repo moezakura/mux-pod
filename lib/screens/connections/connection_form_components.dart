@@ -3,72 +3,6 @@ import 'package:flutter/material.dart';
 import '../../theme/mux_tokens.dart';
 import '../../widgets/mux_text_field.dart';
 
-class ConnectionInputStyle {
-  const ConnectionInputStyle._();
-
-  static InputDecoration decoration({
-    required String hintText,
-    required TextStyle hintStyle,
-    required Color fillColor,
-    required Color outlineColor,
-    required Color primaryColor,
-    Widget? prefixIcon,
-    Widget? suffixIcon,
-  }) {
-    return InputDecoration(
-      hintText: hintText,
-      hintStyle: hintStyle,
-      prefixIcon: prefixIcon,
-      suffixIcon: suffixIcon,
-      filled: true,
-      fillColor: fillColor,
-      border: OutlineInputBorder(
-        borderRadius: BorderRadius.circular(12),
-        borderSide: BorderSide(color: outlineColor),
-      ),
-      enabledBorder: OutlineInputBorder(
-        borderRadius: BorderRadius.circular(12),
-        borderSide: BorderSide(color: outlineColor),
-      ),
-      focusedBorder: OutlineInputBorder(
-        borderRadius: BorderRadius.circular(12),
-        borderSide: BorderSide(color: primaryColor),
-      ),
-      contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
-    );
-  }
-
-  static InputDecoration borderlessDecoration({
-    String? hintText,
-    TextStyle? hintStyle,
-    required Color fillColor,
-    Color? primaryColor,
-    Widget? prefixIcon,
-    Widget? suffixIcon,
-    bool showFocusedBorder = false,
-  }) {
-    return InputDecoration(
-      hintText: hintText,
-      hintStyle: hintStyle,
-      prefixIcon: prefixIcon,
-      suffixIcon: suffixIcon,
-      filled: true,
-      fillColor: fillColor,
-      border: OutlineInputBorder(
-        borderRadius: BorderRadius.circular(12),
-        borderSide: BorderSide.none,
-      ),
-      focusedBorder: showFocusedBorder
-          ? OutlineInputBorder(
-              borderRadius: BorderRadius.circular(12),
-              borderSide: BorderSide(color: primaryColor!),
-            )
-          : null,
-      contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
-    );
-  }
-}
-
 class ConnectionTextField extends StatelessWidget {
   const ConnectionTextField({
     super.key,
@@ -124,10 +58,13 @@ class ConnectionSectionHeader extends StatelessWidget {
   Widget build(BuildContext context) {
     final tokens = context.mux;
     return Padding(
-      padding: const EdgeInsets.only(left: 4, bottom: 8),
-      child: Text(
-        title.toUpperCase(),
-        style: tokens.textSection.copyWith(color: tokens.t3),
+      padding: const EdgeInsets.only(bottom: 8),
+      child: Semantics(
+        header: true,
+        child: Text(
+          title,
+          style: tokens.textSection.copyWith(color: tokens.t3),
+        ),
       ),
     );
   }
@@ -141,9 +78,6 @@ class ConnectionFieldLabel extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final tokens = context.mux;
-    return Text(
-      label.toUpperCase(),
-      style: tokens.textMeta.copyWith(color: tokens.t3),
-    );
+    return Text(label, style: tokens.textSection.copyWith(color: tokens.t2));
   }
 }

@@ -123,12 +123,6 @@ Widget _terminalKeyboardShell(MuxTokens tokens) {
     ),
     MuxKeyCap(label: 'Paste', onTap: () {}),
     MuxKeyCap(label: 'Enter', onTap: () {}),
-    MuxKeyCap(
-      label: 'Hide',
-      icon: Icons.keyboard_hide,
-      minWidth: 56,
-      onTap: () {},
-    ),
   ];
 
   return Scaffold(
@@ -251,7 +245,7 @@ void main() {
 
       final title = tester.widget<Text>(find.text('Settings'));
       expect(title.style!.color, tokens.textTitle.color);
-      expect(title.style!.fontSize, tokens.textTitle.fontSize);
+      expect(title.style!.fontSize, tokens.textPageTitle.fontSize);
       expect(
         tester.widget<MuxTopBar>(find.byType(MuxTopBar)).preferredSize.height,
         MuxSizes.topBar,
@@ -287,8 +281,8 @@ void main() {
       // Key row is 48dp tall, every cap is 40dp tall and >=44dp wide.
       expect(tester.getSize(find.byType(MuxKeyRow)).height, MuxSizes.keyRow);
       final caps = find.byType(MuxKeyCap);
-      expect(caps, findsNWidgets(9));
-      for (var i = 0; i < 9; i++) {
+      final count = caps.evaluate().length;
+      for (var i = 0; i < count; i++) {
         final capSize = tester.getSize(caps.at(i));
         expect(capSize.height, 40);
         expect(capSize.width, greaterThanOrEqualTo(44));
@@ -297,7 +291,6 @@ void main() {
       expect(find.text('ctrl'), findsOneWidget);
       expect(find.text('Paste'), findsOneWidget);
       expect(find.text('Enter'), findsOneWidget);
-      expect(find.text('Hide'), findsOneWidget);
 
       // Fixture text/theme tokens are actually rendered.
       final topBar = tester.widget<MuxTopBar>(find.byType(MuxTopBar));

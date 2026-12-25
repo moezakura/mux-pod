@@ -27,7 +27,6 @@ class SpecialKeysBar extends StatefulWidget {
   final void Function(CustomKeyButton)? onCustomButtonEdit;
   final VoidCallback? onManageButtons;
   final VoidCallback? onHistory;
-  final VoidCallback? onHideKeyboard;
 
   const SpecialKeysBar({
     super.key,
@@ -45,7 +44,6 @@ class SpecialKeysBar extends StatefulWidget {
     this.onCustomButtonEdit,
     this.onManageButtons,
     this.onHistory,
-    this.onHideKeyboard,
   });
 
   @override
@@ -181,7 +179,6 @@ class _SpecialKeysBarState extends State<SpecialKeysBar> {
       onImagePickRequested: widget.onImagePickRequested,
       onCustomButtonEdit: widget.onCustomButtonEdit,
       onHistory: widget.onHistory,
-      onHideKeyboard: widget.onHideKeyboard,
       sendSpecialKey: _sendSpecialKey,
       sendLiteralKey: _sendLiteralKey,
       sendChord: _sendChord,
@@ -189,15 +186,12 @@ class _SpecialKeysBarState extends State<SpecialKeysBar> {
 
     final visibleRows = layout.visibleRows;
     final ctrlHostRow = visibleRows.indexWhere((row) => row.contains('ctrl'));
-    final hideHostRow = widget.onHideKeyboard == null
-        ? -1
-        : visibleRows.lastIndexWhere((row) => row.isNotEmpty);
 
     return TextFieldTapRegion(
       child: Container(
         decoration: BoxDecoration(
           color: tokens.bg3,
-          border: Border(top: BorderSide(color: tokens.l2, width: 1)),
+          border: Border(top: BorderSide(color: tokens.l1, width: 1)),
         ),
         child: SafeArea(
           top: false,
@@ -211,7 +205,6 @@ class _SpecialKeysBarState extends State<SpecialKeysBar> {
                     row,
                     visibleRows[row],
                     hostsPencil: row == layout.pencilHost,
-                    addHide: row == hideHostRow,
                     tokenView: tokenView,
                   )
                 else
@@ -220,7 +213,6 @@ class _SpecialKeysBarState extends State<SpecialKeysBar> {
                     row,
                     visibleRows[row],
                     hostsPencil: row == layout.pencilHost,
-                    addHide: row == hideHostRow,
                     tokenView: tokenView,
                   ),
               if (layout.pencilHost < 0)
@@ -238,18 +230,17 @@ class _SpecialKeysBarState extends State<SpecialKeysBar> {
     int row,
     List<String> tokens, {
     required bool hostsPencil,
-    required bool addHide,
     required SpecialKeysTokenView tokenView,
   }) {
-    if (tokens.isEmpty && !hostsPencil && !addHide) {
+    if (tokens.isEmpty && !hostsPencil) {
       return const SizedBox.shrink();
     }
     final children = <Widget>[
       for (final token in tokens) tokenView.build(context, token, height: 40),
-      if (addHide) tokenView.build(context, 'hide_keyboard', height: 40),
     ];
     return MuxKeyRow(
       controller: _scrollers.controllerAt(row),
+      height: 44,
       trailing: hostsPencil
           ? ManageButton(onTap: widget.onManageButtons)
           : null,
@@ -262,7 +253,6 @@ class _SpecialKeysBarState extends State<SpecialKeysBar> {
     int row,
     List<String> tokens, {
     required bool hostsPencil,
-    required bool addHide,
     required SpecialKeysTokenView tokenView,
   }) {
     final customTokens = tokens
@@ -305,12 +295,9 @@ class _SpecialKeysBarState extends State<SpecialKeysBar> {
         active: _modifiers.ctrl,
       ),
     );
-    if (addHide) {
-      children.add(tokenView.build(context, 'hide_keyboard', height: 40));
-    }
-
     return MuxKeyRow(
       controller: _scrollers.controllerAt(row),
+      height: 44,
       trailing: hostsPencil
           ? ManageButton(onTap: widget.onManageButtons)
           : null,
@@ -361,11 +348,9 @@ class _SpecialKeysBarState extends State<SpecialKeysBar> {
     required SpecialKeysTokenView tokenView,
   }) {
     return MuxKeyRow(
+      height: 44,
       trailing: ManageButton(onTap: widget.onManageButtons),
-      children: [
-        if (widget.onHideKeyboard != null)
-          tokenView.build(context, 'hide_keyboard', height: 40),
-      ],
+      children: const [],
     );
   }
 }

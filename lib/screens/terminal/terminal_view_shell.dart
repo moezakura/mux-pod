@@ -139,7 +139,6 @@ class TerminalViewShell extends ConsumerWidget {
   final VoidCallback? onPaste;
   final bool canPaste;
   final VoidCallback? onNewWindow;
-  final VoidCallback? onHideKeyboard;
 
   const TerminalViewShell({
     super.key,
@@ -216,7 +215,6 @@ class TerminalViewShell extends ConsumerWidget {
     this.onPaste,
     this.canPaste = false,
     this.onNewWindow,
-    this.onHideKeyboard,
   });
 
   @override
@@ -330,7 +328,6 @@ class TerminalViewShell extends ConsumerWidget {
                   onCustomButtonEdit: onCustomButtonEdit,
                   onManageCustomKeys: onManageCustomKeys,
                   onHistory: onHistory,
-                  onHideKeyboard: onHideKeyboard,
                 ),
             ],
           ),

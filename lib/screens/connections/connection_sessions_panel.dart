@@ -48,7 +48,7 @@ class ExpandedSessionsPanel extends StatelessWidget {
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
         Padding(
-          padding: const EdgeInsets.only(top: 12, bottom: 4),
+          padding: const EdgeInsets.fromLTRB(62, 10, 8, 2),
           child: Row(
             children: [
               Expanded(
@@ -67,80 +67,93 @@ class ExpandedSessionsPanel extends StatelessWidget {
             ],
           ),
         ),
-        if (isLoading)
-          const Padding(
-            padding: EdgeInsets.symmetric(vertical: 16),
-            child: Center(
-              child: SizedBox(
-                width: 20,
-                height: 20,
-                child: CircularProgressIndicator(strokeWidth: 2),
-              ),
-            ),
-          )
-        else if (sessionError != null)
-          Padding(
-            padding: const EdgeInsets.symmetric(vertical: 12),
-            child: Text(
-              sessionError!,
-              style: tokens.textMeta.copyWith(color: tokens.bad),
-            ),
-          )
-        else if (sessions.isEmpty)
-          Padding(
-            padding: const EdgeInsets.symmetric(vertical: 12),
-            child: Text(
-              _isHerdr
-                  ? context.l10n.connNoWorkspacesFound
-                  : context.l10n.connNoSessionsFound,
-              style: tokens.textMeta,
-            ),
-          )
-        else
-          MuxSection(
-            showDivider: true,
-            dividerIndent: 34,
-            children: _buildSessionRows(),
-          ),
+        _buildSessionTree(context),
         Padding(
-          padding: const EdgeInsets.symmetric(vertical: 8),
-          child: MuxButton(
-            label: _isHerdr
-                ? context.l10n.connNewWorkspace
-                : context.l10n.connNewSession,
-            icon: Icons.add,
-            variant: MuxButtonVariant.primary,
-            expanded: true,
-            onPressed: onNewSession,
-          ),
+          padding: const EdgeInsets.only(left: 62),
+          child: Container(height: 1, color: tokens.l1),
         ),
-        Container(height: 1, color: tokens.l1),
-        Padding(
-          padding: const EdgeInsets.symmetric(vertical: 8),
-          child: Row(
-            children: [
-              Expanded(
-                child: MuxButton(
-                  label: context.l10n.connEdit,
-                  icon: Icons.edit,
-                  variant: MuxButtonVariant.quiet,
-                  expanded: true,
-                  onPressed: onEdit,
-                ),
-              ),
-              const SizedBox(width: MuxSpacing.gapSm),
-              Expanded(
-                child: MuxButton(
-                  label: context.l10n.connDelete,
-                  icon: Icons.delete,
-                  variant: MuxButtonVariant.danger,
-                  expanded: true,
-                  onPressed: onDelete,
-                ),
-              ),
-            ],
-          ),
+        MuxSection(
+          children: [
+            MuxRow(
+              leading: const Icon(Icons.add),
+              title: _isHerdr
+                  ? context.l10n.connNewWorkspace
+                  : context.l10n.connNewSession,
+              onTap: onNewSession,
+            ),
+            MuxRow(
+              leading: const Icon(Icons.edit_outlined),
+              title: context.l10n.connEdit,
+              onTap: onEdit,
+            ),
+            MuxRow(
+              leading: const Icon(Icons.delete_outline),
+              title: context.l10n.connDelete,
+              destructive: true,
+              onTap: onDelete,
+            ),
+          ],
         ),
+      ],
+    );
+  }
+
+  Widget _buildSessionTree(BuildContext context) {
+    final tokens = context.mux;
+    final Widget content;
+    if (isLoading) {
+      content = const Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [_SessionSkeletonRow(), _SessionSkeletonRow()],
+      );
+    } else if (sessionError != null) {
+      content = Padding(
+        padding: const EdgeInsets.fromLTRB(62, 10, 24, 12),
+        child: Row(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Icon(Icons.warning_amber, size: 16, color: tokens.bad),
+            const SizedBox(width: MuxSpacing.gapSm),
+            Expanded(
+              child: Text(
+                sessionError!,
+                style: tokens.textMeta.copyWith(color: tokens.badInk),
+              ),
+            ),
+          ],
+        ),
+      );
+    } else if (sessions.isEmpty) {
+      content = Padding(
+        padding: const EdgeInsets.fromLTRB(62, 10, 24, 12),
+        child: Text(
+          _isHerdr
+              ? context.l10n.connNoWorkspacesFound
+              : context.l10n.connNoSessionsFound,
+          style: tokens.textMeta,
+        ),
+      );
+    } else {
+      content = Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: _buildSessionRows(),
+      );
+    }
+
+    final showGuide =
+        sessionError == null && (isLoading || sessions.isNotEmpty);
+    if (!showGuide) return content;
+
+    return Stack(
+      children: [
+        Positioned(
+          left: 37.5,
+          top: 0,
+          bottom: 0,
+          width: 1,
+          child: IgnorePointer(child: ColoredBox(color: tokens.l1)),
+        ),
+        content,
       ],
     );
   }
@@ -157,6 +170,52 @@ class ExpandedSessionsPanel extends StatelessWidget {
         isHerdr: _isHerdr,
       );
     }).toList();
+  }
+}
+
+class _SessionSkeletonRow extends StatelessWidget {
+  const _SessionSkeletonRow();
+
+  @override
+  Widget build(BuildContext context) {
+    final tokens = context.mux;
+    Widget bar(double width, double height) => Container(
+      width: width,
+      height: height,
+      decoration: BoxDecoration(
+        color: tokens.fill2,
+        borderRadius: BorderRadius.circular(MuxRadii.rChip),
+      ),
+    );
+    return SizedBox(
+      height: MuxSizes.rowLg,
+      child: Padding(
+        padding: const EdgeInsets.fromLTRB(62, 8, 24, 8),
+        child: Row(
+          children: [
+            bar(20, 20),
+            const SizedBox(width: 14),
+            Expanded(
+              child: Column(
+                mainAxisAlignment: MainAxisAlignment.center,
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  FractionallySizedBox(
+                    widthFactor: 0.55,
+                    child: bar(double.infinity, 12),
+                  ),
+                  const SizedBox(height: MuxSpacing.gapSm),
+                  FractionallySizedBox(
+                    widthFactor: 0.3,
+                    child: bar(double.infinity, 10),
+                  ),
+                ],
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
   }
 }
 
@@ -187,7 +246,7 @@ class SessionRow extends StatelessWidget {
       child: ConstrainedBox(
         constraints: const BoxConstraints(minHeight: MuxSizes.rowLg),
         child: Padding(
-          padding: const EdgeInsets.symmetric(vertical: 6),
+          padding: const EdgeInsets.fromLTRB(62, 6, 8, 6),
           child: Row(
             children: [
               Icon(Icons.terminal, size: 20, color: tokens.t2),
@@ -203,6 +262,7 @@ class SessionRow extends StatelessWidget {
                       overflow: TextOverflow.ellipsis,
                       style: tokens.textBody,
                     ),
+                    const SizedBox(height: MuxSpacing.gapXs),
                     Text(
                       context.l10n.connWindowsCount(windowCount),
                       maxLines: 1,
@@ -220,7 +280,7 @@ class SessionRow extends StatelessWidget {
                 tone: isAttached ? MuxTone.ok : MuxTone.muted,
               ),
               MuxIconButton(
-                icon: Icons.delete,
+                icon: Icons.delete_outline,
                 tooltip: isHerdr
                     ? context.l10n.connKillWorkspaceTooltip
                     : context.l10n.connKillSessionTooltip,

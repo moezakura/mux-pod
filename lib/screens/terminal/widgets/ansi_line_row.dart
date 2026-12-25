@@ -5,11 +5,13 @@ import 'package:flutter/rendering.dart' show RenderParagraph;
 
 import '../../../../services/terminal/ansi_parser.dart';
 import '../../../../services/terminal/font_calculator.dart';
+import '../../../../services/terminal/kitty_diacritics.dart';
 import '../../../../theme/mux_tokens.dart';
 import '../../../../utils/external_links.dart';
 import 'ansi_display_model.dart';
 import 'ansi_link_probe.dart';
 import 'ansi_terminal_model.dart';
+import 'kitty_images.dart';
 
 /// ターミナルの 1 行レンダリング（P3-2）。
 ///
@@ -123,10 +125,57 @@ class _AnsiLineRowState extends State<AnsiLineRow>
   /// recognizer を生成した行（identical 判定による使い回しガード）。
   ParsedLine? _builtForLine;
 
+  KittyImages? _kittyImages;
+  List<KittyPlaceholderCell> _kittyCells = const <KittyPlaceholderCell>[];
+  List<int> _kittyImageIds = const <int>[];
+  final Map<int, VoidCallback> _kittyListeners = <int, VoidCallback>{};
+
   @override
   void initState() {
     super.initState();
     widget.probeRegistry?.register(this);
+    _refreshKittyCells();
+  }
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    final nextImages = KittyImageScope.maybeOf(context);
+    if (!identical(nextImages, _kittyImages)) {
+      _unsubscribeKittyImages(_kittyImages);
+      _kittyImages = nextImages;
+      _subscribeKittyImages(_kittyImages);
+    }
+  }
+
+  void _refreshKittyCells() {
+    final cells = parseKittyPlaceholderCells(widget.line);
+    _kittyCells = cells;
+    _kittyImageIds = cells
+        .map((cell) => cell.imageId)
+        .toSet()
+        .toList(growable: false);
+  }
+
+  void _subscribeKittyImages(KittyImages? images) {
+    if (images == null) return;
+    for (final imageId in _kittyImageIds) {
+      void listener() {
+        if (mounted) setState(() {});
+      }
+
+      _kittyListeners[imageId] = listener;
+      images.addImageListener(imageId, listener);
+    }
+  }
+
+  void _unsubscribeKittyImages(KittyImages? images) {
+    if (images != null) {
+      for (final entry in _kittyListeners.entries) {
+        images.removeImageListener(entry.key, entry.value);
+      }
+    }
+    _kittyListeners.clear();
   }
 
   @override
@@ -139,6 +188,11 @@ class _AnsiLineRowState extends State<AnsiLineRow>
       _disposeRecognizers();
       _builtForLine = null;
     }
+    if (!identical(oldWidget.line, widget.line)) {
+      _refreshKittyCells();
+      _unsubscribeKittyImages(_kittyImages);
+      _subscribeKittyImages(_kittyImages);
+    }
     // プローブ登録先の付け替え。
     if (!identical(oldWidget.probeRegistry, widget.probeRegistry)) {
       oldWidget.probeRegistry?.unregister(this);
@@ -150,6 +204,8 @@ class _AnsiLineRowState extends State<AnsiLineRow>
   void dispose() {
     widget.probeRegistry?.unregister(this);
     _disposeRecognizers();
+    _unsubscribeKittyImages(_kittyImages);
+    _kittyImages = null;
     super.dispose();
   }
 
@@ -263,7 +319,8 @@ class _AnsiLineRowState extends State<AnsiLineRow>
   String? _urlAtTextOffset(int offset) {
     var start = 0;
     for (final segment in widget.line.segments) {
-      final end = start + segment.text.length;
+      final end =
+          start + replaceKittyPlaceholdersWithSpaces(segment.text).length;
       if (offset >= start && offset < end) {
         return segment.url;
       }
@@ -331,7 +388,9 @@ class _AnsiLineRowState extends State<AnsiLineRow>
     // MuxPod 側カーソルを描画しない（draw ゲート）。
     if (isCaretRow) {
       // 行のプレーンテキストを取得
-      final lineText = widget.line.segments.map((s) => s.text).join();
+      final lineText = widget.line.segments
+          .map((s) => replaceKittyPlaceholdersWithSpaces(s.text))
+          .join();
 
       // 全角文字を考慮してカラム位置を文字オフセットに変換
       final lineDisplayWidth = FontCalculator.getTextDisplayWidth(lineText);
@@ -400,6 +459,36 @@ class _AnsiLineRowState extends State<AnsiLineRow>
     // 固定幅コンテナ（水平スクロール用）
     if (widget.needsHorizontalScroll) {
       lineWidget = SizedBox(width: widget.terminalWidth, child: lineWidget);
+    }
+
+    if (_kittyCells.isNotEmpty) {
+      final images = _kittyImages;
+      final cellWidth =
+          FontCalculator.measureCharWidthRatio(widget.fontFamily) *
+          widget.fontSize;
+      lineWidget = SizedBox(
+        width: widget.terminalWidth,
+        height: widget.lineHeight,
+        child: Stack(
+          clipBehavior: Clip.hardEdge,
+          children: [
+            lineWidget,
+            Positioned.fill(
+              child: IgnorePointer(
+                child: CustomPaint(
+                  painter: KittyImageStripPainter(
+                    images: images,
+                    revision: images?.revision ?? 0,
+                    cells: _kittyCells,
+                    cellWidth: cellWidth,
+                    cellHeight: widget.lineHeight,
+                  ),
+                ),
+              ),
+            ),
+          ],
+        ),
+      );
     }
 
     return lineWidget;

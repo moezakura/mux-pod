@@ -67,6 +67,7 @@ class ConnectionsScreen extends ConsumerWidget {
     );
 
     return Scaffold(
+      backgroundColor: context.mux.bg2,
       appBar: _buildTopBar(context, ref, isSearchVisible),
       body: Column(
         children: [
@@ -76,7 +77,7 @@ class ConnectionsScreen extends ConsumerWidget {
                 MuxSpacing.pagePad,
                 12,
                 MuxSpacing.pagePad,
-                4,
+                8,
               ),
               child: SearchField(
                 initialValue: searchQuery,
@@ -147,8 +148,7 @@ class ConnectionsScreen extends ConsumerWidget {
   }
 
   void _openSettings(BuildContext context, WidgetRef ref) {
-    // 設定タブに切り替え（中立モジュール経由・home シムには依存しない）
-    ref.read(currentTabProvider.notifier).setTab(3);
+    ref.read(currentTabProvider.notifier).setTab(4);
   }
 
   Widget _buildBody(
@@ -193,17 +193,10 @@ class ConnectionsScreen extends ConsumerWidget {
 
     final tokens = context.mux;
     return ListView.separated(
-      padding: const EdgeInsets.fromLTRB(
-        MuxSpacing.pagePad,
-        12,
-        MuxSpacing.pagePad,
-        24,
-      ),
+      padding: const EdgeInsets.only(top: 8, bottom: 24),
       itemCount: filteredConnections.length,
-      separatorBuilder: (context, index) => Padding(
-        padding: const EdgeInsets.symmetric(vertical: 12),
-        child: Container(height: 1, color: tokens.l1),
-      ),
+      separatorBuilder: (context, index) =>
+          Container(height: 1, color: tokens.l1),
       itemBuilder: (context, index) {
         final connection = filteredConnections[index];
         return KeyedSubtree(

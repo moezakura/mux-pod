@@ -12,22 +12,30 @@ import '../widgets/settings_section_header.dart';
 
 /// カテゴリの内容（タブレット右ペイン IndexedStack 子 / スマホ詳細 push 中身 共用）。
 ///
-/// 先頭にカテゴリ名ヘッダを置き、その下に対応セクションを表示する。
+/// スマホではカテゴリ名を上部バーに表示するため、本文では省略する。
 class SettingsCategoryBody extends ConsumerWidget {
   final SettingsCategory category;
 
-  const SettingsCategoryBody({super.key, required this.category});
+  final bool showTitle;
+
+  const SettingsCategoryBody({
+    super.key,
+    required this.category,
+    this.showTitle = true,
+  });
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final l10n = context.l10n;
+    final canPop = ModalRoute.of(context)?.canPop ?? false;
+    final bottomInset = canPop
+        ? MediaQuery.paddingOf(context).bottom + MuxSpacing.gapLg * 2
+        : MuxSizes.bottomNav + MuxSizes.ctlH;
     return ListView(
       key: const Key('settingsScrollArea'),
-      padding: const EdgeInsets.only(
-        bottom: MuxSizes.bottomNav + MuxSizes.ctlH,
-      ),
+      padding: EdgeInsets.only(bottom: bottomInset),
       children: [
-        SettingsSectionHeader(title: category.labelKey(l10n)),
+        if (showTitle) SettingsSectionHeader(title: category.labelKey(l10n)),
         switch (category) {
           SettingsCategory.display => const DisplaySection(),
           SettingsCategory.behavior => const BehaviorSection(),

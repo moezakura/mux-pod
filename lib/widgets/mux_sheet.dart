@@ -67,6 +67,16 @@ class MuxSheetController extends ChangeNotifier {
   }
 }
 
+class _SheetBodyScope extends InheritedWidget {
+  const _SheetBodyScope({required this.expandFirst, required super.child});
+
+  final bool expandFirst;
+
+  @override
+  bool updateShouldNotify(_SheetBodyScope oldWidget) =>
+      expandFirst != oldWidget.expandFirst;
+}
+
 class MuxSheet extends StatelessWidget {
   const MuxSheet({
     super.key,
@@ -104,9 +114,22 @@ class MuxSheet extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final tokens = context.mux;
+    final hasDialogActions =
+        cancelLabel != null ||
+        (doneLabel != null && leading == null && leadingIcon == null);
+    final done = doneLabel == null
+        ? null
+        : _SheetTextAction(
+            label: doneLabel!,
+            color: tokens.accentInk,
+            weight: FontWeight.w600,
+            onTap: onDone,
+          );
     final titleBlock = Column(
       mainAxisSize: MainAxisSize.min,
-      crossAxisAlignment: CrossAxisAlignment.start,
+      crossAxisAlignment: hasDialogActions
+          ? CrossAxisAlignment.center
+          : CrossAxisAlignment.start,
       children: [
         Text(
           title ?? '',
@@ -124,42 +147,32 @@ class MuxSheet extends StatelessWidget {
       ],
     );
 
-    final hasDialogActions = cancelLabel != null || doneLabel != null;
     Widget? header;
     if (title != null) {
       if (hasDialogActions) {
+        final scaler = MediaQuery.textScalerOf(context);
+        final height =
+            scaler.scale(tokens.textTitle.fontSize!) *
+                tokens.textTitle.height! +
+            (subtitle == null
+                ? 0
+                : scaler.scale(tokens.textMeta.fontSize!) *
+                      tokens.textMeta.height!);
         header = SizedBox(
-          height: 52,
+          height: math.max(MuxSizes.topBar, height + MuxSpacing.gapMd),
           child: Padding(
-            padding: const EdgeInsets.symmetric(horizontal: 12),
-            child: Row(
-              children: [
-                if (cancelLabel != null)
-                  _SheetTextAction(
-                    label: cancelLabel!,
-                    color: tokens.t2,
-                    onTap: onCancel ?? () => Navigator.of(context).maybePop(),
-                  )
-                else
-                  const SizedBox(width: 44),
-                Expanded(
-                  child: Center(
-                    child: Padding(
-                      padding: const EdgeInsets.symmetric(horizontal: 8),
-                      child: titleBlock,
+            padding: const EdgeInsets.symmetric(horizontal: MuxSpacing.cardIn),
+            child: NavigationToolbar(
+              middleSpacing: MuxSpacing.gapSm,
+              leading: cancelLabel == null
+                  ? null
+                  : _SheetTextAction(
+                      label: cancelLabel!,
+                      color: tokens.t2,
+                      onTap: onCancel ?? () => Navigator.of(context).maybePop(),
                     ),
-                  ),
-                ),
-                if (doneLabel != null)
-                  _SheetTextAction(
-                    label: doneLabel!,
-                    color: tokens.accentInk,
-                    weight: FontWeight.w600,
-                    onTap: onDone,
-                  )
-                else
-                  const SizedBox(width: 44),
-              ],
+              middle: titleBlock,
+              trailing: done,
             ),
           ),
         );
@@ -187,6 +200,7 @@ class MuxSheet extends StatelessWidget {
                   const SizedBox(width: 10),
                 Expanded(child: titleBlock),
                 for (final action in actions) action,
+                if (done != null) done,
               ],
             ),
           ),
@@ -197,8 +211,19 @@ class MuxSheet extends StatelessWidget {
     Widget? body;
     if (child != null) {
       final padded = Padding(padding: padding, child: child);
+      final scope = context
+          .dependOnInheritedWidgetOfExactType<_SheetBodyScope>();
       body = scrollable
-          ? Flexible(child: SingleChildScrollView(child: padded))
+          ? Flexible(
+              child: SingleChildScrollView(
+                physics: scope == null
+                    ? null
+                    : scope.expandFirst
+                    ? const NeverScrollableScrollPhysics()
+                    : const ClampingScrollPhysics(),
+                child: padded,
+              ),
+            )
           : padded;
     }
 
@@ -230,7 +255,14 @@ class MuxSheet extends StatelessWidget {
               ),
             ),
           ),
-        if (header != null) header,
+        if (header != null)
+          DecoratedBox(
+            position: DecorationPosition.foreground,
+            decoration: BoxDecoration(
+              border: Border(bottom: BorderSide(color: tokens.l1, width: 0.5)),
+            ),
+            child: header,
+          ),
         if (body != null) body,
         if (footWidget != null) footWidget,
       ],
@@ -264,6 +296,7 @@ class _SheetTextAction extends StatelessWidget {
         child: Padding(
           padding: const EdgeInsets.symmetric(horizontal: 8),
           child: Center(
+            widthFactor: 1,
             child: Text(
               label,
               maxLines: 1,
@@ -407,6 +440,9 @@ class _MuxSheetHostState extends State<_MuxSheetHost> {
   double _largeHeight = 0;
   double _mediumHeight = 0;
   bool _hasLarge = false;
+  bool _canExpand = false;
+  double _startHeight = 0;
+  final GlobalKey _contentKey = GlobalKey();
 
   @override
   void initState() {
@@ -455,18 +491,42 @@ class _MuxSheetHostState extends State<_MuxSheetHost> {
     return KeyEventResult.ignored;
   }
 
-  void _onDragStart(DragStartDetails details) {
-    if (!widget.dragEnabled) return;
+  // Only the unconsumed part of a finger drag at the top belongs to the sheet.
+  bool _onBodyScroll(ScrollNotification notification) {
+    if (notification.depth != 0 ||
+        notification.metrics.axis != Axis.vertical ||
+        !widget.dragEnabled ||
+        _controller.detent != MuxSheetDetent.large) {
+      return false;
+    }
+    if (notification is OverscrollNotification &&
+        notification.dragDetails != null &&
+        notification.overscroll < 0) {
+      if (!_dragging) _beginDrag();
+      setState(() => _dragOffset -= notification.overscroll);
+      return true;
+    }
+    if (_dragging && notification is ScrollEndNotification) {
+      _onDragEnd(notification.dragDetails ?? DragEndDetails());
+    } else if (_dragging &&
+        notification is ScrollUpdateNotification &&
+        notification.metrics.extentBefore > 0) {
+      _onDragCancel();
+    }
+    return false;
+  }
+
+  void _beginDrag() {
+    _startHeight = _sheetKey.currentContext!.size!.height;
+    // Content-sized menus have no second stop, even on a tall screen.
+    _canExpand = _hasLarge && _startHeight >= _mediumHeight - 0.5;
     setState(() => _dragging = true);
   }
 
   void _onDragUpdate(DragUpdateDetails details) {
-    if (!widget.dragEnabled) return;
-    var next = _dragOffset + details.delta.dy;
-    if (_controller.detent == MuxSheetDetent.large && next < 0) {
-      next *= 0.25;
-    }
-    setState(() => _dragOffset = next);
+    final next = _dragOffset + details.delta.dy;
+    if (next < 0 && !_canExpand && _dragOffset == 0) return;
+    setState(() => _dragOffset = _canExpand ? next : math.max(0, next));
   }
 
   void _onDragCancel() {
@@ -478,16 +538,12 @@ class _MuxSheetHostState extends State<_MuxSheetHost> {
   }
 
   void _onDragEnd(DragEndDetails details) {
-    if (!widget.dragEnabled) {
-      _onDragCancel();
-      return;
-    }
     final offset = _dragOffset;
     final velocity = details.velocity.pixelsPerSecond.dy;
-    final render = _sheetKey.currentContext?.findRenderObject() as RenderBox?;
     final isLarge = _controller.detent == MuxSheetDetent.large && _hasLarge;
-    final sheetHeight =
-        render?.size.height ?? (isLarge ? _largeHeight : _mediumHeight);
+    final sheetHeight = _startHeight;
+    final travel = _largeHeight - _mediumHeight;
+    final belowMedium = offset - (isLarge ? travel : 0);
     setState(() {
       _dragging = false;
       _dragOffset = 0;
@@ -495,17 +551,19 @@ class _MuxSheetHostState extends State<_MuxSheetHost> {
     if (sheetHeight <= 0) return;
 
     if (widget.dismissible &&
-        (offset > sheetHeight * 0.30 || velocity > 1000)) {
+        (belowMedium > math.min(sheetHeight, _mediumHeight) * 0.30 ||
+            velocity > 1000)) {
       Navigator.of(context).pop();
       return;
     }
     if (isLarge) {
-      if (offset > sheetHeight * 0.25 || velocity > 600) {
+      if (offset > travel * 0.5 || velocity > 600) {
         HapticFeedback.selectionClick();
         _controller.setDetent(MuxSheetDetent.medium);
       }
-    } else if (_hasLarge) {
-      if (offset < -sheetHeight * 0.25 || velocity < -600) {
+    } else if (_canExpand && _hasLarge) {
+      if (offset < -math.min(travel * 0.5, sheetHeight * 0.25) ||
+          velocity < -600) {
         HapticFeedback.selectionClick();
         _controller.setDetent(MuxSheetDetent.large);
       }
@@ -547,19 +605,19 @@ class _MuxSheetHostState extends State<_MuxSheetHost> {
         final topInset = media.padding.top;
         _largeHeight = math.max(
           0.0,
-          available - topInset - MuxSizes.topBar - 6,
+          available - topInset - media.padding.bottom - MuxSizes.topBar - 6,
         );
         _mediumHeight = math.max(300.0, available * 0.55);
-        if (_largeHeight - _mediumHeight < 48) {
-          _mediumHeight = math.max(0.0, _largeHeight - 48);
-        }
-        _hasLarge = _largeHeight > 0 && _largeHeight - _mediumHeight >= 48;
-        if (!_hasLarge && _largeHeight > 0) {
-          _mediumHeight = _largeHeight;
-        }
+        _hasLarge = _largeHeight - _mediumHeight >= 48;
+        if (!_hasLarge) _mediumHeight = _largeHeight;
 
         final isLarge = _controller.detent == MuxSheetDetent.large && _hasLarge;
-        final targetGlass = isLarge ? 1.0 : 0.0;
+        final travel = _largeHeight - _mediumHeight;
+        final displacement = (isLarge ? travel : 0.0) - _dragOffset;
+        final expansion = _hasLarge
+            ? (displacement / travel).clamp(0.0, 1.0)
+            : 0.0;
+        final translation = math.max(0.0, -displacement);
         final pages = _controller._pages;
         final content = AnimatedSwitcher(
           duration: reduceMotion
@@ -572,7 +630,7 @@ class _MuxSheetHostState extends State<_MuxSheetHost> {
           switchOutCurve: MuxMotion.ease,
           layoutBuilder: (currentChild, previousChildren) => Stack(
             alignment: Alignment.topCenter,
-            fit: isLarge ? StackFit.expand : StackFit.loose,
+            fit: StackFit.passthrough,
             children: [
               ...previousChildren,
               if (currentChild != null) currentChild,
@@ -598,72 +656,90 @@ class _MuxSheetHostState extends State<_MuxSheetHost> {
         final sheetDuration = _dragging || reduceMotion
             ? Duration.zero
             : const Duration(milliseconds: 280);
-        final sheet = AnimatedContainer(
-          key: _sheetKey,
-          width: double.infinity,
-          constraints: isLarge
-              ? BoxConstraints.tightFor(height: _largeHeight)
-              : BoxConstraints(maxHeight: _mediumHeight),
+        final sheet = TweenAnimationBuilder<double>(
+          tween: Tween<double>(begin: expansion, end: expansion),
           duration: sheetDuration,
           curve: MuxMotion.out,
-          child: TweenAnimationBuilder<double>(
-            tween: Tween<double>(begin: 0, end: targetGlass),
-            duration: sheetDuration,
-            curve: MuxMotion.out,
-            builder: (context, t, _) {
-              final radius = BorderRadius.lerp(
-                BorderRadius.circular(MuxRadii.sheetFloatR),
-                const BorderRadius.vertical(
-                  top: Radius.circular(MuxRadii.sheetLargeR),
-                ),
-                t,
-              )!;
-              final glassActive = t < 0.999;
-              final fill = Color.lerp(tokens.glassFill, tokens.bg6, t)!;
-              final shadowAlpha = tokens.brightness == Brightness.dark
-                  ? 0.5
-                  : 0.18;
-              return MuxGlass(
-                borderRadius: radius,
-                tint: fill,
-                blurSigma: tokens.glassBlurSigma * (1 - t),
-                border: glassActive
-                    ? Border.all(
-                        color: tokens.popEdge.withValues(
-                          alpha: tokens.popEdge.a * (1 - t),
-                        ),
-                        width: 0.5,
-                      )
-                    : null,
-                boxShadow: glassActive
-                    ? [
-                        BoxShadow(
-                          color: Theme.of(context).colorScheme.shadow
-                              .withValues(alpha: shadowAlpha * (1 - t)),
-                          blurRadius: 24,
-                          offset: const Offset(0, 8),
-                        ),
-                      ]
-                    : const <BoxShadow>[],
-                glass: glassActive,
-                child: content,
-              );
-            },
+          child: NotificationListener<ScrollNotification>(
+            key: _contentKey,
+            onNotification: _onBodyScroll,
+            child: _SheetBodyScope(
+              expandFirst: widget.dragEnabled && _hasLarge && !isLarge,
+              child: content,
+            ),
           ),
+          builder: (context, animated, body) {
+            final t = _dragging || reduceMotion ? expansion : animated;
+            final inset = MuxSizes.sheetInset * (1 - t);
+            final innerBottom = media.padding.bottom * t;
+            final height = _mediumHeight + travel * t + innerBottom;
+            final radius = BorderRadius.lerp(
+              BorderRadius.circular(MuxRadii.sheetFloatR),
+              const BorderRadius.vertical(
+                top: Radius.circular(MuxRadii.sheetLargeR),
+              ),
+              t,
+            )!;
+            final floating = t < 0.999;
+            final shadowAlpha = tokens.brightness == Brightness.dark
+                ? 0.5
+                : 0.18;
+            return Padding(
+              padding: EdgeInsets.only(
+                left: inset,
+                right: inset,
+                bottom: inset + media.padding.bottom * (1 - t),
+              ),
+              child: ConstrainedBox(
+                key: _sheetKey,
+                constraints: BoxConstraints(
+                  minWidth: double.infinity,
+                  minHeight: height * t,
+                  maxHeight: height,
+                ),
+                child: MuxGlass(
+                  borderRadius: radius,
+                  border: floating
+                      ? Border.all(
+                          color: tokens.popEdge.withValues(
+                            alpha: tokens.popEdge.a * (1 - t),
+                          ),
+                          width: 0.5,
+                        )
+                      : null,
+                  boxShadow: floating
+                      ? [
+                          BoxShadow(
+                            color: Theme.of(context).colorScheme.shadow
+                                .withValues(alpha: shadowAlpha * (1 - t)),
+                            blurStyle: BlurStyle.outer,
+                            blurRadius: 24,
+                            offset: const Offset(0, 8),
+                          ),
+                        ]
+                      : const <BoxShadow>[],
+                  child: Padding(
+                    padding: EdgeInsets.only(bottom: innerBottom),
+                    child: body,
+                  ),
+                ),
+              ),
+            );
+          },
         );
 
         final interactiveSheet = GestureDetector(
           behavior: HitTestBehavior.translucent,
-          onVerticalDragStart: _onDragStart,
-          onVerticalDragUpdate: _onDragUpdate,
-          onVerticalDragEnd: _onDragEnd,
-          onVerticalDragCancel: _onDragCancel,
+          onVerticalDragStart: widget.dragEnabled ? (_) => _beginDrag() : null,
+          onVerticalDragUpdate: widget.dragEnabled ? _onDragUpdate : null,
+          onVerticalDragEnd: widget.dragEnabled ? _onDragEnd : null,
+          onVerticalDragCancel: widget.dragEnabled ? _onDragCancel : null,
           child: AnimatedContainer(
             duration: _dragging || reduceMotion
                 ? Duration.zero
                 : const Duration(milliseconds: 260),
             curve: MuxMotion.out,
-            transform: Matrix4.translationValues(0, _dragOffset, 0),
+            transform: Matrix4.translationValues(0, translation, 0),
             child: sheet,
           ),
         );
@@ -695,13 +771,10 @@ class _MuxSheetHostState extends State<_MuxSheetHost> {
                       padding: EdgeInsets.only(bottom: bottomInset),
                       child: Align(
                         alignment: Alignment.bottomCenter,
-                        child: Padding(
-                          padding: EdgeInsets.only(
-                            left: isLarge ? 0 : MuxSizes.sheetInset,
-                            right: isLarge ? 0 : MuxSizes.sheetInset,
-                            bottom: isLarge ? 0 : MuxSizes.sheetInset,
-                          ),
-                          child: interactiveSheet,
+                        child: MediaQuery.removePadding(
+                          context: context,
+                          removeBottom: true,
+                          child: SafeArea(top: false, child: interactiveSheet),
                         ),
                       ),
                     ),
@@ -802,7 +875,7 @@ Future<T?> showMuxChoiceSheet<T>(
         onCancel: () => controller.close(),
         scrollable: true,
         child: MuxSection(
-          showDivider: true,
+          dividerIndent: choices.any((choice) => choice.icon != null) ? 62 : 28,
           children: [
             for (final choice in choices)
               MuxRow(
