@@ -258,6 +258,39 @@ void main() {
     );
 
     testWidgets(
+      'returning from Settings while disconnected retries setup like Retry',
+      (tester) async {
+        await TerminalTestScaffold.pumpTerminalScreen(tester);
+        final container = ProviderScope.containerOf(
+          tester.element(find.byType(TerminalScreen)),
+        );
+        final ssh = container.read(sshProvider.notifier) as FakeSshNotifier;
+        expect(ssh.state.isConnected, isTrue);
+        final initialConnects = ssh.connectWithoutShellCalls;
+
+        await ssh.disconnect();
+        await tester.pump();
+        expect(ssh.state.isConnected, isFalse);
+
+        await tester.tap(find.byIcon(Icons.settings));
+        await tester.pump();
+        await tester.pump(const Duration(seconds: 1));
+        await tester.pump();
+        expect(find.byType(SettingsScreen), findsOneWidget);
+
+        await tester.binding.handlePopRoute();
+        await tester.pump();
+        await tester.pump(const Duration(milliseconds: 600));
+        await tester.pump();
+        await tester.pump(const Duration(milliseconds: 300));
+
+        expect(find.byType(TerminalScreen), findsOneWidget);
+        expect(ssh.connectWithoutShellCalls, greaterThan(initialConnects));
+        expect(ssh.state.isConnected, isTrue);
+      },
+    );
+
+    testWidgets(
       'returning from Settings after app resume verifies SSH and triggers '
       'auto-reconnect check',
       (tester) async {

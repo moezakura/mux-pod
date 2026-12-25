@@ -19,16 +19,15 @@ class _FailInitialConnectNotifier extends FakeSshNotifier {
 
   final FakeSshClient _fixture;
   bool _failFirst = true;
-  int connectWithoutShellCalls = 0;
 
   @override
   Future<void> connectWithoutShell(
     Connection connection,
     SshConnectOptions options,
   ) async {
-    connectWithoutShellCalls++;
     if (_failFirst) {
       _failFirst = false;
+      connectWithoutShellCalls++;
       client = null;
       if (ref.mounted) {
         state = state.copyWith(

@@ -14,6 +14,7 @@ class FakeSshNotifier extends SshNotifier {
 
   Connection? lastConnectConnection;
   SshConnectOptions? lastConnectOptions;
+  int connectWithoutShellCalls = 0;
   int reconnectCalls = 0;
   int verifyOrReconnectCalls = 0;
   bool reconnectResult = false;
@@ -47,6 +48,7 @@ class FakeSshNotifier extends SshNotifier {
     Connection connection,
     SshConnectOptions options,
   ) async {
+    connectWithoutShellCalls++;
     lastConnectConnection = connection;
     lastConnectOptions = options;
     client ??= FakeSshClient();

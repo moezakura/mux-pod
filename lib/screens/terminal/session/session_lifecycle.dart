@@ -173,9 +173,26 @@ class SessionLifecycle {
       applyKeepScreenOn();
     }
     // The route was covered (e.g. Settings): polling was paused while hidden,
-    // so a connection that went stale in the meantime must be verified and
-    // auto-reconnected immediately instead of waiting for manual Retry.
-    unawaited(env.ref.read(sshProvider.notifier).verifyOrReconnect());
+    // so a stale connection must be verified/reconnected. If the connection is
+    // already down (or cached reconnect state is unavailable), run the same
+    // recovery as the Retry button, including full connectAndSetup fallback.
+    unawaited(_recoverConnectionOnRouteVisible());
+  }
+
+  Future<void> _recoverConnectionOnRouteVisible() async {
+    final ssh = env.ref.read(sshProvider);
+    if (ssh.isConnecting || ssh.isReconnecting) return;
+    final notifier = env.ref.read(sshProvider.notifier);
+    if (ssh.isConnected && notifier.client != null) {
+      await notifier.verifyOrReconnect();
+      return;
+    }
+    final retry = env.onRetryConnection;
+    if (retry != null) {
+      await retry();
+      return;
+    }
+    await notifier.verifyOrReconnect();
   }
 
   /// `_pausePolling`（移設元 L908-917）。
