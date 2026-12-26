@@ -10,7 +10,7 @@ import android.view.ViewGroup.LayoutParams
 import android.view.WindowManager
 import androidx.core.view.ViewCompat
 import androidx.core.view.WindowInsetsCompat
-import com.pravera.flutter_foreground_task.service.ForegroundServiceManager
+import com.pravera.flutter_foreground_task.service.ForegroundService
 import io.flutter.embedding.android.FlutterActivity
 import io.flutter.embedding.engine.FlutterEngine
 import io.flutter.plugin.common.MethodChannel
@@ -138,10 +138,10 @@ class MainActivity : FlutterActivity() {
     }
 
     override fun onDestroy() {
-        // Flutter can tear down the engine before Dart finishes async cleanup.
         if (isFinishing) {
-            val service = ForegroundServiceManager()
-            if (service.isRunningService()) service.stop(applicationContext)
+            // stopWithTask may already have stopped the service. The plugin's
+            // stop command would start a new foreground service in that case.
+            stopService(Intent(this, ForegroundService::class.java))
         }
         super.onDestroy()
     }
