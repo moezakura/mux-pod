@@ -27,7 +27,11 @@ import '../terminal/terminal_screen.dart' show TerminalScreen;
 import 'connection_card.dart' show ConnectionCard;
 import 'connection_form_screen.dart' show ConnectionFormScreen;
 import 'connection_list_states.dart'
-    show buildConnectionEmptyState, buildConnectionNoResultsState;
+    show
+        buildConnectionEmptyState,
+        buildConnectionErrorState,
+        buildConnectionLoadingState,
+        buildConnectionNoResultsState;
 import 'connection_search_field.dart' show SearchField;
 import 'connection_sort_sheet.dart' show showSortDialog;
 
@@ -158,20 +162,15 @@ class ConnectionsScreen extends ConsumerWidget {
     List<Connection> filteredConnections,
   ) {
     if (state.isLoading) {
-      return Center(
-        child: SizedBox(
-          width: 24,
-          height: 24,
-          child: CircularProgressIndicator(
-            strokeWidth: 2,
-            color: context.mux.t3,
-          ),
-        ),
-      );
+      return buildConnectionLoadingState(context);
     }
 
     if (state.error != null) {
-      return _buildErrorState(context, ref, state.error!);
+      return buildConnectionErrorState(
+        context,
+        error: state.error!,
+        onRetry: () => ref.read(connectionsProvider.notifier).reload(),
+      );
     }
 
     if (state.connections.isEmpty) {
@@ -221,36 +220,6 @@ class ConnectionsScreen extends ConsumerWidget {
     );
   }
 
-  Widget _buildErrorState(BuildContext context, WidgetRef ref, String error) {
-    final tokens = context.mux;
-    return Center(
-      child: Padding(
-        padding: const EdgeInsets.all(32),
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            Icon(Icons.error_outline, size: 48, color: tokens.bad),
-            const SizedBox(height: MuxSpacing.gapLg),
-            Text(
-              context.l10n.connLoadError,
-              textAlign: TextAlign.center,
-              style: tokens.textTitle,
-            ),
-            const SizedBox(height: MuxSpacing.gapSm),
-            Text(error, textAlign: TextAlign.center, style: tokens.textMeta),
-            const SizedBox(height: MuxSpacing.gapLg),
-            MuxButton(
-              label: context.l10n.connRetry,
-              icon: Icons.refresh,
-              variant: MuxButtonVariant.primary,
-              onPressed: () => ref.read(connectionsProvider.notifier).reload(),
-            ),
-          ],
-        ),
-      ),
-    );
-  }
-
   void _addConnection(BuildContext context, WidgetRef ref) async {
     developer.log(
       '_addConnection() - navigating to ConnectionFormScreen',
@@ -297,7 +266,8 @@ class ConnectionsScreen extends ConsumerWidget {
       destructive: true,
     );
 
-    if (confirmed) {
+    if (!confirmed) return;
+    try {
       final storage = SecureStorageService();
       await storage.deletePassword(connection.id);
       // ジャンプホストの認証情報も全 hop 分削除する（MR-4・🤝2 orphan 対応）。
@@ -309,6 +279,14 @@ class ConnectionsScreen extends ConsumerWidget {
           context,
           message: context.l10n.connDeletedMessage(connection.name),
           tone: MuxTone.ok,
+        );
+      }
+    } catch (e) {
+      if (context.mounted) {
+        showMuxToast(
+          context,
+          message: context.l10n.connDeleteError('$e'),
+          tone: MuxTone.bad,
         );
       }
     }

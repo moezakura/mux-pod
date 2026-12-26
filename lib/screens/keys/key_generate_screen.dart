@@ -45,114 +45,126 @@ class _KeyGenerateScreenState extends ConsumerState<KeyGenerateScreen> {
         title: l10n.keyMgmtGenerateTitle,
         leading: const MuxTopBarBackButton(),
       ),
-      body: Form(
-        key: _formKey,
-        child: ListView(
-          padding: const EdgeInsets.fromLTRB(
-            MuxSpacing.pagePad,
-            MuxSpacing.pagePad,
-            MuxSpacing.pagePad,
-            24,
-          ),
-          children: [
-            FormField<String>(
-              validator: (_) {
-                if (_nameController.text.isEmpty) {
-                  return l10n.keyMgmtNameRequired;
-                }
-                return null;
-              },
-              builder: (field) {
-                return MuxTextField(
-                  controller: _nameController,
-                  label: l10n.keyMgmtKeyName,
-                  hintText: l10n.keyMgmtKeyNameHint,
-                  errorText: field.errorText,
-                );
-              },
-            ),
-            const SizedBox(height: 24),
-            Text(l10n.keyMgmtKeyType, style: tokens.textSection),
-            const SizedBox(height: 8),
-            MuxSegmentedControl(
-              segments: [
-                for (final type in const {
-                  'ed25519': 'Ed25519',
-                  'rsa': 'RSA',
-                }.entries)
-                  MuxSegment(
-                    label: type.value,
-                    selected: _keyType == type.key,
-                    onTap: () => setState(() => _keyType = type.key),
+      body: Column(
+        children: [
+          Expanded(
+            child: Form(
+              key: _formKey,
+              child: ListView(
+                padding: const EdgeInsets.fromLTRB(
+                  MuxSpacing.pagePad,
+                  MuxSpacing.pagePad,
+                  MuxSpacing.pagePad,
+                  24,
+                ),
+                children: [
+                  FormField<String>(
+                    autovalidateMode: AutovalidateMode.onUserInteraction,
+                    validator: (_) {
+                      if (_nameController.text.trim().isEmpty) {
+                        return l10n.keyMgmtNameRequired;
+                      }
+                      return null;
+                    },
+                    builder: (field) {
+                      return MuxTextField(
+                        controller: _nameController,
+                        label: l10n.keyMgmtKeyName,
+                        hintText: l10n.keyMgmtKeyNameHint,
+                        errorText: field.errorText,
+                        onChanged: field.didChange,
+                      );
+                    },
                   ),
-              ],
-            ),
-            if (_keyType == 'rsa') ...[
-              const SizedBox(height: 20),
-              Text(l10n.keyMgmtRsaKeySize, style: tokens.textSection),
-              const SizedBox(height: 8),
-              MuxSegmentedControl(
-                segments: [
-                  for (final bits in const [2048, 3072, 4096])
-                    MuxSegment(
-                      label: l10n.keyMgmtBits(bits),
-                      selected: _rsaBits == bits,
-                      onTap: () => setState(() => _rsaBits = bits),
+                  const SizedBox(height: 24),
+                  Text(l10n.keyMgmtKeyType, style: tokens.textSection),
+                  const SizedBox(height: 8),
+                  MuxSegmentedControl(
+                    segments: [
+                      for (final type in const {
+                        'ed25519': 'Ed25519',
+                        'rsa': 'RSA',
+                      }.entries)
+                        MuxSegment(
+                          label: type.value,
+                          selected: _keyType == type.key,
+                          onTap: () => setState(() => _keyType = type.key),
+                        ),
+                    ],
+                  ),
+                  if (_keyType == 'rsa') ...[
+                    const SizedBox(height: 20),
+                    Text(l10n.keyMgmtRsaKeySize, style: tokens.textSection),
+                    const SizedBox(height: 8),
+                    MuxSegmentedControl(
+                      segments: [
+                        for (final bits in const [2048, 3072, 4096])
+                          MuxSegment(
+                            label: l10n.keyMgmtBits(bits),
+                            selected: _rsaBits == bits,
+                            onTap: () => setState(() => _rsaBits = bits),
+                          ),
+                      ],
                     ),
+                    const SizedBox(height: 10),
+                    Text(
+                      l10n.keyMgmtRsaGenerationNote,
+                      style: tokens.textMeta,
+                      textAlign: TextAlign.center,
+                    ),
+                  ],
                 ],
               ),
-              const SizedBox(height: 10),
-              Text(
-                l10n.keyMgmtRsaGenerationNote,
-                style: tokens.textMeta,
-                textAlign: TextAlign.center,
-              ),
-            ],
-          ],
-        ),
+            ),
+          ),
+          _buildFoot(context),
+        ],
       ),
-      bottomNavigationBar: _buildFoot(context),
     );
   }
 
   Widget _buildFoot(BuildContext context) {
     final tokens = context.mux;
     final l10n = context.l10n;
-    return Container(
+    final keyboardVisible = MediaQuery.viewInsetsOf(context).bottom > 0;
+    return DecoratedBox(
       decoration: BoxDecoration(
         color: tokens.bg3,
         border: Border(top: BorderSide(color: tokens.l1)),
       ),
-      padding: const EdgeInsets.fromLTRB(
-        MuxSpacing.pagePad,
-        12,
-        MuxSpacing.pagePad,
-        12,
-      ),
       child: SafeArea(
         top: false,
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            if (_isGenerating && _statusMessage != null) ...[
-              Padding(
-                padding: const EdgeInsets.only(bottom: 8),
-                child: Text(
-                  _statusMessage!,
-                  textAlign: TextAlign.center,
-                  style: tokens.textMeta,
+        bottom: !keyboardVisible,
+        child: Padding(
+          padding: const EdgeInsets.fromLTRB(
+            MuxSpacing.pagePad,
+            12,
+            MuxSpacing.pagePad,
+            12,
+          ),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              if (_isGenerating && _statusMessage != null) ...[
+                Padding(
+                  padding: const EdgeInsets.only(bottom: 8),
+                  child: Text(
+                    _statusMessage!,
+                    textAlign: TextAlign.center,
+                    style: tokens.textMeta,
+                  ),
                 ),
+              ],
+              MuxButton(
+                label: l10n.keyMgmtGenerate,
+                variant: MuxButtonVariant.primary,
+                expanded: true,
+                minHeight: 50,
+                busy: _isGenerating,
+                onPressed: _generate,
               ),
             ],
-            MuxButton(
-              label: l10n.keyMgmtGenerate,
-              variant: MuxButtonVariant.primary,
-              expanded: true,
-              minHeight: 50,
-              busy: _isGenerating,
-              onPressed: _generate,
-            ),
-          ],
+          ),
         ),
       ),
     );
@@ -160,6 +172,7 @@ class _KeyGenerateScreenState extends ConsumerState<KeyGenerateScreen> {
 
   Future<void> _generate() async {
     if (!_formKey.currentState!.validate()) return;
+    FocusManager.instance.primaryFocus?.unfocus();
 
     setState(() {
       _isGenerating = true;

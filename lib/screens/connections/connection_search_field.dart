@@ -34,9 +34,12 @@ class SearchFieldState extends State<SearchField> {
   @override
   void didUpdateWidget(covariant SearchField oldWidget) {
     super.didUpdateWidget(oldWidget);
-    if (widget.initialValue != _controller.text &&
-        widget.initialValue.isEmpty) {
-      _controller.clear();
+    if (widget.initialValue != oldWidget.initialValue &&
+        widget.initialValue != _controller.text) {
+      _controller.value = TextEditingValue(
+        text: widget.initialValue,
+        selection: TextSelection.collapsed(offset: widget.initialValue.length),
+      );
     }
   }
 
@@ -49,29 +52,39 @@ class SearchFieldState extends State<SearchField> {
   @override
   Widget build(BuildContext context) {
     final tokens = context.mux;
-    return MuxTextField(
-      controller: _controller,
-      autofocus: true,
-      hintText: context.l10n.connSearchHint,
-      prefixIcon: Icon(Icons.search, size: 17, color: tokens.t3),
-      contentPadding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
-      onChanged: (value) {
-        setState(() {});
-        widget.onChanged(value);
-      },
-      suffixIcon: _controller.text.isNotEmpty
-          ? MuxIconButton(
-              icon: Icons.clear,
-              tooltip: context.l10n.connClearSearch,
-              iconSize: 16,
-              color: tokens.t3,
-              onPressed: () {
-                _controller.clear();
-                setState(() {});
-                widget.onClear();
-              },
-            )
-          : null,
+    return Semantics(
+      label: context.l10n.connSearchHint,
+      child: MuxTextField(
+        controller: _controller,
+        autofocus: true,
+        hintText: context.l10n.connSearchHint,
+        keyboardType: TextInputType.text,
+        textInputAction: TextInputAction.search,
+        autocorrect: false,
+        enableSuggestions: false,
+        prefixIcon: Icon(Icons.search, size: 17, color: tokens.t3),
+        contentPadding: const EdgeInsets.symmetric(
+          horizontal: 12,
+          vertical: 10,
+        ),
+        onChanged: (value) {
+          setState(() {});
+          widget.onChanged(value);
+        },
+        suffixIcon: _controller.text.isNotEmpty
+            ? MuxIconButton(
+                icon: Icons.clear,
+                tooltip: context.l10n.connClearSearch,
+                iconSize: 16,
+                color: tokens.t3,
+                onPressed: () {
+                  _controller.clear();
+                  setState(() {});
+                  widget.onClear();
+                },
+              )
+            : null,
+      ),
     );
   }
 }

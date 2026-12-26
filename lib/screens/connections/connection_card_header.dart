@@ -28,66 +28,69 @@ class CardHeader extends StatelessWidget {
     final tone = hasActiveSessions
         ? MuxTone.ok
         : (connection.lastConnectedAt != null ? MuxTone.warn : MuxTone.muted);
-    return MuxPress(
-      onTap: onTap,
-      borderRadius: 0,
-      semanticLabel: connection.name,
-      child: ConstrainedBox(
-        constraints: const BoxConstraints(minHeight: MuxSizes.rowLg),
-        child: Padding(
-          padding: const EdgeInsets.fromLTRB(28, 8, 24, 8),
-          child: Row(
-            children: [
-              Icon(Icons.dns, size: 20, color: tokens.t2),
-              const SizedBox(width: 14),
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    Row(
-                      children: [
-                        Flexible(
-                          child: Text(
-                            connection.name,
-                            maxLines: 1,
-                            overflow: TextOverflow.ellipsis,
-                            style: tokens.textTitle,
+    return Semantics(
+      expanded: isExpanded,
+      child: MuxPress(
+        onTap: onTap,
+        borderRadius: 0,
+        semanticLabel: connection.name,
+        child: ConstrainedBox(
+          constraints: const BoxConstraints(minHeight: MuxSizes.rowLg),
+          child: Padding(
+            padding: const EdgeInsets.fromLTRB(28, 8, 24, 8),
+            child: Row(
+              children: [
+                Icon(Icons.dns, size: 20, color: tokens.t2),
+                const SizedBox(width: 14),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      Row(
+                        children: [
+                          Flexible(
+                            child: Text(
+                              connection.name,
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                              style: tokens.textTitle,
+                            ),
                           ),
-                        ),
-                        if (hasDamagedKey) ...[
-                          const SizedBox(width: MuxSpacing.gapSm),
-                          Icon(
-                            Icons.warning_amber,
-                            size: 16,
-                            color: tokens.bad,
-                          ),
+                          if (hasDamagedKey) ...[
+                            const SizedBox(width: MuxSpacing.gapSm),
+                            Icon(
+                              Icons.warning_amber,
+                              size: 16,
+                              color: tokens.bad,
+                            ),
+                          ],
                         ],
+                      ),
+                      const SizedBox(height: MuxSpacing.gapXs),
+                      Text(
+                        '${connection.host} · ${connection.username}',
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: tokens.textMeta,
+                      ),
+                      if (hasDamagedKey) ...[
+                        const SizedBox(height: MuxSpacing.gapSm),
+                        DamagedKeyBadge(),
                       ],
-                    ),
-                    const SizedBox(height: MuxSpacing.gapXs),
-                    Text(
-                      '${connection.host} · ${connection.username}',
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                      style: tokens.textMeta,
-                    ),
-                    if (hasDamagedKey) ...[
-                      const SizedBox(height: MuxSpacing.gapSm),
-                      DamagedKeyBadge(),
                     ],
-                  ],
+                  ),
                 ),
-              ),
-              const SizedBox(width: MuxSpacing.gapSm),
-              MuxStatusDot(tone: tone, size: 8),
-              const SizedBox(width: MuxSpacing.gapSm),
-              Icon(
-                isExpanded ? Icons.expand_less : Icons.expand_more,
-                size: 20,
-                color: tokens.t4,
-              ),
-            ],
+                const SizedBox(width: MuxSpacing.gapSm),
+                MuxStatusDot(tone: tone, size: 8),
+                const SizedBox(width: MuxSpacing.gapSm),
+                Icon(
+                  isExpanded ? Icons.expand_less : Icons.expand_more,
+                  size: 20,
+                  color: tokens.t4,
+                ),
+              ],
+            ),
           ),
         ),
       ),

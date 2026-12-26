@@ -240,7 +240,7 @@ class _SpecialKeysBarState extends State<SpecialKeysBar> {
     ];
     return MuxKeyRow(
       controller: _scrollers.controllerAt(row),
-      height: 44,
+      height: MuxSizes.keyRow,
       trailing: hostsPencil
           ? ManageButton(onTap: widget.onManageButtons)
           : null,
@@ -255,49 +255,110 @@ class _SpecialKeysBarState extends State<SpecialKeysBar> {
     required bool hostsPencil,
     required SpecialKeysTokenView tokenView,
   }) {
-    final customTokens = tokens
-        .where(CustomKeyRows.isCustomToken)
-        .toList(growable: false);
-    final standard = tokens
-        .where((t) => !CustomKeyRows.isCustomToken(t))
-        .toList(growable: false);
-    final ctrlIndex = standard.indexOf('ctrl');
-    final prefix = standard.sublist(0, ctrlIndex);
-    final suffix = standard.sublist(ctrlIndex + 1);
-    final activeSuffix = <String>[
+    final ctrlIndex = tokens.indexOf('ctrl');
+    final ctrl = _modifiers.ctrl;
+    final chordTokens = <String>[
       for (var i = 0; i < SpecialKeysTokenView.ctrlChords.length; i++)
         '${SpecialKeysTokenView.chordPrefix}$i',
-      ...suffix.where(SpecialKeysTokenView.arrowTokens.contains),
     ];
-
     final children = <Widget>[];
-    if (prefix.isNotEmpty) {
+
+    final prefixRun = <String>[];
+    void flushPrefixRun() {
+      if (prefixRun.isEmpty) return;
       children.add(
         _fadeSegment(
           context,
-          child: _modifiers.ctrl ? null : _capsRow(context, prefix, tokenView),
-          active: _modifiers.ctrl,
+          child: ctrl ? null : _capsRow(context, prefixRun, tokenView),
+          active: ctrl,
+        ),
+      );
+      prefixRun.clear();
+    }
+
+    for (var i = 0; i < ctrlIndex; i++) {
+      final token = tokens[i];
+      if (CustomKeyRows.isCustomToken(token)) {
+        flushPrefixRun();
+        children.add(tokenView.build(context, token, height: 40));
+      } else {
+        prefixRun.add(token);
+      }
+    }
+    flushPrefixRun();
+
+    children.add(tokenView.build(context, 'ctrl', height: 40));
+
+    final suffixHasCustom = tokens
+        .skip(ctrlIndex + 1)
+        .any(CustomKeyRows.isCustomToken);
+    var chordsEmitted = false;
+
+    void addChordSegment() {
+      if (chordsEmitted) return;
+      chordsEmitted = true;
+      children.add(
+        _fadeSegment(
+          context,
+          child: _capsRow(context, chordTokens, tokenView),
+          active: true,
         ),
       );
     }
-    children.add(tokenView.build(context, 'ctrl', height: 40));
-    for (final token in customTokens) {
-      children.add(tokenView.build(context, token, height: 40));
-    }
-    children.add(
-      _fadeSegment(
-        context,
-        child: _capsRow(
+
+    void flushSuffixRun(List<String> run, {required bool emitChords}) {
+      if (run.isEmpty) return;
+      if (!ctrl) {
+        children.add(
+          _fadeSegment(
+            context,
+            child: _capsRow(context, run, tokenView),
+            active: false,
+          ),
+        );
+        return;
+      }
+      final arrows = run
+          .where(SpecialKeysTokenView.arrowTokens.contains)
+          .toList(growable: false);
+      final includeChords = emitChords && !chordsEmitted;
+      if (includeChords) chordsEmitted = true;
+      final activeTokens = <String>[
+        if (includeChords) ...chordTokens,
+        ...arrows,
+      ];
+      children.add(
+        _fadeSegment(
           context,
-          _modifiers.ctrl ? activeSuffix : suffix,
-          tokenView,
+          child: activeTokens.isEmpty
+              ? null
+              : _capsRow(context, activeTokens, tokenView),
+          active: true,
         ),
-        active: _modifiers.ctrl,
-      ),
-    );
+      );
+    }
+
+    final suffixRun = <String>[];
+    for (var i = ctrlIndex + 1; i < tokens.length; i++) {
+      final token = tokens[i];
+      if (CustomKeyRows.isCustomToken(token)) {
+        flushSuffixRun(suffixRun, emitChords: !suffixHasCustom);
+        suffixRun.clear();
+        children.add(tokenView.build(context, token, height: 40));
+      } else {
+        suffixRun.add(token);
+      }
+    }
+    flushSuffixRun(suffixRun, emitChords: !suffixHasCustom);
+    if (ctrl && suffixHasCustom) addChordSegment();
+
+    if (ctrl && !chordsEmitted) {
+      children.add(_capsRow(context, chordTokens, tokenView));
+    }
+
     return MuxKeyRow(
       controller: _scrollers.controllerAt(row),
-      height: 44,
+      height: MuxSizes.keyRow,
       trailing: hostsPencil
           ? ManageButton(onTap: widget.onManageButtons)
           : null,
@@ -348,7 +409,7 @@ class _SpecialKeysBarState extends State<SpecialKeysBar> {
     required SpecialKeysTokenView tokenView,
   }) {
     return MuxKeyRow(
-      height: 44,
+      height: MuxSizes.keyRow,
       trailing: ManageButton(onTap: widget.onManageButtons),
       children: const [],
     );

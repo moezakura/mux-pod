@@ -17,6 +17,8 @@ class SettingsCategoryDetailScreen extends StatelessWidget {
       appBar: MuxTopBar(
         title: category.labelKey(l10n),
         leading: MuxTopBarBackButton(label: l10n.settingsTitle),
+        // The first SettingsGroup in the body draws the group hairline.
+        showBorder: false,
       ),
       body: SettingsCategoryBody(category: category, showTitle: false),
     );

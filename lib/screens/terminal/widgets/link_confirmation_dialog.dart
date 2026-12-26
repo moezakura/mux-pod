@@ -16,13 +16,13 @@ Future<bool> confirmExternalLink(BuildContext context, Uri uri) async {
       return MuxSheet(
         title: sheetContext.l10n.termLinkConfirmTitle,
         showGrabber: false,
-        scrollable: false,
         foot: Row(
           children: [
             Expanded(
               child: MuxButton(
                 label: sheetContext.l10n.termLinkConfirmCancel,
                 variant: MuxButtonVariant.quiet,
+                minHeight: 50,
                 onPressed: () => controller.close(false),
               ),
             ),

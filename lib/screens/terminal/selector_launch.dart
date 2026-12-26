@@ -438,13 +438,16 @@ void showResizePaneChooserTap(
         initialPaneId: tmuxState.activePaneId,
         onResize: (paneId) {
           controller.close();
+          if (!actions.isSafe()) return;
           // inventory: TERM-RESIZE-004
           final pane = window.panes.where((p) => p.id == paneId).firstOrNull;
           if (pane != null) actions.onResizePane(pane);
         },
       );
     },
-  ).then((_) => actions.onSheetClosed());
+  ).then((_) {
+    if (actions.isSafe()) actions.onSheetClosed();
+  });
 }
 
 /// リサイズ対象のウィンドウをグラフィカルに選択するダイアログ。
@@ -464,9 +467,11 @@ void showResizeWindowChooserTap(
         activeWindowIndex: tmuxState.activeWindowIndex,
         onResize: (selectedWindow) {
           controller.close();
-          actions.onResizeWindow(selectedWindow);
+          if (actions.isSafe()) actions.onResizeWindow(selectedWindow);
         },
       );
     },
-  ).then((_) => actions.onSheetClosed());
+  ).then((_) {
+    if (actions.isSafe()) actions.onSheetClosed();
+  });
 }

@@ -57,7 +57,8 @@ class MarkdownCodeBlock extends StatelessWidget {
   Widget build(BuildContext context) {
     final tokens = context.mux;
     final baseStyle = AppTheme.monoTextStyle.copyWith(
-      fontSize: 13,
+      fontSize: tokens.textMeta.fontSize,
+      height: tokens.textMeta.height,
       color: tokens.t1,
     );
     final span = MarkdownHighlighter(
@@ -69,7 +70,7 @@ class MarkdownCodeBlock extends StatelessWidget {
         borderRadius: BorderRadius.circular(MuxRadii.rCtl),
         border: Border.all(color: tokens.l1),
       ),
-      padding: const EdgeInsets.all(8),
+      padding: const EdgeInsets.all(MuxSpacing.gapMd),
       child: SingleChildScrollView(
         scrollDirection: Axis.horizontal,
         child: Text.rich(span),

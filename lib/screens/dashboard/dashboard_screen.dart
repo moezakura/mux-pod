@@ -59,35 +59,49 @@ class DashboardScreen extends ConsumerWidget {
   Widget _buildEmptyState(BuildContext context) {
     final tokens = context.mux;
     final l10n = context.l10n;
-    return Center(
-      child: Padding(
-        padding: const EdgeInsets.all(MuxSpacing.pagePad * 2),
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            Icon(Icons.terminal_outlined, size: 40, color: tokens.t4),
-            const SizedBox(height: MuxSpacing.touchGap),
-            Text(
-              l10n.dashNoRecentSessions,
-              textAlign: TextAlign.center,
-              style: tokens.textTitle,
+    const padding = MuxSpacing.pagePad * 2;
+    return LayoutBuilder(
+      builder: (context, constraints) {
+        final minHeight = constraints.maxHeight > padding
+            ? constraints.maxHeight - padding
+            : 0.0;
+        return SingleChildScrollView(
+          padding: const EdgeInsets.all(padding),
+          child: ConstrainedBox(
+            constraints: BoxConstraints(minHeight: minHeight),
+            child: Center(
+              child: ConstrainedBox(
+                constraints: const BoxConstraints(maxWidth: 360),
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    Icon(Icons.terminal_outlined, size: 40, color: tokens.t4),
+                    const SizedBox(height: MuxSpacing.touchGap),
+                    Text(
+                      l10n.dashNoRecentSessions,
+                      textAlign: TextAlign.center,
+                      style: tokens.textTitle,
+                    ),
+                    const SizedBox(height: MuxSpacing.gapSm),
+                    Text(
+                      l10n.dashConnectToServerToStart,
+                      textAlign: TextAlign.center,
+                      style: tokens.textMeta,
+                    ),
+                    const SizedBox(height: MuxSpacing.pagePad + 4),
+                    MuxButton(
+                      label: l10n.dashAddServer,
+                      icon: Icons.add,
+                      variant: MuxButtonVariant.primary,
+                      onPressed: () => _addNewConnection(context),
+                    ),
+                  ],
+                ),
+              ),
             ),
-            const SizedBox(height: MuxSpacing.gapSm),
-            Text(
-              l10n.dashConnectToServerToStart,
-              textAlign: TextAlign.center,
-              style: tokens.textMeta,
-            ),
-            const SizedBox(height: MuxSpacing.pagePad + 4),
-            MuxButton(
-              label: l10n.dashAddServer,
-              icon: Icons.add,
-              variant: MuxButtonVariant.primary,
-              onPressed: () => _addNewConnection(context),
-            ),
-          ],
-        ),
-      ),
+          ),
+        );
+      },
     );
   }
 

@@ -155,19 +155,7 @@ class _NotificationPanesScreenState
           physics: const AlwaysScrollableScrollPhysics(),
           slivers: [
             if (alertState.isLoading && alertState.alertPanes.isEmpty)
-              SliverFillRemaining(
-                hasScrollBody: false,
-                child: Center(
-                  child: SizedBox(
-                    width: 20,
-                    height: 20,
-                    child: CircularProgressIndicator(
-                      strokeWidth: 2,
-                      color: tokens.t3,
-                    ),
-                  ),
-                ),
-              )
+              const SliverToBoxAdapter(child: _AlertsLoadingSkeleton())
             else if (alerts.isEmpty)
               SliverFillRemaining(
                 hasScrollBody: false,
@@ -236,25 +224,28 @@ class _NotificationPanesScreenState
     };
     return Center(
       child: Padding(
-        padding: const EdgeInsets.symmetric(horizontal: 32),
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          mainAxisAlignment: MainAxisAlignment.center,
-          children: [
-            Icon(icon, size: 40, color: tokens.t3),
-            const SizedBox(height: 12),
-            Text(
-              context.l10n.notifNoAlerts,
-              textAlign: TextAlign.center,
-              style: tokens.textSub.copyWith(color: tokens.t1),
-            ),
-            const SizedBox(height: 4),
-            Text(
-              context.l10n.notifAllPanesQuiet,
-              textAlign: TextAlign.center,
-              style: tokens.textMeta,
-            ),
-          ],
+        padding: const EdgeInsets.symmetric(horizontal: 32, vertical: 24),
+        child: ConstrainedBox(
+          constraints: const BoxConstraints(maxWidth: 360),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            mainAxisAlignment: MainAxisAlignment.center,
+            children: [
+              Icon(icon, size: 40, color: tokens.t3),
+              const SizedBox(height: 12),
+              Text(
+                context.l10n.notifNoAlerts,
+                textAlign: TextAlign.center,
+                style: tokens.textTitle,
+              ),
+              const SizedBox(height: 4),
+              Text(
+                context.l10n.notifAllPanesQuiet,
+                textAlign: TextAlign.center,
+                style: tokens.textMeta,
+              ),
+            ],
+          ),
         ),
       ),
     );
@@ -278,27 +269,113 @@ class _AlertFilterBar extends StatelessWidget implements PreferredSizeWidget {
   @override
   Widget build(BuildContext context) {
     final tokens = context.mux;
+    final scaler = MediaQuery.textScalerOf(context);
+    final plateHeight =
+        (scaler.scale(tokens.textMeta.fontSize!) * tokens.textMeta.height! + 8)
+            .clamp(32.0, 44.0)
+            .toDouble();
     return Container(
       height: 45,
-      padding: const EdgeInsets.symmetric(horizontal: 12),
       decoration: BoxDecoration(
         border: Border(bottom: BorderSide(color: tokens.l1)),
       ),
-      child: Row(
-        children: [
-          for (final filter in _AlertFlagFilter.values)
-            Expanded(
-              child: Padding(
-                padding: const EdgeInsets.symmetric(horizontal: 4),
-                child: _AlertFilterPlate(
-                  filter: filter,
-                  count: counts[filter] ?? 0,
-                  selected: filter == selected,
-                  onTap: () => onSelected(filter),
-                ),
+      child: LayoutBuilder(
+        builder: (context, constraints) {
+          return SingleChildScrollView(
+            scrollDirection: Axis.horizontal,
+            padding: const EdgeInsets.symmetric(horizontal: 8),
+            child: ConstrainedBox(
+              constraints: BoxConstraints(
+                minWidth: constraints.maxWidth > 16
+                    ? constraints.maxWidth - 16
+                    : 0,
+              ),
+              child: Row(
+                mainAxisSize: MainAxisSize.min,
+                mainAxisAlignment: MainAxisAlignment.center,
+                children: [
+                  for (final filter in _AlertFlagFilter.values)
+                    Padding(
+                      padding: const EdgeInsets.symmetric(horizontal: 4),
+                      child: _AlertFilterPlate(
+                        filter: filter,
+                        count: counts[filter] ?? 0,
+                        selected: filter == selected,
+                        plateHeight: plateHeight,
+                        onTap: () => onSelected(filter),
+                      ),
+                    ),
+                ],
               ),
             ),
-        ],
+          );
+        },
+      ),
+    );
+  }
+}
+
+class _AlertsLoadingSkeleton extends StatelessWidget {
+  const _AlertsLoadingSkeleton();
+
+  @override
+  Widget build(BuildContext context) {
+    final tokens = context.mux;
+    final shape = BoxDecoration(
+      color: tokens.fill2,
+      borderRadius: BorderRadius.circular(MuxRadii.rChip),
+    );
+    return ExcludeSemantics(
+      child: Padding(
+        padding: const EdgeInsets.only(top: 4),
+        child: Column(
+          children: [
+            for (var i = 0; i < 6; i++)
+              SizedBox(
+                height: MuxSizes.rowLg,
+                child: Padding(
+                  padding: const EdgeInsets.symmetric(horizontal: 24),
+                  child: Row(
+                    children: [
+                      SizedBox(
+                        width: 20,
+                        child: Center(
+                          child: Container(
+                            width: 8,
+                            height: 8,
+                            decoration: BoxDecoration(
+                              color: tokens.fill2,
+                              shape: BoxShape.circle,
+                            ),
+                          ),
+                        ),
+                      ),
+                      const SizedBox(width: 14),
+                      Expanded(
+                        child: Column(
+                          mainAxisSize: MainAxisSize.min,
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            FractionallySizedBox(
+                              widthFactor: 0.62,
+                              child: Container(height: 14, decoration: shape),
+                            ),
+                            const SizedBox(height: 6),
+                            FractionallySizedBox(
+                              widthFactor: 0.42,
+                              child: Container(height: 10, decoration: shape),
+                            ),
+                          ],
+                        ),
+                      ),
+                      const SizedBox(width: 14),
+                      Container(width: 44, height: 20, decoration: shape),
+                    ],
+                  ),
+                ),
+              ),
+          ],
+        ),
       ),
     );
   }
@@ -309,12 +386,14 @@ class _AlertFilterPlate extends StatelessWidget {
     required this.filter,
     required this.count,
     required this.selected,
+    required this.plateHeight,
     required this.onTap,
   });
 
   final _AlertFlagFilter filter;
   final int count;
   final bool selected;
+  final double plateHeight;
   final VoidCallback onTap;
 
   @override
@@ -328,41 +407,40 @@ class _AlertFilterPlate extends StatelessWidget {
     };
 
     return Semantics(
+      container: true,
       button: true,
       selected: selected,
-      label: label,
-      child: MuxPress(
-        borderRadius: MuxRadii.rCtl,
-        onTap: onTap,
-        child: ExcludeSemantics(
-          child: SizedBox(
-            height: 44,
+      label: count > 0 ? '$label, $count' : label,
+      onTap: onTap,
+      child: ExcludeSemantics(
+        child: MuxPress(
+          borderRadius: MuxRadii.rCtl,
+          onTap: onTap,
+          child: ConstrainedBox(
+            constraints: const BoxConstraints(minWidth: 44, minHeight: 44),
             child: Center(
               child: AnimatedContainer(
                 duration: MuxMotion.pressFade,
                 curve: MuxMotion.out,
-                height: 32,
-                width: double.infinity,
+                height: plateHeight,
                 alignment: Alignment.center,
                 decoration: BoxDecoration(
-                  color: selected ? tokens.fill3 : null,
+                  color: selected ? tokens.fill3 : tokens.fill2,
                   borderRadius: BorderRadius.circular(MuxRadii.rCtl),
                 ),
-                padding: const EdgeInsets.symmetric(horizontal: 6),
+                padding: const EdgeInsets.symmetric(horizontal: 10),
                 child: Row(
-                  mainAxisAlignment: MainAxisAlignment.center,
+                  mainAxisSize: MainAxisSize.min,
                   children: [
-                    Flexible(
-                      child: Text(
-                        label,
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                        style: tokens.textMeta.copyWith(
-                          color: selected ? tokens.t1 : tokens.t3,
-                          fontWeight: selected
-                              ? FontWeight.w600
-                              : FontWeight.w500,
-                        ),
+                    Text(
+                      label,
+                      maxLines: 1,
+                      softWrap: false,
+                      style: tokens.textMeta.copyWith(
+                        color: selected ? tokens.t1 : tokens.t2,
+                        fontWeight: selected
+                            ? FontWeight.w600
+                            : FontWeight.w500,
                       ),
                     ),
                     if (count > 0) ...[
@@ -371,7 +449,7 @@ class _AlertFilterPlate extends StatelessWidget {
                         '$count',
                         maxLines: 1,
                         style: tokens.textMeta.copyWith(
-                          color: selected ? tokens.t2 : tokens.t3,
+                          color: tokens.t2,
                           fontWeight: FontWeight.w500,
                           fontFeatures: const [ui.FontFeature.tabularFigures()],
                         ),

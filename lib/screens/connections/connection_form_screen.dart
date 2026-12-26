@@ -208,76 +208,82 @@ class _ConnectionFormScreenState extends ConsumerState<ConnectionFormScreen> {
     return Scaffold(
       backgroundColor: tokens.bg2,
       appBar: _buildAppBar(),
-      body: Stack(
+      body: Column(
         children: [
-          Form(
-            key: _formKey,
-            child: ListView(
-              padding: const EdgeInsets.fromLTRB(16, 12, 16, 120),
-              children: [
-                ConnectionServerSection(
-                  nameController: _nameController,
-                  hostController: _hostController,
-                  portController: _portController,
-                  usernameController: _usernameController,
-                  multiplexerPathController: _multiplexerPathController,
-                  deepLinkIdController: _deepLinkIdController,
-                  backend: _backend,
-                  onBackendChanged: (backend) =>
-                      setState(() => _backend = backend),
-                  onHostChanged: () => setState(() {}),
-                ),
-                const SizedBox(height: 24),
-                ConnectionAuthSection(
-                  keysState: keysState,
-                  isEditing: widget.isEditing,
-                  authMethod: _authMethod,
-                  selectedKeyId: _selectedKeyId,
-                  obscurePassword: _obscurePassword,
-                  passwordController: _passwordController,
-                  onAuthMethodChanged: (method) =>
-                      setState(() => _authMethod = method),
-                  onObscurePasswordChanged: () =>
-                      setState(() => _obscurePassword = !_obscurePassword),
-                  onKeySelected: (keyId) =>
-                      setState(() => _selectedKeyId = keyId),
-                ),
-                const SizedBox(height: 24),
-                ConnectionProxySection(
-                  keysState: keysState,
-                  isEditing: widget.isEditing,
-                  enabled: _proxyEnabled,
-                  hopRows: List<ProxyHopRowData>.generate(
-                    _hopRows.length,
-                    (i) => ProxyHopRowData(
-                      index: i,
-                      hostController: _hopRows[i].hostController,
-                      portController: _hopRows[i].portController,
-                      usernameController: _hopRows[i].usernameController,
-                      passwordController: _hopRows[i].passwordController,
-                      authMethod: _hopRows[i].authMethod,
-                      selectedKeyId: _hopRows[i].selectedKeyId,
+          Expanded(
+            child: Form(
+              key: _formKey,
+              child: SingleChildScrollView(
+                padding: const EdgeInsets.fromLTRB(16, 12, 16, 24),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    ConnectionServerSection(
+                      nameController: _nameController,
+                      hostController: _hostController,
+                      portController: _portController,
+                      usernameController: _usernameController,
+                      multiplexerPathController: _multiplexerPathController,
+                      deepLinkIdController: _deepLinkIdController,
+                      backend: _backend,
+                      onBackendChanged: (backend) =>
+                          setState(() => _backend = backend),
+                      onHostChanged: () => setState(() {}),
                     ),
-                  ),
-                  forwardHostController: _forwardHostController,
-                  forwardPortController: _forwardPortController,
-                  onEnabledChanged: (enabled) =>
-                      setState(() => _proxyEnabled = enabled),
-                  onHopAdded: _addHopRow,
-                  onHopRemoved: _removeHopRow,
-                  onHopAuthChanged: (index, method) => setState(() {
-                    _hopRows[index].authMethod = method;
-                  }),
-                  onHopKeySelected: (index, keyId) => setState(() {
-                    _hopRows[index].selectedKeyId = keyId;
-                  }),
+                    const SizedBox(height: 24),
+                    ConnectionAuthSection(
+                      keysState: keysState,
+                      isEditing: widget.isEditing,
+                      authMethod: _authMethod,
+                      selectedKeyId: _selectedKeyId,
+                      obscurePassword: _obscurePassword,
+                      passwordController: _passwordController,
+                      onAuthMethodChanged: (method) =>
+                          setState(() => _authMethod = method),
+                      onObscurePasswordChanged: () =>
+                          setState(() => _obscurePassword = !_obscurePassword),
+                      onKeySelected: (keyId) =>
+                          setState(() => _selectedKeyId = keyId),
+                    ),
+                    const SizedBox(height: 24),
+                    ConnectionProxySection(
+                      keysState: keysState,
+                      isEditing: widget.isEditing,
+                      enabled: _proxyEnabled,
+                      hopRows: List<ProxyHopRowData>.generate(
+                        _hopRows.length,
+                        (i) => ProxyHopRowData(
+                          index: i,
+                          hostController: _hopRows[i].hostController,
+                          portController: _hopRows[i].portController,
+                          usernameController: _hopRows[i].usernameController,
+                          passwordController: _hopRows[i].passwordController,
+                          authMethod: _hopRows[i].authMethod,
+                          selectedKeyId: _hopRows[i].selectedKeyId,
+                        ),
+                      ),
+                      forwardHostController: _forwardHostController,
+                      forwardPortController: _forwardPortController,
+                      onEnabledChanged: (enabled) =>
+                          setState(() => _proxyEnabled = enabled),
+                      onHopAdded: _addHopRow,
+                      onHopRemoved: _removeHopRow,
+                      onHopAuthChanged: (index, method) => setState(() {
+                        _hopRows[index].authMethod = method;
+                      }),
+                      onHopKeySelected: (index, keyId) => setState(() {
+                        _hopRows[index].selectedKeyId = keyId;
+                      }),
+                    ),
+                    const SizedBox(height: 24),
+                    ConnectionKeepaliveSection(
+                      controller: _keepaliveController,
+                    ),
+                  ],
                 ),
-                const SizedBox(height: 24),
-                ConnectionKeepaliveSection(controller: _keepaliveController),
-              ],
+              ),
             ),
           ),
-          // Bottom action button
           _buildBottomAction(),
         ],
       ),
@@ -286,10 +292,21 @@ class _ConnectionFormScreenState extends ConsumerState<ConnectionFormScreen> {
 
   MuxTopBar _buildAppBar() {
     final l10n = context.l10n;
+    final tokens = context.mux;
+    final maxBarWidth = MediaQuery.sizeOf(context).width * 0.30;
+    final availableLabelWidth = maxBarWidth - 12 - 22;
+    final painter = TextPainter(
+      text: TextSpan(text: l10n.connCancel, style: tokens.textBody),
+      maxLines: 1,
+      textDirection: Directionality.of(context),
+      textScaler: MediaQuery.textScalerOf(context),
+    )..layout();
+    final labelFits = painter.width <= availableLabelWidth;
+    painter.dispose();
     return MuxTopBar(
       title: widget.isEditing ? l10n.connEditTitle : l10n.connAddTitle,
       leading: MuxTopBarBackButton(
-        label: l10n.connCancel,
+        label: labelFits ? l10n.connCancel : null,
         onPressed: () => Navigator.of(context).pop(),
       ),
     );
@@ -298,51 +315,121 @@ class _ConnectionFormScreenState extends ConsumerState<ConnectionFormScreen> {
   Widget _buildBottomAction() {
     final tokens = context.mux;
     final l10n = context.l10n;
-    return Positioned(
-      left: 0,
-      right: 0,
-      bottom: 0,
-      child: Container(
-        padding: const EdgeInsets.all(MuxSpacing.pagePad),
-        decoration: BoxDecoration(
-          color: tokens.bg2,
-          border: Border(top: BorderSide(color: tokens.l1)),
-        ),
-        child: SafeArea(
-          top: false,
-          child: Row(
-            children: [
-              Expanded(
-                child: MuxButton(
-                  label: l10n.connTestConnection,
-                  variant: MuxButtonVariant.default_,
-                  expanded: true,
-                  busy: _isTesting,
-                  minHeight: 50,
-                  onPressed: _isTesting ? null : _testConnection,
-                ),
-              ),
-              const SizedBox(width: MuxSpacing.touchGap),
-              Expanded(
-                child: MuxButton(
-                  label: l10n.connSave,
-                  variant: MuxButtonVariant.primary,
-                  expanded: true,
-                  busy: _isSaving,
-                  minHeight: 50,
-                  onPressed: _isSaving ? null : _save,
-                ),
-              ),
-            ],
-          ),
+    return Container(
+      padding: const EdgeInsets.fromLTRB(
+        MuxSpacing.pagePad,
+        MuxSpacing.cardIn,
+        MuxSpacing.pagePad,
+        MuxSpacing.cardIn,
+      ),
+      decoration: BoxDecoration(
+        color: tokens.bg2,
+        border: Border(top: BorderSide(color: tokens.l1)),
+      ),
+      child: SafeArea(
+        top: false,
+        child: LayoutBuilder(
+          builder: (context, constraints) {
+            final labelStyle = tokens.textSub.copyWith(
+              fontWeight: FontWeight.w500,
+            );
+            final textScaler = MediaQuery.textScalerOf(context);
+            final direction = Directionality.of(context);
+            double measure(String label) {
+              final painter = TextPainter(
+                text: TextSpan(text: label, style: labelStyle),
+                maxLines: 1,
+                textDirection: direction,
+                textScaler: textScaler,
+              )..layout();
+              final width = painter.width;
+              painter.dispose();
+              return width;
+            }
+
+            final testWidth = measure(l10n.connTestConnection);
+            final saveWidth = measure(l10n.connSave);
+            final widest = testWidth > saveWidth ? testWidth : saveWidth;
+            final half = (constraints.maxWidth - MuxSpacing.touchGap) / 2;
+            final stack = half < widest + MuxSpacing.cardIn * 2 + 4;
+
+            final testButton = MuxButton(
+              label: l10n.connTestConnection,
+              variant: MuxButtonVariant.default_,
+              expanded: true,
+              busy: _isTesting,
+              minHeight: 50,
+              onPressed: (_isTesting || _isSaving) ? null : _testConnection,
+            );
+            final saveButton = MuxButton(
+              label: l10n.connSave,
+              variant: MuxButtonVariant.primary,
+              expanded: true,
+              busy: _isSaving,
+              minHeight: 50,
+              onPressed: (_isTesting || _isSaving) ? null : _save,
+            );
+
+            if (stack) {
+              return Column(
+                mainAxisSize: MainAxisSize.min,
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  testButton,
+                  const SizedBox(height: MuxSpacing.gapSm),
+                  saveButton,
+                ],
+              );
+            }
+            return Row(
+              children: [
+                Expanded(child: testButton),
+                const SizedBox(width: MuxSpacing.touchGap),
+                Expanded(child: saveButton),
+              ],
+            );
+          },
         ),
       ),
     );
   }
 
+  BuildContext? _firstInvalidFieldContext() {
+    BuildContext? result;
+    void visit(Element element) {
+      if (result != null) return;
+      if (element is StatefulElement) {
+        final state = element.state;
+        if (state is FormFieldState && state.hasError) {
+          result = element;
+          return;
+        }
+      }
+      element.visitChildren(visit);
+    }
+
+    _formKey.currentContext?.visitChildElements(visit);
+    return result;
+  }
+
+  Future<void> _revealFirstError() async {
+    final target = _firstInvalidFieldContext();
+    if (target == null || !mounted) return;
+    await Scrollable.ensureVisible(
+      target,
+      alignment: 0.12,
+      duration: MediaQuery.disableAnimationsOf(context)
+          ? Duration.zero
+          : const Duration(milliseconds: 220),
+      curve: MuxMotion.out,
+    );
+  }
+
   Future<void> _testConnection() async {
+    if (_isSaving || _isTesting) return;
     final l10n = context.l10n;
     if (!_formKey.currentState!.validate()) {
+      await _revealFirstError();
       return;
     }
 
@@ -422,10 +509,12 @@ class _ConnectionFormScreenState extends ConsumerState<ConnectionFormScreen> {
   }
 
   Future<void> _save() async {
+    if (_isSaving || _isTesting) return;
     developer.log('_save() called', name: 'ConnectionForm');
 
     if (!_formKey.currentState!.validate()) {
       developer.log('Form validation failed', name: 'ConnectionForm');
+      await _revealFirstError();
       return;
     }
 

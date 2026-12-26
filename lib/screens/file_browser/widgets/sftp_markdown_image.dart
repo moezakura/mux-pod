@@ -236,30 +236,32 @@ class SftpMarkdownImage extends ConsumerStatefulWidget {
     final label = (alt != null && alt.isNotEmpty) ? alt : title;
     final tokens = isDark ? MuxTokens.dark : MuxTokens.light;
     final mutedColor = tokens.t3;
-    return SizedBox(
-      width: width,
-      height: height,
-      child: Center(
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            Icon(icon, size: 32, color: mutedColor),
-            if (label != null && label.isNotEmpty)
-              Padding(
-                padding: const EdgeInsets.only(top: 4),
-                child: Text(
-                  label,
-                  textAlign: TextAlign.center,
-                  maxLines: 2,
-                  overflow: TextOverflow.ellipsis,
-                  style: tokens.textCap.copyWith(
-                    fontSize: 11,
-                    fontWeight: FontWeight.w400,
-                    color: mutedColor,
+    return Semantics(
+      image: true,
+      label: label,
+      child: ExcludeSemantics(
+        child: SizedBox(
+          width: width,
+          height: height,
+          child: Center(
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Icon(icon, size: 32, color: mutedColor),
+                if (label != null && label.isNotEmpty)
+                  Padding(
+                    padding: const EdgeInsets.only(top: 4),
+                    child: Text(
+                      label,
+                      textAlign: TextAlign.center,
+                      maxLines: 2,
+                      overflow: TextOverflow.ellipsis,
+                      style: tokens.textCap.copyWith(color: mutedColor),
+                    ),
                   ),
-                ),
-              ),
-          ],
+              ],
+            ),
+          ),
         ),
       ),
     );
@@ -273,6 +275,7 @@ class _SftpMarkdownImageState extends ConsumerState<SftpMarkdownImage> {
   Uint8List? _bytes;
   bool _failed = false;
   bool _disposed = false;
+  int _loadGeneration = 0;
 
   @override
   void initState() {
@@ -281,32 +284,38 @@ class _SftpMarkdownImageState extends ConsumerState<SftpMarkdownImage> {
   }
 
   @override
+  void didUpdateWidget(covariant SftpMarkdownImage oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (oldWidget.path != widget.path) {
+      _bytes = null;
+      _failed = false;
+      _load();
+    }
+  }
+
+  @override
   void dispose() {
-    // 非同期完了後の setState を抑止（Widget が破棄済みでも安全に）
     _disposed = true;
     super.dispose();
   }
 
   Future<void> _load() async {
+    final generation = ++_loadGeneration;
     try {
       final client = ref.read(sshProvider.notifier).client;
       if (client == null) {
         throw StateError('SSH client is not available');
       }
-      // SftpClient は openSftp() のキャッシュを再利用し close しない
-      // （939a298 のチャネル枯渇防止・close 規約 R0）。
       final sftp = await client.openSftp();
-      // 上限+1 バイト読み取りの切詰め検知込み（SftpBrowserService 契約）
       final result = await SftpBrowserService.readFileAsBytes(
         sftp,
         widget.path,
         maxBytes: SftpMarkdownImage.kMaxImageBytes,
       );
-      if (_disposed) return;
+      if (_disposed || generation != _loadGeneration) return;
       setState(() => _bytes = result.bytes);
     } catch (_) {
-      // 失敗・5MB 超過（PreviewTooLargeException）は placeholder で継続
-      if (_disposed) return;
+      if (_disposed || generation != _loadGeneration) return;
       setState(() => _failed = true);
     }
   }
@@ -323,17 +332,21 @@ class _SftpMarkdownImageState extends ConsumerState<SftpMarkdownImage> {
     }
     final bytes = _bytes;
     if (bytes == null) {
-      // 読込中（控えめなインジケータ）
-      return SizedBox(
-        width: 120,
-        height: 60,
-        child: Center(
+      return Semantics(
+        image: true,
+        label: widget.alt,
+        child: ExcludeSemantics(
           child: SizedBox(
-            width: 16,
-            height: 16,
-            child: CircularProgressIndicator(
-              strokeWidth: 2,
-              color: context.mux.accent,
+            width: 120,
+            height: 60,
+            child: Center(
+              child: SizedBox.square(
+                dimension: 16,
+                child: CircularProgressIndicator(
+                  strokeWidth: 2,
+                  color: context.mux.accent,
+                ),
+              ),
             ),
           ),
         ),
@@ -341,6 +354,7 @@ class _SftpMarkdownImageState extends ConsumerState<SftpMarkdownImage> {
     }
     return Image.memory(
       bytes,
+      semanticLabel: widget.alt,
       errorBuilder: (context, error, stackTrace) =>
           SftpMarkdownImage.placeholder(
             alt: widget.alt,

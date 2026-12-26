@@ -265,10 +265,7 @@ class MultiplexerSelectorSheetState extends State<MultiplexerSelectorSheet> {
   Widget _buildBody(BuildContext context, MuxTokens tokens) {
     if (widget.asyncContent != null) {
       if (_loading) {
-        return Padding(
-          padding: const EdgeInsets.all(24),
-          child: Center(child: CircularProgressIndicator(color: tokens.accent)),
-        );
+        return _buildLoading(tokens);
       }
       if (_loadError != null) {
         return _buildError(context, tokens);
@@ -276,6 +273,68 @@ class MultiplexerSelectorSheetState extends State<MultiplexerSelectorSheet> {
       return _buildList(_content?.children ?? const <Widget>[]);
     }
     return _buildList(widget.children);
+  }
+
+  Widget _buildLoading(MuxTokens tokens) {
+    return ExcludeSemantics(
+      child: Padding(
+        padding: const EdgeInsets.fromLTRB(16, 8, 16, 24),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            for (var i = 0; i < 4; i++)
+              Padding(
+                padding: const EdgeInsets.symmetric(vertical: 8),
+                child: Row(
+                  children: [
+                    Container(
+                      width: 20,
+                      height: 20,
+                      decoration: BoxDecoration(
+                        color: tokens.fill2,
+                        borderRadius: BorderRadius.circular(MuxRadii.rChip),
+                      ),
+                    ),
+                    const SizedBox(width: 14),
+                    Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          FractionallySizedBox(
+                            widthFactor: i.isEven ? 0.55 : 0.7,
+                            child: Container(
+                              height: 12,
+                              decoration: BoxDecoration(
+                                color: tokens.fill2,
+                                borderRadius: BorderRadius.circular(
+                                  MuxRadii.rChip,
+                                ),
+                              ),
+                            ),
+                          ),
+                          const SizedBox(height: 8),
+                          FractionallySizedBox(
+                            widthFactor: 0.35,
+                            child: Container(
+                              height: 10,
+                              decoration: BoxDecoration(
+                                color: tokens.fill2,
+                                borderRadius: BorderRadius.circular(
+                                  MuxRadii.rChip,
+                                ),
+                              ),
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+          ],
+        ),
+      ),
+    );
   }
 
   Widget _buildList(List<Widget> children) {

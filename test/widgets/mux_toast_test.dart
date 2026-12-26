@@ -33,7 +33,7 @@ Future<BuildContext> _pumpHost(WidgetTester tester) async {
 void main() {
   const tokens = MuxTokens.dark;
 
-  testWidgets('renders message in t1 and optional icon in tone hue', (
+  testWidgets('renders message in t1 and optional icon in tone ink', (
     tester,
   ) async {
     await tester.pumpWidget(
@@ -48,7 +48,7 @@ void main() {
     expect(tester.widget<Text>(find.text('Connected')).style!.color, tokens.t1);
     final okIcon = tester.widget<Icon>(find.byIcon(Icons.check_circle_outline));
     expect(okIcon.size, 16);
-    expect(okIcon.color, tokens.toneHue(MuxTone.ok));
+    expect(okIcon.color, tokens.toneInk(MuxTone.ok));
 
     await tester.pumpWidget(
       _wrap(
@@ -61,7 +61,7 @@ void main() {
     );
     expect(
       tester.widget<Icon>(find.byIcon(Icons.warning_amber)).color,
-      tokens.toneHue(MuxTone.warn),
+      tokens.toneInk(MuxTone.warn),
     );
 
     await tester.pumpWidget(
@@ -75,7 +75,7 @@ void main() {
     );
     expect(
       tester.widget<Icon>(find.byIcon(Icons.error_outline)).color,
-      tokens.toneHue(MuxTone.bad),
+      tokens.toneInk(MuxTone.bad),
     );
 
     await tester.pumpWidget(_wrap(const MuxToast(message: 'Quiet')));

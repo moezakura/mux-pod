@@ -120,36 +120,47 @@ class BreadcrumbItem extends StatelessWidget {
         : tokens.t2;
     final iconInk = isActive ? tokens.accentInk : tokens.t3;
     final content = ConstrainedBox(
-      constraints: const BoxConstraints(minHeight: MuxSizes.ctlH),
-      child: Padding(
-        padding: const EdgeInsets.symmetric(horizontal: 8),
-        child: Row(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            if (icon != null) ...[
-              Icon(icon, size: 15, color: iconInk),
-              const SizedBox(width: 5),
-            ],
-            ConstrainedBox(
-              constraints: const BoxConstraints(maxWidth: 160),
-              child: Text(
-                label.isEmpty ? '...' : label,
-                maxLines: 1,
-                overflow: TextOverflow.ellipsis,
-                style: tokens.textMeta.copyWith(
-                  color: ink,
-                  fontWeight: isActive || isSelected
-                      ? FontWeight.w500
-                      : FontWeight.w400,
+      constraints: const BoxConstraints(
+        minWidth: MuxSizes.ctlH,
+        minHeight: MuxSizes.ctlH,
+      ),
+      child: LayoutBuilder(
+        builder: (context, constraints) {
+          final showIcon = icon != null && constraints.maxWidth >= 56;
+          final showArrow = onTap != null && constraints.maxWidth >= 30;
+          return Padding(
+            padding: EdgeInsets.symmetric(horizontal: showIcon ? 6 : 4),
+            child: Row(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                if (showIcon) ...[
+                  Icon(icon, size: 15, color: iconInk),
+                  const SizedBox(width: 5),
+                ],
+                Flexible(
+                  child: ConstrainedBox(
+                    constraints: const BoxConstraints(maxWidth: 160),
+                    child: Text(
+                      label.isEmpty ? '...' : label,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: tokens.textMeta.copyWith(
+                        color: ink,
+                        fontWeight: isActive || isSelected
+                            ? FontWeight.w500
+                            : FontWeight.w400,
+                      ),
+                    ),
+                  ),
                 ),
-              ),
+                if (showArrow) ...[
+                  const SizedBox(width: 2),
+                  Icon(Icons.expand_more_rounded, size: 14, color: tokens.t4),
+                ],
+              ],
             ),
-            if (onTap != null) ...[
-              const SizedBox(width: 2),
-              Icon(Icons.expand_more_rounded, size: 14, color: tokens.t4),
-            ],
-          ],
-        ),
+          );
+        },
       ),
     );
     if (onTap == null) return content;
@@ -261,52 +272,132 @@ class TerminalBreadcrumbHeader extends StatelessWidget {
     final showPane = data.pane != null && data.pane!.isNotEmpty;
     final statusRow = Container(
       height: MuxSizes.ctlH,
-      decoration: BoxDecoration(
+      foregroundDecoration: BoxDecoration(
         border: Border(bottom: BorderSide(color: tokens.l1, width: 1)),
       ),
-      child: Row(
-        children: [
-          Expanded(
-            child: SingleChildScrollView(
-              scrollDirection: Axis.horizontal,
-              padding: const EdgeInsets.symmetric(horizontal: 4),
-              child: Row(
-                children: [
-                  if (showWindow)
-                    BreadcrumbItem(
-                      label: data.window!,
-                      icon: Icons.tab,
-                      isSelected: !showPane,
-                      onTap: data.onWindowTap,
-                    ),
-                  if (showWindow && showPane) const BreadcrumbSeparator(),
-                  if (showPane)
-                    BreadcrumbItem(
-                      label: data.pane!,
-                      icon: Icons.terminal,
-                      isSelected: true,
-                      onTap: data.onPaneTap,
-                    ),
-                ],
+      child: LayoutBuilder(
+        builder: (context, constraints) {
+          var statusMaxWidth = (constraints.maxWidth * 0.62)
+              .clamp(44.0, 240.0)
+              .toDouble();
+          final breadcrumbReserveWidth = (constraints.maxWidth - 130.0)
+              .clamp(44.0, 240.0)
+              .toDouble();
+          if (breadcrumbReserveWidth < statusMaxWidth) {
+            statusMaxWidth = breadcrumbReserveWidth;
+          }
+          return Row(
+            children: [
+              Expanded(
+                child: Padding(
+                  padding: const EdgeInsets.symmetric(horizontal: 4),
+                  child: LayoutBuilder(
+                    builder: (context, breadcrumbConstraints) {
+                      final available = breadcrumbConstraints.maxWidth;
+                      final remainingForPane =
+                          (available - (showWindow ? 17.0 : 0.0)).clamp(
+                            0.0,
+                            available,
+                          );
+                      final minPaneWidth = remainingForPane.clamp(
+                        0.0,
+                        MuxSizes.ctlH,
+                      );
+                      var paneMaxWidth = available * 0.62;
+                      if (paneMaxWidth > remainingForPane) {
+                        paneMaxWidth = remainingForPane;
+                      }
+                      if (paneMaxWidth < minPaneWidth) {
+                        paneMaxWidth = minPaneWidth;
+                      }
+                      if (paneMaxWidth > 200.0) {
+                        paneMaxWidth = 200.0;
+                      }
+                      return Row(
+                        children: [
+                          if (showWindow)
+                            Flexible(
+                              child: BreadcrumbItem(
+                                label: data.window!,
+                                icon: Icons.tab,
+                                isSelected: !showPane,
+                                onTap: data.onWindowTap,
+                              ),
+                            ),
+                          if (showWindow && showPane)
+                            const BreadcrumbSeparator(),
+                          if (showPane)
+                            ConstrainedBox(
+                              constraints: BoxConstraints(
+                                maxWidth: paneMaxWidth,
+                              ),
+                              child: BreadcrumbItem(
+                                label: data.pane!,
+                                icon: Icons.terminal,
+                                isSelected: true,
+                                onTap: data.onPaneTap,
+                              ),
+                            ),
+                        ],
+                      );
+                    },
+                  ),
+                ),
               ),
-            ),
-          ),
-          if (mode == TerminalMode.normal &&
-              canSendSpecialKey &&
-              onFileBrowser != null)
-            MuxIconButton(
-              icon: Icons.folder_outlined,
-              tooltip: l10n.termFileBrowser,
-              onPressed: onFileBrowser,
-            ),
-          if (mode != TerminalMode.normal)
-            Tooltip(
-              message: l10n.termTapReturnNormal,
-              child: MuxPress(
-                borderRadius: MuxRadii.rCtl,
-                onTap: onExitToNormalMode,
-                semanticLabel: l10n.termTapReturnNormal,
-                child: ConstrainedBox(
+              if (mode == TerminalMode.normal &&
+                  canSendSpecialKey &&
+                  onFileBrowser != null)
+                MuxIconButton(
+                  icon: Icons.folder_outlined,
+                  tooltip: l10n.termFileBrowser,
+                  onPressed: onFileBrowser,
+                ),
+              if (mode != TerminalMode.normal)
+                Tooltip(
+                  message: l10n.termTapReturnNormal,
+                  child: MuxPress(
+                    borderRadius: MuxRadii.rCtl,
+                    onTap: onExitToNormalMode,
+                    semanticLabel: l10n.termTapReturnNormal,
+                    child: ConstrainedBox(
+                      constraints: const BoxConstraints(
+                        minWidth: MuxSizes.ctlH,
+                        minHeight: MuxSizes.ctlH,
+                      ),
+                      child: Center(
+                        child: Container(
+                          height: 28,
+                          padding: const EdgeInsets.symmetric(horizontal: 8),
+                          decoration: BoxDecoration(
+                            color: tokens.warnTint,
+                            borderRadius: BorderRadius.circular(MuxRadii.rChip),
+                            border: Border.all(color: tokens.warnBorder),
+                          ),
+                          child: Row(
+                            mainAxisSize: MainAxisSize.min,
+                            children: [
+                              Icon(
+                                mode == TerminalMode.scrollSend
+                                    ? Icons.swipe_up
+                                    : Icons.unfold_more,
+                                size: 13,
+                                color: tokens.warnInk,
+                              ),
+                              const SizedBox(width: 3),
+                              Icon(
+                                Icons.close,
+                                size: 13,
+                                color: tokens.warnInk,
+                              ),
+                            ],
+                          ),
+                        ),
+                      ),
+                    ),
+                  ),
+                ),
+              if (isZoomed)
+                ConstrainedBox(
                   constraints: const BoxConstraints(
                     minWidth: MuxSizes.ctlH,
                     minHeight: MuxSizes.ctlH,
@@ -316,82 +407,51 @@ class TerminalBreadcrumbHeader extends StatelessWidget {
                       height: 28,
                       padding: const EdgeInsets.symmetric(horizontal: 8),
                       decoration: BoxDecoration(
-                        color: tokens.warnTint,
+                        color: tokens.fill2,
                         borderRadius: BorderRadius.circular(MuxRadii.rChip),
-                        border: Border.all(color: tokens.warnBorder),
                       ),
-                      child: Row(
-                        mainAxisSize: MainAxisSize.min,
-                        children: [
-                          Icon(
-                            mode == TerminalMode.scrollSend
-                                ? Icons.swipe_up
-                                : Icons.unfold_more,
-                            size: 13,
-                            color: tokens.warnInk,
+                      child: Center(
+                        child: Text(
+                          '${(effectiveZoom * 100).round()}%',
+                          style: tokens.textCap.copyWith(
+                            color: tokens.t2,
+                            fontFeatures: const [
+                              ui.FontFeature.tabularFigures(),
+                            ],
                           ),
-                          const SizedBox(width: 3),
-                          Icon(Icons.close, size: 13, color: tokens.warnInk),
-                        ],
+                        ),
                       ),
                     ),
                   ),
                 ),
-              ),
-            ),
-          if (isZoomed)
-            ConstrainedBox(
-              constraints: const BoxConstraints(
-                minWidth: MuxSizes.ctlH,
-                minHeight: MuxSizes.ctlH,
-              ),
-              child: Center(
-                child: Container(
-                  height: 28,
-                  padding: const EdgeInsets.symmetric(horizontal: 8),
-                  decoration: BoxDecoration(
-                    color: tokens.fill2,
-                    borderRadius: BorderRadius.circular(MuxRadii.rChip),
-                  ),
-                  child: Center(
-                    child: Text(
-                      '${(effectiveZoom * 100).round()}%',
-                      style: tokens.textCap.copyWith(
-                        color: tokens.t2,
-                        fontFeatures: const [ui.FontFeature.tabularFigures()],
-                      ),
-                    ),
-                  ),
+              ConstrainedBox(
+                constraints: BoxConstraints(
+                  minWidth: MuxSizes.ctlH,
+                  minHeight: MuxSizes.ctlH,
+                  maxWidth: statusMaxWidth,
+                ),
+                child: ValueListenableBuilder<int>(
+                  valueListenable: latencyNotifier,
+                  builder: (context, latency, _) => sshState.isReconnecting
+                      ? ReconnectingIndicator(
+                          key: reconnectIndicatorKey,
+                          countdown: reconnectCountdown,
+                          isWaitingForNetwork: sshState.isWaitingForNetwork,
+                          attempt: sshState.reconnectAttempt,
+                          onTap: onToggleReconnectPanel,
+                        )
+                      : sshState.isConnected
+                      ? LatencyIndicator(latency: latency)
+                      : DisconnectedIndicator(
+                          queuedCount: queuedCount,
+                          onReconnectNow: onRetryNow,
+                        ),
                 ),
               ),
-            ),
-          ConstrainedBox(
-            constraints: const BoxConstraints(
-              minWidth: MuxSizes.ctlH,
-              minHeight: MuxSizes.ctlH,
-            ),
-            child: Center(
-              child: ValueListenableBuilder<int>(
-                valueListenable: latencyNotifier,
-                builder: (context, latency, _) => sshState.isReconnecting
-                    ? ReconnectingIndicator(
-                        key: reconnectIndicatorKey,
-                        countdown: reconnectCountdown,
-                        isWaitingForNetwork: sshState.isWaitingForNetwork,
-                        attempt: sshState.reconnectAttempt,
-                        onTap: onToggleReconnectPanel,
-                      )
-                    : sshState.isConnected
-                    ? LatencyIndicator(latency: latency)
-                    : DisconnectedIndicator(
-                        queuedCount: queuedCount,
-                        onReconnectNow: onRetryNow,
-                      ),
-              ),
-            ),
-          ),
-          const SizedBox(width: 4),
-        ],
+              const SizedBox(width: 4),
+            ],
+          );
+        },
       ),
     );
 

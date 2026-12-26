@@ -10,14 +10,13 @@ class LatencyIndicator extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final tokens = context.mux;
-    final indicatorColor = latency < 100
-        ? tokens.ok
+    final color = latency < 100
+        ? tokens.okInk
         : latency < 300
-        ? tokens.accent
+        ? tokens.accentInk
         : latency < 500
-        ? tokens.warn
-        : tokens.bad;
-    final color = indicatorColor.withValues(alpha: 0.8);
+        ? tokens.warnInk
+        : tokens.badInk;
 
     return Row(
       mainAxisSize: MainAxisSize.min,
@@ -28,7 +27,7 @@ class LatencyIndicator extends StatelessWidget {
           '${latency}ms',
           style: tokens.textCap.copyWith(
             fontFamily: 'monospace',
-            fontSize: 10,
+            fontSize: 11,
             color: color,
           ),
         ),
@@ -39,40 +38,46 @@ class LatencyIndicator extends StatelessWidget {
 
 /// 未接続バナー。キー入力が無効な状態をヘッダー下に示す。
 class DisconnectedBanner extends StatelessWidget {
-  final bool isDark;
+  final String backendLabel;
 
-  const DisconnectedBanner({super.key, required this.isDark});
+  const DisconnectedBanner({super.key, required this.backendLabel});
 
   @override
   Widget build(BuildContext context) {
     final tokens = context.mux;
-    return Container(
-      width: double.infinity,
-      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
-      color: tokens.accentTint,
-      child: Row(
-        children: [
-          Icon(Icons.lock_outline, size: 14, color: tokens.okInk),
-          const SizedBox(width: 8),
-          Text(
-            context.l10n.termDisconnectedBanner,
-            style: tokens.textCap.copyWith(
-              fontFamily: 'monospace',
-              fontSize: 11,
-              fontWeight: FontWeight.w600,
-              color: tokens.okInk,
+    return Semantics(
+      liveRegion: true,
+      child: Container(
+        width: double.infinity,
+        decoration: BoxDecoration(
+          color: tokens.warnTint,
+          border: Border(top: BorderSide(color: tokens.l1, width: 1)),
+        ),
+        padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+        child: Row(
+          children: [
+            Icon(Icons.lock_outline, size: 16, color: tokens.warnInk),
+            const SizedBox(width: 8),
+            Expanded(
+              child: Text(
+                context.l10n.termDisconnectedBanner,
+                style: tokens.textMeta.copyWith(
+                  fontFamily: 'monospace',
+                  fontWeight: FontWeight.w600,
+                  color: tokens.warnInk,
+                ),
+              ),
             ),
-          ),
-          const Spacer(),
-          Text(
-            'Herdr',
-            style: tokens.textCap.copyWith(
-              fontFamily: 'monospace',
-              fontSize: 10,
-              color: tokens.t3,
+            const SizedBox(width: 8),
+            Text(
+              backendLabel,
+              style: tokens.textCap.copyWith(
+                fontFamily: 'monospace',
+                color: tokens.t3,
+              ),
             ),
-          ),
-        ],
+          ],
+        ),
       ),
     );
   }

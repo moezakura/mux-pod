@@ -1,5 +1,6 @@
 import 'dart:async';
 
+import 'package:flutter/gestures.dart' show kTouchSlop;
 import 'package:flutter/material.dart';
 
 import '../theme/mux_tokens.dart';
@@ -97,6 +98,7 @@ class _MuxKeyCapState extends State<MuxKeyCap> {
   bool _pressed = false;
   bool _holdFired = false;
   double _dragDy = 0;
+  Offset? _downPosition;
 
   @override
   void dispose() {
@@ -110,6 +112,7 @@ class _MuxKeyCapState extends State<MuxKeyCap> {
   }
 
   void _onPointerDown(PointerDownEvent event) {
+    _downPosition = event.position;
     setState(() {
       _pressed = true;
       _holdFired = false;
@@ -124,12 +127,23 @@ class _MuxKeyCapState extends State<MuxKeyCap> {
     }
   }
 
+  void _onPointerMove(PointerMoveEvent event) {
+    final down = _downPosition;
+    if (down == null || (event.position - down).distance <= kTouchSlop) {
+      return;
+    }
+    _cancelHold();
+    if (_pressed) setState(() => _pressed = false);
+  }
+
   void _onPointerUp(PointerUpEvent event) {
+    _downPosition = null;
     _cancelHold();
     if (_pressed) setState(() => _pressed = false);
   }
 
   void _onPointerCancel(PointerCancelEvent event) {
+    _downPosition = null;
     _cancelHold();
     if (_pressed) setState(() => _pressed = false);
   }
@@ -247,6 +261,7 @@ class _MuxKeyCapState extends State<MuxKeyCap> {
     final visual = Listener(
       behavior: HitTestBehavior.opaque,
       onPointerDown: _onPointerDown,
+      onPointerMove: _onPointerMove,
       onPointerUp: _onPointerUp,
       onPointerCancel: _onPointerCancel,
       child: cap,

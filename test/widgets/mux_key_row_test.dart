@@ -218,6 +218,35 @@ void main() {
       expect(specials, isEmpty);
       expect(find.text('^C stop'), findsNothing);
     });
+
+    testWidgets('custom key before ctrl keeps its place in both layers', (
+      tester,
+    ) async {
+      final a = ck('ck_1_a', 'A');
+      await tester.pumpWidget(
+        customHarness(
+          customButtons: [a],
+          row1Tokens: ['esc', ckToken(a.id), 'ctrl', 'alt', 'slash'],
+        ),
+      );
+      await tester.pump();
+
+      final ctrlX = tester.getTopLeft(find.text('CTRL')).dx;
+      expect(tester.getTopLeft(find.text('A')).dx, lessThan(ctrlX));
+      expect(tester.getTopLeft(find.text('/')).dx, greaterThan(ctrlX));
+
+      await tester.tap(find.text('CTRL'));
+      await tester.pumpAndSettle();
+
+      final latchedCtrlX = tester.getTopLeft(find.text('CTRL')).dx;
+      expect(find.text('A'), findsOneWidget);
+      expect(find.text('^C stop'), findsOneWidget);
+      expect(tester.getTopLeft(find.text('A')).dx, lessThan(latchedCtrlX));
+      expect(
+        tester.getTopLeft(find.text('^C stop')).dx,
+        greaterThan(latchedCtrlX),
+      );
+    });
   });
 
   group('SpecialKeysBar modifier latches and gestures', () {
@@ -246,16 +275,25 @@ void main() {
       await tester.pumpWidget(customHarness(onSpecialKeyPressed: specials.add));
       await tester.pump();
 
-      await tester.drag(find.byIcon(Icons.arrow_left), const Offset(0, -40));
-      await tester.pumpAndSettle();
       await tester.drag(
-        find.byIcon(Icons.arrow_drop_down),
+        find.byIcon(Icons.keyboard_arrow_left),
         const Offset(0, -40),
       );
       await tester.pumpAndSettle();
-      await tester.drag(find.byIcon(Icons.arrow_drop_up), const Offset(0, -40));
+      await tester.drag(
+        find.byIcon(Icons.keyboard_arrow_down),
+        const Offset(0, -40),
+      );
       await tester.pumpAndSettle();
-      await tester.drag(find.byIcon(Icons.arrow_right), const Offset(0, -40));
+      await tester.drag(
+        find.byIcon(Icons.keyboard_arrow_up),
+        const Offset(0, -40),
+      );
+      await tester.pumpAndSettle();
+      await tester.drag(
+        find.byIcon(Icons.keyboard_arrow_right),
+        const Offset(0, -40),
+      );
       await tester.pumpAndSettle();
 
       expect(specials, ['Home', 'NPage', 'PPage', 'End']);
@@ -270,7 +308,10 @@ void main() {
 
       await tester.tap(find.text('ALT'));
       await tester.pump();
-      await tester.drag(find.byIcon(Icons.arrow_drop_up), const Offset(0, -40));
+      await tester.drag(
+        find.byIcon(Icons.keyboard_arrow_up),
+        const Offset(0, -40),
+      );
       await tester.pumpAndSettle();
       expect(specials, ['M-PPage']);
 
@@ -278,7 +319,10 @@ void main() {
       await tester.pumpAndSettle();
       await tester.tap(find.text('CTRL'));
       await tester.pumpAndSettle();
-      await tester.drag(find.byIcon(Icons.arrow_drop_up), const Offset(0, -40));
+      await tester.drag(
+        find.byIcon(Icons.keyboard_arrow_up),
+        const Offset(0, -40),
+      );
       await tester.pumpAndSettle();
       expect(specials.last, 'C-PPage');
       expect(find.byIcon(Icons.lock_outline), findsOneWidget);
@@ -296,7 +340,7 @@ void main() {
       await tester.pump();
 
       final gesture = await tester.startGesture(
-        tester.getCenter(find.byIcon(Icons.arrow_drop_up)),
+        tester.getCenter(find.byIcon(Icons.keyboard_arrow_up)),
       );
       await tester.pump(const Duration(milliseconds: 420));
       expect(history, 1);
@@ -305,9 +349,32 @@ void main() {
       await tester.pumpAndSettle();
       expect(specials, isEmpty);
 
-      await tester.tap(find.byIcon(Icons.arrow_drop_up));
+      await tester.tap(find.byIcon(Icons.keyboard_arrow_up));
       await tester.pump();
       expect(specials, ['Up']);
+    });
+
+    testWidgets('horizontal drag cancels the up-arrow hold', (tester) async {
+      var history = 0;
+      final specials = <String>[];
+      await tester.pumpWidget(
+        customHarness(
+          onHistory: () => history++,
+          onSpecialKeyPressed: specials.add,
+        ),
+      );
+      await tester.pump();
+
+      final gesture = await tester.startGesture(
+        tester.getCenter(find.byIcon(Icons.keyboard_arrow_up)),
+      );
+      await gesture.moveBy(const Offset(30, 0));
+      await tester.pump(const Duration(milliseconds: 420));
+      expect(history, 0);
+
+      await gesture.up();
+      await tester.pumpAndSettle();
+      expect(specials, isEmpty);
     });
 
     testWidgets('tapping caps does not steal focus from direct input', (

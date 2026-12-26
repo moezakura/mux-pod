@@ -128,7 +128,12 @@ class _NumberInput extends StatelessWidget {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        Text(label, style: tokens.textCap.copyWith(color: tokens.t3)),
+        Text(
+          label,
+          maxLines: 1,
+          overflow: TextOverflow.ellipsis,
+          style: tokens.textCap.copyWith(color: tokens.t3),
+        ),
         const SizedBox(height: 4),
         Container(
           decoration: BoxDecoration(
@@ -145,12 +150,19 @@ class _NumberInput extends StatelessWidget {
                     : null,
               ),
               Expanded(
-                child: Text(
-                  '$value',
-                  textAlign: TextAlign.center,
-                  style: tokens.textSub.copyWith(
-                    fontWeight: FontWeight.w600,
-                    color: tokens.t1,
+                child: Padding(
+                  padding: const EdgeInsets.symmetric(horizontal: 2),
+                  child: FittedBox(
+                    fit: BoxFit.scaleDown,
+                    child: Text(
+                      '$value',
+                      maxLines: 1,
+                      textAlign: TextAlign.center,
+                      style: tokens.textSub.copyWith(
+                        fontWeight: FontWeight.w600,
+                        color: tokens.t1,
+                      ),
+                    ),
                   ),
                 ),
               ),
@@ -212,34 +224,48 @@ class PresetChips extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final tokens = context.mux;
-    return Wrap(
-      spacing: MuxSpacing.gapSm,
-      runSpacing: MuxSpacing.gapSm,
-      children: presets.map((preset) {
-        return MuxPress(
-          dip: true,
-          borderRadius: MuxRadii.rCtl,
-          onTap: () => onSelect(preset),
-          semanticLabel: preset.label,
-          child: Container(
-            constraints: const BoxConstraints(
-              minHeight: MuxSizes.ctlH,
-              minWidth: MuxSizes.ctlH,
-            ),
-            alignment: Alignment.center,
-            padding: const EdgeInsets.symmetric(horizontal: 12),
-            decoration: BoxDecoration(
-              color: tokens.fill2,
-              borderRadius: BorderRadius.circular(MuxRadii.rCtl),
-              border: Border.all(color: tokens.l1),
-            ),
-            child: Text(
-              preset.label,
-              style: tokens.textCap.copyWith(color: tokens.t1),
-            ),
-          ),
+    return LayoutBuilder(
+      builder: (context, constraints) {
+        final maxWidth = constraints.maxWidth.isFinite
+            ? constraints.maxWidth
+            : double.infinity;
+        return Wrap(
+          spacing: MuxSpacing.gapSm,
+          runSpacing: MuxSpacing.gapSm,
+          children: presets.map((preset) {
+            return MuxPress(
+              dip: true,
+              borderRadius: MuxRadii.rCtl,
+              onTap: () => onSelect(preset),
+              semanticLabel: preset.label,
+              child: Container(
+                constraints: BoxConstraints(
+                  minHeight: MuxSizes.ctlH,
+                  minWidth: MuxSizes.ctlH,
+                  maxWidth: maxWidth,
+                ),
+                alignment: Alignment.center,
+                padding: const EdgeInsets.symmetric(
+                  horizontal: 12,
+                  vertical: 6,
+                ),
+                decoration: BoxDecoration(
+                  color: tokens.fill2,
+                  borderRadius: BorderRadius.circular(MuxRadii.rCtl),
+                  border: Border.all(color: tokens.l1),
+                ),
+                child: Text(
+                  preset.label,
+                  maxLines: 2,
+                  overflow: TextOverflow.ellipsis,
+                  textAlign: TextAlign.center,
+                  style: tokens.textCap.copyWith(color: tokens.t1),
+                ),
+              ),
+            );
+          }).toList(),
         );
-      }).toList(),
+      },
     );
   }
 }
@@ -353,6 +379,8 @@ class ResizeDialogScaffold extends StatelessWidget {
             child: MuxButton(
               label: context.l10n.resizeCancel,
               variant: MuxButtonVariant.quiet,
+              expanded: true,
+              minHeight: 50,
               onPressed: onCancel,
             ),
           ),
@@ -361,6 +389,7 @@ class ResizeDialogScaffold extends StatelessWidget {
             child: MuxButton(
               label: context.l10n.resizeConfirm,
               variant: MuxButtonVariant.primary,
+              expanded: true,
               minHeight: 50,
               onPressed: confirmEnabled ? onConfirm : null,
             ),

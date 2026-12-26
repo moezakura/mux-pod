@@ -46,7 +46,7 @@ class DirectInputRow extends StatelessWidget {
       child: Focus(
         onKeyEvent: engine.handleHardwareKeyEvent,
         child: Container(
-          height: 40,
+          constraints: const BoxConstraints(minHeight: 40),
           decoration: BoxDecoration(
             color: tokens.bg1,
             borderRadius: BorderRadius.circular(MuxRadii.rCtl),
@@ -94,6 +94,8 @@ class DirectInputRow extends StatelessWidget {
                   autocorrect: false,
                   smartDashesType: SmartDashesType.disabled,
                   smartQuotesType: SmartQuotesType.disabled,
+                  maxLines: 1,
+                  textAlignVertical: TextAlignVertical.center,
                   onSubmitted: engine.handleSubmitted,
                   style: tokens.textBody.copyWith(
                     fontSize: 14,
@@ -110,7 +112,7 @@ class DirectInputRow extends StatelessWidget {
                     border: InputBorder.none,
                     contentPadding: const EdgeInsets.symmetric(
                       horizontal: 8,
-                      vertical: 8,
+                      vertical: 4,
                     ),
                     isDense: true,
                   ),

@@ -62,6 +62,39 @@ extension MuxToneColors on MuxTokens {
   };
 }
 
+double _contrastRatio(Color a, Color b) {
+  final la = a.computeLuminance();
+  final lb = b.computeLuminance();
+  final hi = la > lb ? la : lb;
+  final lo = la > lb ? lb : la;
+  return (hi + 0.05) / (lo + 0.05);
+}
+
+final Expando<Map<MuxTone, Color>> _statusDotColors =
+    Expando<Map<MuxTone, Color>>('statusDotColors');
+
+Map<MuxTone, Color> _buildStatusDotColors(MuxTokens tokens) {
+  final darkest = [
+    tokens.bg1,
+    tokens.bg2,
+    tokens.bg3,
+    tokens.bg4,
+    tokens.bg5,
+    tokens.bg6,
+  ].reduce((a, b) => a.computeLuminance() <= b.computeLuminance() ? a : b);
+  return {
+    for (final tone in MuxTone.values)
+      tone: _contrastRatio(tokens.toneHue(tone), darkest) >= 3
+          ? tokens.toneHue(tone)
+          : tokens.toneInk(tone),
+  };
+}
+
+Color _statusDotColor(MuxTokens tokens, MuxTone tone) {
+  final colors = _statusDotColors[tokens] ??= _buildStatusDotColors(tokens);
+  return colors[tone]!;
+}
+
 class MuxStatusDot extends StatelessWidget {
   const MuxStatusDot({
     super.key,
@@ -76,11 +109,12 @@ class MuxStatusDot extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final tokens = context.mux;
     final dot = Container(
       width: size,
       height: size,
       decoration: BoxDecoration(
-        color: context.mux.toneHue(tone),
+        color: _statusDotColor(tokens, tone),
         shape: BoxShape.circle,
       ),
     );
@@ -105,32 +139,48 @@ class MuxBadge extends StatelessWidget {
   Widget build(BuildContext context) {
     final tokens = context.mux;
     final ink = tokens.toneInk(tone);
+    final outline =
+        tone == MuxTone.live && tokens.brightness == Brightness.dark;
     return Semantics(
       label: label,
       child: ExcludeSemantics(
         child: Container(
-          height: 20,
+          constraints: const BoxConstraints(minHeight: 20),
           padding: const EdgeInsets.symmetric(horizontal: 6),
           decoration: BoxDecoration(
-            color: tokens.toneTint(tone),
+            color: outline ? Colors.transparent : tokens.toneTint(tone),
+            border: outline ? Border.all(color: tokens.toneBorder(tone)) : null,
             borderRadius: BorderRadius.circular(MuxRadii.rChip),
           ),
-          child: Row(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              if (icon != null) ...[
-                Icon(icon, size: 13, color: ink),
-                const SizedBox(width: 4),
-              ],
-              Text(
-                label,
-                maxLines: 1,
-                style: tokens.textCap.copyWith(
-                  color: ink,
-                  fontFeatures: const [ui.FontFeature.tabularFigures()],
-                ),
-              ),
-            ],
+          child: Center(
+            widthFactor: 1,
+            heightFactor: 1,
+            child: LayoutBuilder(
+              builder: (context, constraints) {
+                final text = Text(
+                  label,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: tokens.textCap.copyWith(
+                    color: ink,
+                    fontFeatures: const [ui.FontFeature.tabularFigures()],
+                  ),
+                );
+                return Row(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    if (icon != null) ...[
+                      Icon(icon, size: 13, color: ink),
+                      const SizedBox(width: 4),
+                    ],
+                    if (constraints.hasBoundedWidth)
+                      Flexible(child: text)
+                    else
+                      text,
+                  ],
+                );
+              },
+            ),
           ),
         ),
       ),

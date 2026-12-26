@@ -16,7 +16,7 @@ class ManageButton extends StatelessWidget {
   Widget build(BuildContext context) {
     return MuxKeyCap(
       icon: Icons.edit_outlined,
-      onTap: () => onTap?.call(),
+      onTap: onTap,
       semanticLabel: 'Manage buttons',
     );
   }
@@ -84,7 +84,7 @@ class SpecialKeysImageButton extends StatelessWidget {
   Widget build(BuildContext context) {
     return MuxKeyCap(
       icon: Icons.image_outlined,
-      onTap: () => onTap?.call(),
+      onTap: onTap,
       semanticLabel: 'Image',
     );
   }
@@ -118,7 +118,7 @@ class CmdInputButton extends StatelessWidget {
     return MuxKeyCap(
       icon: Icons.keyboard,
       label: 'Cmd',
-      onTap: () => onTap?.call(),
+      onTap: onTap,
       minWidth: 60,
       semanticLabel: 'Cmd',
     );
@@ -142,7 +142,7 @@ class DirectInputToggleButton extends StatelessWidget {
     return MuxKeyCap(
       icon: isEnabled ? Icons.flash_on : Icons.flash_off,
       active: isEnabled,
-      onTap: () => onTap?.call(),
+      onTap: onTap,
       semanticLabel: isEnabled ? 'Direct input on' : 'Direct input off',
     );
   }

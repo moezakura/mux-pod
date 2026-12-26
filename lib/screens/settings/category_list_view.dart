@@ -1,19 +1,21 @@
 import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../l10n/l10n_ext.dart';
 import '../../theme/mux_tokens.dart';
 import '../../widgets/mux_top_bar.dart';
 import 'category_detail_screen.dart';
 import 'search/settings_search_content_switcher.dart';
+import 'settings_category.dart';
 import 'widgets/settings_search_field.dart';
 
-class SettingsCategoryListView extends StatelessWidget {
+class SettingsCategoryListView extends ConsumerWidget {
   const SettingsCategoryListView({super.key});
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context, WidgetRef ref) {
     final l10n = context.l10n;
     final canPop = ModalRoute.of(context)?.canPop ?? false;
     final headerExtent = math.max(
@@ -44,6 +46,10 @@ class SettingsCategoryListView extends StatelessWidget {
             sliver: SliverToBoxAdapter(
               child: SettingsSearchContentSwitcher(
                 onResultTap: (context, item) {
+                  FocusManager.instance.primaryFocus?.unfocus();
+                  ref
+                      .read(settingsSearchTargetProvider.notifier)
+                      .show(SettingsSearchTarget(item.category, item.id));
                   Navigator.of(context).push(
                     MaterialPageRoute(
                       builder: (_) =>
@@ -52,6 +58,8 @@ class SettingsCategoryListView extends StatelessWidget {
                   );
                 },
                 onCategorySelected: (category) {
+                  FocusManager.instance.primaryFocus?.unfocus();
+                  ref.read(settingsSearchTargetProvider.notifier).clear();
                   Navigator.of(context).push(
                     MaterialPageRoute(
                       builder: (_) =>

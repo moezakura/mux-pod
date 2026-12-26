@@ -74,8 +74,9 @@ void main() {
     WidgetTester tester,
     ActiveSession value, {
     required double textScale,
+    double width = 390,
   }) async {
-    tester.view.physicalSize = const Size(390, 844);
+    tester.view.physicalSize = Size(width, 844);
     tester.view.devicePixelRatio = 1.0;
     addTearDown(tester.view.reset);
 
@@ -152,5 +153,29 @@ void main() {
     final dot = tester.widget<MuxStatusDot>(find.byType(MuxStatusDot));
     expect(dot.tone, MuxTone.muted);
     expect(dot.semanticLabel, 'Detached');
+  });
+
+  testWidgets('recent session row stays within 320px at 2x text scale', (
+    tester,
+  ) async {
+    final value = ActiveSession(
+      connectionId: 'conn-1',
+      connectionName: 'Production EU West Server',
+      host: 'very-long-hostname.prod.example.com',
+      sessionName: 'long-running-session-name',
+      windowCount: 12,
+      connectedAt: DateTime.now().subtract(const Duration(days: 21)),
+      lastAccessedAt: DateTime.now().subtract(const Duration(hours: 3)),
+      isAttached: false,
+      lastWindowIndex: 11,
+      lastPaneId: '%99',
+    );
+
+    await pumpSessionCard(tester, value, textScale: 2.0, width: 320);
+
+    expect(tester.takeException(), isNull);
+    expect(find.text('3 hours ago'), findsOneWidget);
+    expect(find.text('12 windows · W11'), findsOneWidget);
+    expect(find.byIcon(Icons.chevron_right), findsOneWidget);
   });
 }

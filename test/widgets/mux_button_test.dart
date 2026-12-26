@@ -62,6 +62,26 @@ void main() {
     expect(tester.widget<Text>(find.text('Default')).style!.color, tokens.t1);
   });
 
+  testWidgets('dangerFilled variant uses badFill with an on-accent label', (
+    tester,
+  ) async {
+    await tester.pumpWidget(
+      _wrap(
+        MuxButton(
+          label: 'Delete',
+          variant: MuxButtonVariant.dangerFilled,
+          onPressed: _noop,
+        ),
+      ),
+    );
+
+    expect(_buttonDecoration(tester, 'Delete').color, tokens.badFill);
+    expect(
+      tester.widget<Text>(find.text('Delete')).style!.color,
+      MuxTokens.onAccent,
+    );
+  });
+
   testWidgets('quiet variant is transparent with t2 label', (tester) async {
     await tester.pumpWidget(
       _wrap(
@@ -135,6 +155,26 @@ void main() {
     }
   });
 
+  testWidgets('disabled filled variants keep a readable neutral label', (
+    tester,
+  ) async {
+    for (final variant in [
+      MuxButtonVariant.primary,
+      MuxButtonVariant.dangerFilled,
+    ]) {
+      await tester.pumpWidget(
+        _wrap(MuxButton(label: 'Save', variant: variant)),
+      );
+
+      expect(_buttonDecoration(tester, 'Save').color, tokens.fill2);
+      expect(tester.widget<Text>(find.text('Save')).style!.color, tokens.t2);
+      expect(
+        find.ancestor(of: find.text('Save'), matching: find.byType(Opacity)),
+        findsNothing,
+      );
+    }
+  });
+
   testWidgets('enabled button exposes button semantics with tap action', (
     tester,
   ) async {
@@ -203,6 +243,41 @@ void main() {
       _wrap(MuxButton(label: 'Compact', onPressed: _noop)),
     );
     expect(tester.getSize(find.byType(MuxButton)).width, lessThan(300));
+  });
+
+  testWidgets('expanded label wraps and grows at large text scale', (
+    tester,
+  ) async {
+    await tester.pumpWidget(
+      MaterialApp(
+        theme: ThemeData(extensions: const [MuxTokens.dark]),
+        home: Scaffold(
+          body: Center(
+            child: Builder(
+              builder: (context) => MediaQuery(
+                data: MediaQuery.of(
+                  context,
+                ).copyWith(textScaler: const TextScaler.linear(1.6)),
+                child: SizedBox(
+                  width: 150,
+                  child: MuxButton(
+                    label: 'Test connection',
+                    expanded: true,
+                    minHeight: 50,
+                    onPressed: _noop,
+                  ),
+                ),
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+
+    final label = tester.widget<Text>(find.text('Test connection'));
+    expect(label.maxLines, 2);
+    expect(tester.takeException(), isNull);
+    expect(tester.getSize(find.byType(MuxButton)).height, greaterThan(50));
   });
 
   testWidgets('minHeight never drops below the 44px control height', (

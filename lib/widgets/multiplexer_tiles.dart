@@ -28,7 +28,6 @@ void _showTileActions(BuildContext context, List<_TileAction> actions) {
     context,
     builder: (sheetContext, controller) {
       return MuxSheet(
-        scrollable: false,
         child: MuxSection(
           showDivider: true,
           children: [
@@ -284,18 +283,20 @@ class MultiplexerPaneTile extends StatelessWidget {
     ];
 
     final badge = Container(
-      width: 32,
-      height: 32,
+      constraints: const BoxConstraints(minWidth: 32, minHeight: 32),
+      padding: const EdgeInsets.symmetric(horizontal: 6),
       decoration: BoxDecoration(
         color: isActive ? tokens.accentTint : tokens.fill2,
         borderRadius: BorderRadius.circular(8),
         border: Border.all(color: isActive ? tokens.accentBorder : tokens.l1),
       ),
       child: Center(
+        widthFactor: 1,
         child: Text(
           '${pane.index}',
+          maxLines: 1,
           style: tokens.textSub.copyWith(
-            fontWeight: FontWeight.w700,
+            fontWeight: FontWeight.w600,
             color: isActive ? tokens.accentInk : tokens.t2,
           ),
         ),

@@ -40,6 +40,14 @@ class SessionHistoryCard extends ConsumerWidget {
     }
     final keysState = ref.watch(keysProvider);
     final hasDamagedKey = isKeyDamaged(keysState, connectionKeyId);
+    final compact =
+        MediaQuery.sizeOf(context).width < 360 ||
+        MediaQuery.textScalerOf(context).scale(13) > 18;
+    final relativeTime = _formatRelativeTime(
+      context.l10n,
+      session.lastAccessedAt ?? session.connectedAt,
+    );
+    final windowsMeta = _formatWindowsMeta(context);
 
     return Dismissible(
       key: Key(session.key),
@@ -135,42 +143,76 @@ class SessionHistoryCard extends ConsumerWidget {
                           tone: MuxTone.bad,
                         ),
                       ],
+                      if (compact) ...[
+                        const SizedBox(height: MuxSpacing.gapSm),
+                        Wrap(
+                          crossAxisAlignment: WrapCrossAlignment.center,
+                          spacing: MuxSpacing.gapSm,
+                          runSpacing: MuxSpacing.gapXs,
+                          children: [
+                            Text(
+                              relativeTime,
+                              maxLines: 2,
+                              overflow: TextOverflow.ellipsis,
+                              style: tokens.textMeta.copyWith(
+                                fontFeatures: const [
+                                  ui.FontFeature.tabularFigures(),
+                                ],
+                              ),
+                            ),
+                            Text(
+                              windowsMeta,
+                              maxLines: 2,
+                              overflow: TextOverflow.ellipsis,
+                              style: tokens.textCap.copyWith(
+                                color: tokens.t3,
+                                fontFeatures: const [
+                                  ui.FontFeature.tabularFigures(),
+                                ],
+                              ),
+                            ),
+                          ],
+                        ),
+                      ],
                     ],
                   ),
                 ),
-                const SizedBox(width: MuxSpacing.gapMd),
-                ConstrainedBox(
-                  constraints: const BoxConstraints(maxWidth: 96),
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.end,
-                    mainAxisSize: MainAxisSize.min,
-                    children: [
-                      Text(
-                        _formatRelativeTime(
-                          context.l10n,
-                          session.lastAccessedAt ?? session.connectedAt,
+                if (!compact) ...[
+                  const SizedBox(width: MuxSpacing.gapMd),
+                  ConstrainedBox(
+                    constraints: const BoxConstraints(maxWidth: 96),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.end,
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        Text(
+                          relativeTime,
+                          maxLines: 2,
+                          overflow: TextOverflow.ellipsis,
+                          textAlign: TextAlign.end,
+                          style: tokens.textMeta.copyWith(
+                            fontFeatures: const [
+                              ui.FontFeature.tabularFigures(),
+                            ],
+                          ),
                         ),
-                        maxLines: 2,
-                        overflow: TextOverflow.ellipsis,
-                        textAlign: TextAlign.end,
-                        style: tokens.textMeta.copyWith(
-                          fontFeatures: const [ui.FontFeature.tabularFigures()],
+                        const SizedBox(height: MuxSpacing.gapXs),
+                        Text(
+                          windowsMeta,
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          textAlign: TextAlign.end,
+                          style: tokens.textCap.copyWith(
+                            color: tokens.t3,
+                            fontFeatures: const [
+                              ui.FontFeature.tabularFigures(),
+                            ],
+                          ),
                         ),
-                      ),
-                      const SizedBox(height: MuxSpacing.gapXs),
-                      Text(
-                        _formatWindowsMeta(context),
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                        textAlign: TextAlign.end,
-                        style: tokens.textCap.copyWith(
-                          color: tokens.t3,
-                          fontFeatures: const [ui.FontFeature.tabularFigures()],
-                        ),
-                      ),
-                    ],
+                      ],
+                    ),
                   ),
-                ),
+                ],
                 const SizedBox(width: MuxSpacing.gapSm),
                 Icon(Icons.chevron_right, size: 16, color: tokens.t4),
               ],

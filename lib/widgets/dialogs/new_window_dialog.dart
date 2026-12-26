@@ -28,12 +28,14 @@ class NewWindowDialog extends StatefulWidget {
 class _NewWindowDialogState extends State<NewWindowDialog> {
   final _nameController = TextEditingController();
   final _commandController = TextEditingController();
+  final _commandFocusNode = FocusNode();
   String? _nameError;
 
   @override
   void dispose() {
     _nameController.dispose();
     _commandController.dispose();
+    _commandFocusNode.dispose();
     super.dispose();
   }
 
@@ -83,6 +85,8 @@ class _NewWindowDialogState extends State<NewWindowDialog> {
             child: MuxButton(
               label: l10n.newWindowCancel,
               variant: MuxButtonVariant.quiet,
+              expanded: true,
+              minHeight: 50,
               onPressed: () => Navigator.pop(context),
             ),
           ),
@@ -91,6 +95,7 @@ class _NewWindowDialogState extends State<NewWindowDialog> {
             child: MuxButton(
               label: l10n.newWindowCreate,
               variant: MuxButtonVariant.primary,
+              expanded: true,
               minHeight: 50,
               onPressed: _submit,
             ),
@@ -110,11 +115,15 @@ class _NewWindowDialogState extends State<NewWindowDialog> {
             maxLength: 50,
             maxLines: 1,
             textInputAction: TextInputAction.next,
-            onSubmitted: (_) => _submit(),
+            onChanged: (_) {
+              if (_nameError != null) setState(() => _nameError = null);
+            },
+            onSubmitted: (_) => _commandFocusNode.requestFocus(),
           ),
           const SizedBox(height: 12),
           MuxTextField(
             controller: _commandController,
+            focusNode: _commandFocusNode,
             label: l10n.newWindowCommandLabel,
             hintText: l10n.newWindowCommandHint,
             maxLines: 1,

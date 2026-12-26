@@ -7,23 +7,10 @@ import '../mux_row.dart';
 import '../mux_sheet.dart';
 
 /// フォントファミリー選択ダイアログ
-class FontFamilyDialog extends StatefulWidget {
+class FontFamilyDialog extends StatelessWidget {
   final String currentFamily;
 
   const FontFamilyDialog({super.key, required this.currentFamily});
-
-  @override
-  State<FontFamilyDialog> createState() => _FontFamilyDialogState();
-}
-
-class _FontFamilyDialogState extends State<FontFamilyDialog> {
-  late String _selectedFamily;
-
-  @override
-  void initState() {
-    super.initState();
-    _selectedFamily = widget.currentFamily;
-  }
 
   @override
   Widget build(BuildContext context) {
@@ -47,8 +34,8 @@ class _FontFamilyDialogState extends State<FontFamilyDialog> {
               ),
               title: family,
               subtitle: 'AaBbCc 012',
-              selected: family == _selectedFamily,
-              trailing: family == _selectedFamily
+              selected: family == currentFamily,
+              trailing: family == currentFamily
                   ? Icon(Icons.check_rounded, size: 20, color: tokens.accentInk)
                   : null,
               onTap: () => Navigator.pop(context, family),

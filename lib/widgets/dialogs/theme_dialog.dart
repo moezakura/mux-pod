@@ -25,6 +25,7 @@ class ThemeDialog extends StatelessWidget {
       cancelLabel: l10n.commonCancel,
       onCancel: () => Navigator.pop(context),
       child: MuxSection(
+        dividerIndent: 28,
         children: [
           MuxRow(
             title: l10n.themeDark,

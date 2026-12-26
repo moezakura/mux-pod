@@ -42,10 +42,12 @@ class ReconnectDetailPanel extends StatelessWidget {
               decoration: BoxDecoration(
                 color: panelColor,
                 border: Border.all(color: tokens.l2),
-                borderRadius: BorderRadius.circular(10),
+                borderRadius: BorderRadius.circular(MuxRadii.rCard),
                 boxShadow: [
                   BoxShadow(
-                    color: tokens.bg1.withValues(alpha: 0.45),
+                    color: Colors.black.withValues(
+                      alpha: tokens.brightness == Brightness.dark ? 0.35 : 0.12,
+                    ),
                     blurRadius: 14,
                     offset: const Offset(0, 3),
                   ),
@@ -69,12 +71,15 @@ class ReconnectDetailPanel extends StatelessWidget {
                       else
                         const SizedBox(width: 14, height: 14),
                       const SizedBox(width: 8),
-                      Text(
-                        context.l10n.termReconnectingPanelTitle,
-                        style: tokens.textSub.copyWith(
-                          color: tokens.t1,
-                          fontSize: 14,
-                          fontWeight: FontWeight.w600,
+                      Flexible(
+                        child: Text(
+                          context.l10n.termReconnectingPanelTitle,
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: tokens.textSub.copyWith(
+                            color: tokens.t1,
+                            fontWeight: FontWeight.w600,
+                          ),
                         ),
                       ),
                     ],
@@ -93,10 +98,7 @@ class ReconnectDetailPanel extends StatelessWidget {
                   Divider(height: 18, thickness: 0.8, color: tokens.l2),
                   Text(
                     context.l10n.termAutoRetryNote,
-                    style: tokens.textMeta.copyWith(
-                      color: tokens.t2,
-                      fontSize: 12,
-                    ),
+                    style: tokens.textMeta.copyWith(color: tokens.t2),
                   ),
                 ],
               ),

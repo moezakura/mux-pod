@@ -11,32 +11,25 @@ import '../../widgets/mux_sheet.dart';
 import '../../widgets/mux_text_field.dart';
 import '../../widgets/mux_toast.dart';
 
+String? _nonBlankName(String value) => value.trim().isEmpty ? null : value;
+
 Future<void> showRenameDialog(
   BuildContext context,
   WidgetRef ref,
   FileEntry entry,
 ) async {
   final l10n = context.l10n;
-  final textController = TextEditingController(text: entry.name);
 
   final newName = await showMuxSheet<String>(
     context,
-    builder: (sheetContext, sheetController) => MuxSheet(
+    builder: (sheetContext, sheetController) => _NameInputSheet(
       title: l10n.fileRename,
       cancelLabel: l10n.appCancel,
       doneLabel: l10n.fileRenameConfirm,
-      scrollable: false,
-      onCancel: () => sheetController.close(),
-      onDone: () => sheetController.close(textController.text),
-      child: MuxTextField(
-        controller: textController,
-        autofocus: true,
-        onSubmitted: (value) => sheetController.close(value),
-      ),
+      initialValue: entry.name,
+      onClose: (value) => sheetController.close(value),
     ),
   );
-
-  textController.dispose();
 
   if (newName != null &&
       newName.isNotEmpty &&
@@ -90,27 +83,18 @@ Future<void> showCreateDirectoryDialog(
   WidgetRef ref,
 ) async {
   final l10n = context.l10n;
-  final textController = TextEditingController();
 
   final name = await showMuxSheet<String>(
     context,
-    builder: (sheetContext, sheetController) => MuxSheet(
+    builder: (sheetContext, sheetController) => _NameInputSheet(
       title: l10n.fileNewFolder,
       cancelLabel: l10n.appCancel,
       doneLabel: l10n.fileCreate,
-      scrollable: false,
-      onCancel: () => sheetController.close(),
-      onDone: () => sheetController.close(textController.text),
-      child: MuxTextField(
-        controller: textController,
-        autofocus: true,
-        hintText: l10n.fileFolderNameHint,
-        onSubmitted: (value) => sheetController.close(value),
-      ),
+      hintText: l10n.fileFolderNameHint,
+      initialValue: '',
+      onClose: (value) => sheetController.close(value),
     ),
   );
-
-  textController.dispose();
 
   if (name != null && name.isNotEmpty && context.mounted) {
     final success = await ref
@@ -125,5 +109,65 @@ Future<void> showCreateDirectoryDialog(
         tone: success ? MuxTone.ok : MuxTone.bad,
       );
     }
+  }
+}
+
+class _NameInputSheet extends StatefulWidget {
+  const _NameInputSheet({
+    required this.title,
+    required this.cancelLabel,
+    required this.doneLabel,
+    required this.initialValue,
+    required this.onClose,
+    this.hintText,
+  });
+
+  final String title;
+  final String cancelLabel;
+  final String doneLabel;
+  final String initialValue;
+  final String? hintText;
+  final ValueChanged<String?> onClose;
+
+  @override
+  State<_NameInputSheet> createState() => _NameInputSheetState();
+}
+
+class _NameInputSheetState extends State<_NameInputSheet> {
+  late final TextEditingController _controller;
+
+  @override
+  void initState() {
+    super.initState();
+    _controller = TextEditingController(text: widget.initialValue);
+  }
+
+  @override
+  void dispose() {
+    _controller.dispose();
+    super.dispose();
+  }
+
+  void _submit() => widget.onClose(_nonBlankName(_controller.text));
+
+  @override
+  Widget build(BuildContext context) {
+    return MuxSheet(
+      title: widget.title,
+      cancelLabel: widget.cancelLabel,
+      doneLabel: widget.doneLabel,
+      scrollable: false,
+      onCancel: () => widget.onClose(null),
+      onDone: _submit,
+      child: MuxTextField(
+        controller: _controller,
+        autofocus: true,
+        autocorrect: false,
+        enableSuggestions: false,
+        textInputAction: TextInputAction.done,
+        hintText: widget.hintText,
+        onSubmitted: (_) => _submit(),
+      ),
+    );
   }
 }

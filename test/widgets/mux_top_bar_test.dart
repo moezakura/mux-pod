@@ -317,8 +317,46 @@ void main() {
     );
 
     expect(find.text('Back to servers'), findsOneWidget);
+    expect(tester.widget<Text>(find.text('Back to servers')).maxLines, 2);
     await tester.tap(find.byType(MuxTopBarBackButton));
     expect(taps, 1);
+  });
+
+  testWidgets('back label ellipsizes on one line at large text scale', (
+    tester,
+  ) async {
+    await tester.pumpWidget(
+      MaterialApp(
+        theme: ThemeData(extensions: const [MuxTokens.dark]),
+        home: Scaffold(
+          body: Builder(
+            builder: (context) => MediaQuery(
+              data: MediaQuery.of(
+                context,
+              ).copyWith(textScaler: const TextScaler.linear(1.6)),
+              child: const Center(
+                child: SizedBox(
+                  width: 390,
+                  child: MuxTopBar(
+                    title: 'Edit Connection',
+                    leading: MuxTopBarBackButton(label: 'Cancel'),
+                  ),
+                ),
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+
+    final label = tester.widget<Text>(find.text('Cancel'));
+    expect(label.maxLines, 1);
+    expect(label.overflow, TextOverflow.ellipsis);
+    expect(tester.takeException(), isNull);
+    expect(
+      tester.getSize(find.byType(MuxTopBarBackButton)).height,
+      lessThanOrEqualTo(MuxSizes.topBar),
+    );
   });
 
   testWidgets('MuxTopBarBackButton has tooltip semantics and 44px target', (

@@ -35,17 +35,33 @@ AlertPane _alert({required String session, required TmuxWindowFlag flag}) {
   );
 }
 
-Future<void> _pumpScreen(WidgetTester tester, List<AlertPane> alerts) async {
+Future<void> _pumpScreen(
+  WidgetTester tester,
+  List<AlertPane> alerts, {
+  Size? size,
+  double textScale = 1.0,
+}) async {
+  if (size != null) {
+    tester.view.physicalSize = size;
+    tester.view.devicePixelRatio = 1.0;
+    addTearDown(tester.view.reset);
+  }
   await tester.pumpWidget(
     ProviderScope(
       overrides: [
         alertPanesProvider.overrideWith(() => _FakeAlertPanesNotifier(alerts)),
       ],
-      child: const MaterialApp(
-        locale: Locale('en'),
+      child: MaterialApp(
+        locale: const Locale('en'),
         localizationsDelegates: AppLocalizations.localizationsDelegates,
         supportedLocales: AppLocalizations.supportedLocales,
-        home: NotificationPanesScreen(),
+        builder: (context, child) => MediaQuery(
+          data: MediaQuery.of(
+            context,
+          ).copyWith(textScaler: TextScaler.linear(textScale)),
+          child: child!,
+        ),
+        home: const NotificationPanesScreen(),
       ),
     ),
   );
@@ -121,6 +137,43 @@ void main() {
 
     expect(find.text('conn: activity-session'), findsOneWidget);
     expect(find.text('conn: bell-session'), findsNothing);
+  });
+
+  testWidgets('alerts stay usable at 320px and 2x text scale', (tester) async {
+    await _pumpScreen(
+      tester,
+      [_alert(session: 'bell-session', flag: TmuxWindowFlag.bell)],
+      size: const Size(320, 568),
+      textScale: 2.0,
+    );
+
+    expect(tester.takeException(), isNull);
+    expect(find.text('conn: bell-session'), findsOneWidget);
+    expect(find.text('Bell'), findsWidgets);
+  });
+
+  testWidgets('filter chips expose button semantics with counts', (
+    tester,
+  ) async {
+    final handle = tester.ensureSemantics();
+    try {
+      await _pumpScreen(tester, [
+        _alert(session: 'bell-session', flag: TmuxWindowFlag.bell),
+        _alert(session: 'activity-session', flag: TmuxWindowFlag.activity),
+      ]);
+
+      expect(
+        tester.getSemantics(find.bySemanticsLabel('All, 2')),
+        isSemantics(
+          label: 'All, 2',
+          isButton: true,
+          isSelected: true,
+          hasTapAction: true,
+        ),
+      );
+    } finally {
+      handle.dispose();
+    }
   });
 
   testWidgets('shows the calm empty state when a filter has no alerts', (

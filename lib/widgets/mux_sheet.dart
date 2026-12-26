@@ -6,7 +6,6 @@ import 'package:flutter/services.dart';
 import '../theme/mux_tokens.dart';
 import 'mux_button.dart';
 import 'mux_glass.dart';
-import 'mux_press.dart';
 import 'mux_row.dart';
 import 'mux_top_bar.dart';
 
@@ -117,25 +116,21 @@ class MuxSheet extends StatelessWidget {
     final hasDialogActions =
         cancelLabel != null ||
         (doneLabel != null && leading == null && leadingIcon == null);
-    final done = doneLabel == null
-        ? null
-        : _SheetTextAction(
-            label: doneLabel!,
-            color: tokens.accentInk,
-            weight: FontWeight.w600,
-            onTap: onDone,
-          );
+    const minPinnedSheetHeight = 300.0;
     final titleBlock = Column(
       mainAxisSize: MainAxisSize.min,
       crossAxisAlignment: hasDialogActions
           ? CrossAxisAlignment.center
           : CrossAxisAlignment.start,
       children: [
-        Text(
-          title ?? '',
-          maxLines: 1,
-          overflow: TextOverflow.ellipsis,
-          style: tokens.textTitle,
+        Semantics(
+          header: true,
+          child: Text(
+            title ?? '',
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
+            style: tokens.textTitle,
+          ),
         ),
         if (subtitle != null)
           Text(
@@ -162,17 +157,35 @@ class MuxSheet extends StatelessWidget {
           height: math.max(MuxSizes.topBar, height + MuxSpacing.gapMd),
           child: Padding(
             padding: const EdgeInsets.symmetric(horizontal: MuxSpacing.cardIn),
-            child: NavigationToolbar(
-              middleSpacing: MuxSpacing.gapSm,
-              leading: cancelLabel == null
-                  ? null
-                  : _SheetTextAction(
-                      label: cancelLabel!,
-                      color: tokens.t2,
-                      onTap: onCancel ?? () => Navigator.of(context).maybePop(),
-                    ),
-              middle: titleBlock,
-              trailing: done,
+            child: LayoutBuilder(
+              builder: (context, constraints) {
+                final maxActionWidth =
+                    constraints.maxWidth *
+                    (cancelLabel != null && doneLabel != null ? 0.40 : 0.60);
+                return NavigationToolbar(
+                  middleSpacing: MuxSpacing.gapSm,
+                  leading: cancelLabel == null
+                      ? null
+                      : _SheetTextAction(
+                          label: cancelLabel!,
+                          color: tokens.t2,
+                          maxWidth: maxActionWidth,
+                          onTap:
+                              onCancel ??
+                              () => Navigator.of(context).maybePop(),
+                        ),
+                  middle: titleBlock,
+                  trailing: doneLabel == null
+                      ? null
+                      : _SheetTextAction(
+                          label: doneLabel!,
+                          color: tokens.accentInk,
+                          weight: FontWeight.w600,
+                          maxWidth: maxActionWidth,
+                          onTap: onDone,
+                        ),
+                );
+              },
             ),
           ),
         );
@@ -181,51 +194,48 @@ class MuxSheet extends StatelessWidget {
           constraints: const BoxConstraints(minHeight: 52),
           child: Padding(
             padding: const EdgeInsets.fromLTRB(12, 0, 12, 8),
-            child: Row(
-              children: [
-                if (leading != null)
-                  leading!
-                else if (leadingIcon != null)
-                  Container(
-                    width: 44,
-                    height: 44,
-                    decoration: BoxDecoration(
-                      color: tokens.fill1,
-                      shape: BoxShape.circle,
-                      border: Border.all(color: tokens.l1, width: 1),
-                    ),
-                    child: Icon(leadingIcon, size: 20, color: tokens.t2),
-                  ),
-                if (leading != null || leadingIcon != null)
-                  const SizedBox(width: 10),
-                Expanded(child: titleBlock),
-                for (final action in actions) action,
-                if (done != null) done,
-              ],
+            child: LayoutBuilder(
+              builder: (context, constraints) {
+                final maxActionWidth = constraints.maxWidth * 0.40;
+                return Row(
+                  children: [
+                    if (leading != null)
+                      leading!
+                    else if (leadingIcon != null)
+                      Container(
+                        width: 44,
+                        height: 44,
+                        decoration: BoxDecoration(
+                          color: tokens.fill1,
+                          shape: BoxShape.circle,
+                          border: Border.all(color: tokens.l1, width: 1),
+                        ),
+                        child: Icon(leadingIcon, size: 20, color: tokens.t2),
+                      ),
+                    if (leading != null || leadingIcon != null)
+                      const SizedBox(width: 10),
+                    Expanded(child: titleBlock),
+                    for (final action in actions) action,
+                    if (doneLabel != null)
+                      _SheetTextAction(
+                        label: doneLabel!,
+                        color: tokens.accentInk,
+                        weight: FontWeight.w600,
+                        maxWidth: maxActionWidth,
+                        onTap: onDone,
+                      ),
+                  ],
+                );
+              },
             ),
           ),
         );
       }
     }
 
-    Widget? body;
-    if (child != null) {
-      final padded = Padding(padding: padding, child: child);
-      final scope = context
-          .dependOnInheritedWidgetOfExactType<_SheetBodyScope>();
-      body = scrollable
-          ? Flexible(
-              child: SingleChildScrollView(
-                physics: scope == null
-                    ? null
-                    : scope.expandFirst
-                    ? const NeverScrollableScrollPhysics()
-                    : const ClampingScrollPhysics(),
-                child: padded,
-              ),
-            )
-          : padded;
-    }
+    final bodyPadding = child == null
+        ? null
+        : Padding(padding: padding, child: child);
 
     final footWidget = foot == null
         ? null
@@ -234,78 +244,143 @@ class MuxSheet extends StatelessWidget {
             child: Padding(padding: const EdgeInsets.all(12), child: foot),
           );
 
-    return Column(
-      mainAxisSize: MainAxisSize.min,
-      crossAxisAlignment: CrossAxisAlignment.stretch,
-      children: [
-        if (showGrabber)
-          Semantics(
-            label: MaterialLocalizations.of(context).bottomSheetLabel,
-            child: Padding(
-              padding: const EdgeInsets.only(top: 7, bottom: 6),
-              child: Center(
-                child: Container(
-                  width: 36,
-                  height: 5,
-                  decoration: BoxDecoration(
-                    color: tokens.t4,
-                    borderRadius: BorderRadius.circular(3),
+    return LayoutBuilder(
+      builder: (context, constraints) {
+        final scrollWholeSheet =
+            constraints.hasBoundedHeight &&
+            constraints.maxHeight < minPinnedSheetHeight;
+        Widget? body;
+        if (bodyPadding != null) {
+          if (scrollWholeSheet || !scrollable) {
+            body = bodyPadding;
+          } else {
+            final scope = context
+                .dependOnInheritedWidgetOfExactType<_SheetBodyScope>();
+            body = Flexible(
+              child: SingleChildScrollView(
+                physics: scope == null
+                    ? null
+                    : scope.expandFirst
+                    ? const NeverScrollableScrollPhysics()
+                    : const ClampingScrollPhysics(),
+                child: bodyPadding,
+              ),
+            );
+          }
+        }
+        final column = Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            if (showGrabber)
+              Semantics(
+                label: MaterialLocalizations.of(context).bottomSheetLabel,
+                child: Padding(
+                  padding: const EdgeInsets.only(top: 7, bottom: 6),
+                  child: Center(
+                    child: Container(
+                      width: 36,
+                      height: 5,
+                      decoration: BoxDecoration(
+                        color: tokens.t4,
+                        borderRadius: BorderRadius.circular(3),
+                      ),
+                    ),
                   ),
                 ),
               ),
-            ),
-          ),
-        if (header != null)
-          DecoratedBox(
-            position: DecorationPosition.foreground,
-            decoration: BoxDecoration(
-              border: Border(bottom: BorderSide(color: tokens.l1, width: 0.5)),
-            ),
-            child: header,
-          ),
-        if (body != null) body,
-        if (footWidget != null) footWidget,
-      ],
+            if (header != null)
+              DecoratedBox(
+                position: DecorationPosition.foreground,
+                decoration: BoxDecoration(
+                  border: Border(
+                    bottom: BorderSide(color: tokens.l1, width: 0.5),
+                  ),
+                ),
+                child: header,
+              ),
+            if (body != null) body,
+            if (footWidget != null) footWidget,
+          ],
+        );
+        if (!scrollWholeSheet) return column;
+        return SingleChildScrollView(
+          physics: const ClampingScrollPhysics(),
+          child: column,
+        );
+      },
     );
   }
 }
 
-class _SheetTextAction extends StatelessWidget {
+class _SheetTextAction extends StatefulWidget {
   const _SheetTextAction({
     required this.label,
     required this.color,
     required this.onTap,
     this.weight = FontWeight.w400,
+    this.maxWidth,
   });
 
   final String label;
   final Color color;
   final VoidCallback? onTap;
   final FontWeight weight;
+  final double? maxWidth;
+
+  @override
+  State<_SheetTextAction> createState() => _SheetTextActionState();
+}
+
+class _SheetTextActionState extends State<_SheetTextAction> {
+  bool _pressed = false;
+
+  void _setPressed(bool value) {
+    if (widget.onTap == null || _pressed == value) return;
+    setState(() => _pressed = value);
+  }
 
   @override
   Widget build(BuildContext context) {
     final tokens = context.mux;
-    return MuxPress(
-      dip: true,
-      borderRadius: MuxRadii.rCtl,
-      onTap: onTap,
-      semanticLabel: label,
-      child: ConstrainedBox(
-        constraints: const BoxConstraints(minWidth: 44, minHeight: 44),
-        child: Padding(
-          padding: const EdgeInsets.symmetric(horizontal: 8),
-          child: Center(
-            widthFactor: 1,
-            child: Text(
-              label,
-              maxLines: 1,
-              overflow: TextOverflow.ellipsis,
-              style: tokens.textBody.copyWith(color: color, fontWeight: weight),
+    final tappable = widget.onTap != null;
+    final content = ConstrainedBox(
+      constraints: const BoxConstraints(minWidth: 44, minHeight: 44),
+      child: Padding(
+        padding: const EdgeInsets.symmetric(horizontal: 8),
+        child: Center(
+          widthFactor: 1,
+          child: Text(
+            widget.label,
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
+            style: tokens.textBody.copyWith(
+              color: widget.color,
+              fontWeight: widget.weight,
             ),
           ),
         ),
       ),
+    );
+    final action = ConstrainedBox(
+      constraints: BoxConstraints(maxWidth: widget.maxWidth ?? double.infinity),
+      child: GestureDetector(
+        behavior: HitTestBehavior.opaque,
+        onTapDown: tappable ? (_) => _setPressed(true) : null,
+        onTapUp: tappable ? (_) => _setPressed(false) : null,
+        onTapCancel: tappable ? () => _setPressed(false) : null,
+        onTap: widget.onTap,
+        child: Opacity(opacity: _pressed ? 0.5 : 1, child: content),
+      ),
+    );
+    if (!tappable) return action;
+    return Semantics(
+      container: true,
+      button: true,
+      enabled: true,
+      label: widget.label,
+      onTap: widget.onTap,
+      child: ExcludeSemantics(child: action),
     );
   }
 }
@@ -441,6 +516,7 @@ class _MuxSheetHostState extends State<_MuxSheetHost> {
   double _mediumHeight = 0;
   bool _hasLarge = false;
   bool _canExpand = false;
+  bool _detentCrossed = false;
   double _startHeight = 0;
   final GlobalKey _contentKey = GlobalKey();
 
@@ -471,6 +547,7 @@ class _MuxSheetHostState extends State<_MuxSheetHost> {
 
   @override
   void dispose() {
+    _controller._closed = true;
     _controller.removeListener(_onControllerChanged);
     _controller._closeRoute = null;
     _controller.dispose();
@@ -518,14 +595,28 @@ class _MuxSheetHostState extends State<_MuxSheetHost> {
 
   void _beginDrag() {
     _startHeight = _sheetKey.currentContext!.size!.height;
-    // Content-sized menus have no second stop, even on a tall screen.
     _canExpand = _hasLarge && _startHeight >= _mediumHeight - 0.5;
+    _detentCrossed = false;
     setState(() => _dragging = true);
   }
 
   void _onDragUpdate(DragUpdateDetails details) {
     final next = _dragOffset + details.delta.dy;
     if (next < 0 && !_canExpand && _dragOffset == 0) return;
+    if (_hasLarge && _canExpand) {
+      final travel = _largeHeight - _mediumHeight;
+      if (travel > 0) {
+        final startedLarge = _controller.detent == MuxSheetDetent.large;
+        final before = startedLarge
+            ? _dragOffset >= travel
+            : _dragOffset <= -travel;
+        final after = startedLarge ? next >= travel : next <= -travel;
+        if (before != after) {
+          _detentCrossed = true;
+          HapticFeedback.selectionClick();
+        }
+      }
+    }
     setState(() => _dragOffset = _canExpand ? next : math.max(0, next));
   }
 
@@ -553,18 +644,18 @@ class _MuxSheetHostState extends State<_MuxSheetHost> {
     if (widget.dismissible &&
         (belowMedium > math.min(sheetHeight, _mediumHeight) * 0.30 ||
             velocity > 1000)) {
-      Navigator.of(context).pop();
+      _controller.close();
       return;
     }
     if (isLarge) {
       if (offset > travel * 0.5 || velocity > 600) {
-        HapticFeedback.selectionClick();
+        if (!_detentCrossed) HapticFeedback.selectionClick();
         _controller.setDetent(MuxSheetDetent.medium);
       }
     } else if (_canExpand && _hasLarge) {
       if (offset < -math.min(travel * 0.5, sheetHeight * 0.25) ||
           velocity < -600) {
-        HapticFeedback.selectionClick();
+        if (!_detentCrossed) HapticFeedback.selectionClick();
         _controller.setDetent(MuxSheetDetent.large);
       }
     }
@@ -638,10 +729,17 @@ class _MuxSheetHostState extends State<_MuxSheetHost> {
           ),
           transitionBuilder: (child, animation) {
             if (reduceMotion) return child;
-            final slide = Tween<Offset>(
-              begin: const Offset(0.3, 0),
-              end: Offset.zero,
-            ).animate(CurvedAnimation(parent: animation, curve: MuxMotion.out));
+            final slide =
+                Tween<Offset>(
+                  begin: const Offset(0.3, 0),
+                  end: Offset.zero,
+                ).animate(
+                  CurvedAnimation(
+                    parent: animation,
+                    curve: MuxMotion.out,
+                    reverseCurve: MuxMotion.ease,
+                  ),
+                );
             return SlideTransition(
               position: slide,
               child: FadeTransition(opacity: animation, child: child),
@@ -747,7 +845,9 @@ class _MuxSheetHostState extends State<_MuxSheetHost> {
         return PopScope(
           canPop: !_controller.canPopPage,
           onPopInvokedWithResult: (didPop, result) {
-            if (!didPop && _controller.canPopPage) {
+            if (didPop) {
+              _controller._closed = true;
+            } else if (_controller.canPopPage) {
               _controller.popPage();
             }
           },
@@ -806,23 +906,24 @@ Future<bool> showMuxConfirm(
         title: title,
         leadingIcon: icon,
         showGrabber: false,
-        scrollable: false,
         foot: Row(
           children: [
             Expanded(
               child: MuxButton(
                 label: cancelLabel,
                 variant: MuxButtonVariant.quiet,
+                expanded: true,
                 onPressed: () => controller.close(false),
               ),
             ),
-            const SizedBox(width: 12),
+            const SizedBox(width: MuxSpacing.touchGap),
             Expanded(
               child: MuxButton(
                 label: confirmLabel,
                 variant: destructive
-                    ? MuxButtonVariant.danger
+                    ? MuxButtonVariant.dangerFilled
                     : MuxButtonVariant.primary,
+                expanded: true,
                 minHeight: 50,
                 onPressed: () => controller.close(true),
               ),

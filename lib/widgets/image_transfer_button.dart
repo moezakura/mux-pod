@@ -17,38 +17,47 @@ class ImageTransferButton extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final tokens = context.mux;
+    final l10n = context.l10n;
     final transferState = ref.watch(imageTransferProvider);
+    final phase = transferState.phase;
     final isUploading =
-        transferState.phase == ImageTransferPhase.uploading ||
-        transferState.phase == ImageTransferPhase.converting;
-    final isIdle = transferState.canPick;
-    final iconColor = isIdle
-        ? tokens.t2
-        : transferState.phase == ImageTransferPhase.error
-        ? tokens.bad
-        : tokens.ok;
+        phase == ImageTransferPhase.uploading ||
+        phase == ImageTransferPhase.converting;
+    final canStart = transferState.canPick || phase == ImageTransferPhase.error;
 
-    return SizedBox(
-      width: 36,
-      height: 36,
+    return SizedBox.square(
+      dimension: MuxSizes.ctlH,
       child: isUploading
-          ? Padding(
-              padding: const EdgeInsets.all(8.0),
-              child: CircularProgressIndicator(
-                value: transferState.uploadProgress > 0
-                    ? transferState.uploadProgress
-                    : null,
-                strokeWidth: 2.0,
-                color: tokens.accent,
+          ? Semantics(
+              label: l10n.imgTransferSendImage,
+              child: ExcludeSemantics(
+                child: Padding(
+                  padding: const EdgeInsets.all(12),
+                  child: CircularProgressIndicator(
+                    value: transferState.uploadProgress > 0
+                        ? transferState.uploadProgress.clamp(0.0, 1.0)
+                        : null,
+                    strokeWidth: 2,
+                    color: tokens.accent,
+                    backgroundColor: tokens.fill2,
+                  ),
+                ),
               ),
             )
           : MuxIconButton(
-              onPressed: isIdle ? () => _showSourcePicker(context, ref) : null,
-              icon: _iconForPhase(transferState.phase),
+              onPressed: canStart
+                  ? () => _showSourcePicker(context, ref)
+                  : null,
+              icon: _iconForPhase(phase),
               iconSize: 20,
-              size: 36,
-              color: iconColor,
-              tooltip: context.l10n.imgTransferSendImage,
+              color: canStart
+                  ? phase == ImageTransferPhase.error
+                        ? tokens.bad
+                        : phase == ImageTransferPhase.completed
+                        ? tokens.ok
+                        : tokens.t2
+                  : null,
+              tooltip: l10n.imgTransferSendImage,
             ),
     );
   }
@@ -68,6 +77,7 @@ class ImageTransferButton extends ConsumerWidget {
     showMuxSheet<void>(
       context,
       builder: (sheetContext, controller) => MuxSheet(
+        title: sheetContext.l10n.imgTransferTitle,
         scrollable: false,
         child: MuxSection(
           showDivider: true,
@@ -77,9 +87,7 @@ class ImageTransferButton extends ConsumerWidget {
               title: sheetContext.l10n.imgTransferGallery,
               onTap: () {
                 controller.close();
-                ref
-                    .read(imageTransferProvider.notifier)
-                    .pickImage(ImageSource.gallery);
+                _pick(ref, ImageSource.gallery);
               },
             ),
             MuxRow(
@@ -87,14 +95,20 @@ class ImageTransferButton extends ConsumerWidget {
               title: sheetContext.l10n.imgTransferCamera,
               onTap: () {
                 controller.close();
-                ref
-                    .read(imageTransferProvider.notifier)
-                    .pickImage(ImageSource.camera);
+                _pick(ref, ImageSource.camera);
               },
             ),
           ],
         ),
       ),
     );
+  }
+
+  void _pick(WidgetRef ref, ImageSource source) {
+    final notifier = ref.read(imageTransferProvider.notifier);
+    if (ref.read(imageTransferProvider).phase == ImageTransferPhase.error) {
+      notifier.reset();
+    }
+    notifier.pickImage(source);
   }
 }

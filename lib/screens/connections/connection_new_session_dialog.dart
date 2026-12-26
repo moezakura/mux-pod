@@ -44,7 +44,7 @@ class NewSessionDialogState extends State<NewSessionDialog> {
   }
 
   String? _validateSessionName(String? value) {
-    if (value == null || value.isEmpty) {
+    if (value == null || value.trim().isEmpty) {
       return context.l10n.connSessionNameRequired;
     }
     if (!RegExp(r'^[a-zA-Z0-9_.-]+$').hasMatch(value)) {
@@ -80,12 +80,16 @@ class NewSessionDialogState extends State<NewSessionDialog> {
         key: _formKey,
         child: FormField<String>(
           initialValue: _nameController.text,
+          autovalidateMode: AutovalidateMode.onUserInteraction,
           validator: _validateSessionName,
           builder: (field) => MuxTextField(
             controller: _nameController,
             label: l10n.connSessionNameLabel,
             hintText: 'session-1',
             autofocus: true,
+            autocorrect: false,
+            enableSuggestions: false,
+            textInputAction: TextInputAction.done,
             errorText: field.errorText,
             onChanged: field.didChange,
             onSubmitted: (_) => _submit(),

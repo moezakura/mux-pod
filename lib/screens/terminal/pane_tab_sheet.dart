@@ -1,3 +1,5 @@
+import 'dart:math' as math;
+
 import 'package:flutter/material.dart';
 
 import '../../l10n/l10n_ext.dart';
@@ -168,7 +170,7 @@ Future<void> showPaneTabSheet({
             subtitle: l10n.termNormalModeSubtitle,
             selected: mode == TerminalMode.normal,
             trailing: mode == TerminalMode.normal
-                ? Icon(Icons.check, size: 20, color: tokens.warnInk)
+                ? Icon(Icons.check, size: 20, color: tokens.accentInk)
                 : null,
             onTap: () => closeThenMutate(onExitToNormalMode),
           ),
@@ -178,7 +180,7 @@ Future<void> showPaneTabSheet({
             subtitle: l10n.termScrollSendModeSubtitle,
             selected: mode == TerminalMode.scrollSend,
             trailing: mode == TerminalMode.scrollSend
-                ? Icon(Icons.check, size: 20, color: tokens.warnInk)
+                ? Icon(Icons.check, size: 20, color: tokens.accentInk)
                 : null,
             onTap: () => closeThenMutate(onEnterScrollSendMode),
           ),
@@ -188,7 +190,7 @@ Future<void> showPaneTabSheet({
             subtitle: l10n.termSelectModeSubtitle,
             selected: mode == TerminalMode.select,
             trailing: mode == TerminalMode.select
-                ? Icon(Icons.check, size: 20, color: tokens.warnInk)
+                ? Icon(Icons.check, size: 20, color: tokens.accentInk)
                 : null,
             onTap: () => closeThenMutate(onEnterSelectMode),
           ),
@@ -235,15 +237,7 @@ Future<void> showPaneTabSheet({
               if (quickTiles.isNotEmpty)
                 Padding(
                   padding: const EdgeInsets.symmetric(vertical: 8),
-                  child: Row(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      for (var i = 0; i < quickTiles.length; i++) ...[
-                        if (i > 0) const SizedBox(width: 8),
-                        Expanded(child: quickTiles[i]),
-                      ],
-                    ],
-                  ),
+                  child: _SheetQuickTiles(tiles: quickTiles),
                 ),
               if (paneSectionTitle != null && paneRows.isNotEmpty)
                 MuxSection(title: paneSectionTitle, children: paneRows),
@@ -279,11 +273,12 @@ class _SheetActionTile extends StatelessWidget {
       borderRadius: MuxRadii.rCtl,
       onTap: onTap,
       semanticLabel: label,
-      child: SizedBox(
-        height: 76,
+      child: ConstrainedBox(
+        constraints: const BoxConstraints(minHeight: 76),
         child: Padding(
-          padding: const EdgeInsets.symmetric(horizontal: 4),
+          padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 8),
           child: Column(
+            mainAxisSize: MainAxisSize.min,
             mainAxisAlignment: MainAxisAlignment.center,
             children: [
               Icon(icon, size: 20, color: tokens.t2),
@@ -302,6 +297,42 @@ class _SheetActionTile extends StatelessWidget {
           ),
         ),
       ),
+    );
+  }
+}
+
+class _SheetQuickTiles extends StatelessWidget {
+  const _SheetQuickTiles({required this.tiles});
+
+  final List<Widget> tiles;
+
+  @override
+  Widget build(BuildContext context) {
+    return LayoutBuilder(
+      builder: (context, constraints) {
+        final scale = MediaQuery.textScalerOf(context).scale(15) / 15;
+        final wrap = constraints.maxWidth < 300 || scale > 1.3;
+        if (!wrap || tiles.length == 1) {
+          return Row(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              for (var i = 0; i < tiles.length; i++) ...[
+                if (i > 0) const SizedBox(width: 8),
+                Expanded(child: tiles[i]),
+              ],
+            ],
+          );
+        }
+        const gap = 8.0;
+        final itemWidth = math.max(0.0, (constraints.maxWidth - gap) / 2);
+        return Wrap(
+          spacing: gap,
+          runSpacing: gap,
+          children: [
+            for (final tile in tiles) SizedBox(width: itemWidth, child: tile),
+          ],
+        );
+      },
     );
   }
 }

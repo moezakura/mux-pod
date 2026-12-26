@@ -209,6 +209,7 @@ class MuxRow extends StatelessWidget {
 
     Widget row = MuxPress(
       dip: false,
+      haptic: true,
       borderRadius: 0,
       semanticLabel: label,
       onTap: enabled ? onTap : null,

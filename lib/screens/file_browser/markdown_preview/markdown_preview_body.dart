@@ -13,13 +13,6 @@ import '../widgets/sftp_markdown_image.dart';
 import 'markdown_code_block.dart';
 import 'markdown_scroll_keys.dart';
 
-/// Markdown プレビュー画面の状態→ビュー構築（プレゼンテーション層）。
-///
-/// 状態・コントローラ・トグル比率連動・再読込は親の
-/// [MarkdownPreviewScreen]（State）が所有し、本 widget は props
-/// （state / controllers / showRendered / mdBaseDirectory / onReload）を
-/// 受けて表示のみを行う。スクロール安定キーは中立
-/// [MarkdownScrollKeys] を参照する（画面本体を import しない・相互循環防止）。
 class MarkdownPreviewBody extends StatelessWidget {
   const MarkdownPreviewBody({
     super.key,
@@ -31,20 +24,11 @@ class MarkdownPreviewBody extends StatelessWidget {
     required this.onReload,
   });
 
-  /// Markdown の状態（provider 由来・読み取り専用）。
   final MarkdownPreviewState state;
-
-  /// raw / rendered の各ビュー用スクロールコントローラ（親所有）。
   final ScrollController rawController;
   final ScrollController renderedController;
-
-  /// 表示中ビュー（true = Rendered）。
   final bool showRendered;
-
-  /// 相対画像の SFTP 解決基準ディレクトリ（親所有）。
   final String mdBaseDirectory;
-
-  /// 再読込コールバック（エラー時の再試行ボタン）。
   final VoidCallback onReload;
 
   @override
@@ -54,109 +38,91 @@ class MarkdownPreviewBody extends StatelessWidget {
     final l10n = context.l10n;
 
     if (state.isLoading) {
-      return const Center(child: CircularProgressIndicator());
+      return Center(
+        child: Semantics(
+          label: l10n.fileLoading,
+          child: ExcludeSemantics(
+            child: SizedBox.square(
+              dimension: 24,
+              child: CircularProgressIndicator(
+                strokeWidth: 2,
+                color: tokens.t3,
+              ),
+            ),
+          ),
+        ),
+      );
     }
 
     if (state.error != null) {
-      // 取得失敗（mdLoadFailed は Provider 層でラップ済み）・SSH 切断
-      // （mdSshLost）は再試行で復旧できる（再接続後に再読み込み）。
-      return Center(
-        child: Padding(
-          padding: const EdgeInsets.all(32),
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              Icon(Icons.warning_amber_rounded, size: 48, color: tokens.bad),
-              const SizedBox(height: 16),
-              Text(
-                state.error!,
-                textAlign: TextAlign.center,
-                style: tokens.textBody.copyWith(fontSize: 14, color: tokens.t1),
-              ),
-              const SizedBox(height: 24),
-              MuxButton(
-                label: l10n.mdRetry,
-                icon: Icons.refresh,
-                variant: MuxButtonVariant.primary,
-                onPressed: onReload,
-              ),
-            ],
+      return _StateMessage(
+        children: [
+          Icon(Icons.warning_amber_rounded, size: 48, color: tokens.bad),
+          const SizedBox(height: 16),
+          Text(
+            state.error!,
+            textAlign: TextAlign.center,
+            style: tokens.textSub.copyWith(color: tokens.t1),
           ),
-        ),
+          const SizedBox(height: 24),
+          MuxButton(
+            label: l10n.mdRetry,
+            icon: Icons.refresh,
+            variant: MuxButtonVariant.primary,
+            onPressed: onReload,
+          ),
+        ],
       );
     }
 
     if (state.isTooLarge) {
-      // 20MB 超は拒否＋警告（合意#1）。静的メッセージのみ・SFTP 非アクセス。
-      // size は実サイズ MB（切り上げ・LOW-1 対応）。
-      return Center(
-        child: Padding(
-          padding: const EdgeInsets.all(32),
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              Icon(Icons.error_outline, size: 48, color: tokens.warn),
-              const SizedBox(height: 16),
-              Text(
-                l10n.mdFileTooLargeTitle,
-                style: tokens.textTitle.copyWith(fontSize: 16),
-              ),
-              const SizedBox(height: 8),
-              Text(
-                l10n.mdFileTooLargeMessage(state.size ?? 0),
-                textAlign: TextAlign.center,
-                style: tokens.textMeta.copyWith(color: tokens.t3),
-              ),
-            ],
+      return _StateMessage(
+        children: [
+          Icon(Icons.error_outline, size: 48, color: tokens.warn),
+          const SizedBox(height: 16),
+          Text(
+            l10n.mdFileTooLargeTitle,
+            textAlign: TextAlign.center,
+            style: tokens.textTitle,
           ),
-        ),
+          const SizedBox(height: 8),
+          Text(
+            l10n.mdFileTooLargeMessage(state.size ?? 0),
+            textAlign: TextAlign.center,
+            style: tokens.textMeta.copyWith(color: tokens.t3),
+          ),
+        ],
       );
     }
 
     if (state.isBinary) {
-      // バイナリ判定: Markdown として読み込まず専用メッセージ（合意#1）。
-      // isBinary && isTruncated の複合時もバイナリ表示を優先（レビュー #3
-      // LOW-2: content を表示しないため切詰めバナーは無意味）。
-      return Center(
-        child: Padding(
-          padding: const EdgeInsets.all(32),
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              Icon(
-                Icons.insert_drive_file_outlined,
-                size: 48,
-                color: tokens.t3,
-              ),
-              const SizedBox(height: 16),
-              Text(
-                l10n.mdBinaryFile,
-                textAlign: TextAlign.center,
-                style: tokens.textMeta.copyWith(fontSize: 14, color: tokens.t3),
-              ),
-            ],
+      return _StateMessage(
+        children: [
+          Icon(Icons.insert_drive_file_outlined, size: 48, color: tokens.t3),
+          const SizedBox(height: 16),
+          Text(
+            l10n.mdBinaryFile,
+            textAlign: TextAlign.center,
+            style: tokens.textSub.copyWith(color: tokens.t2),
           ),
-        ),
+        ],
       );
     }
 
     if (state.content.trim().isEmpty) {
-      return Center(
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            Icon(Icons.article_outlined, size: 48, color: tokens.t3),
-            const SizedBox(height: 16),
-            Text(
-              l10n.mdEmpty,
-              style: tokens.textMeta.copyWith(fontSize: 14, color: tokens.t3),
-            ),
-          ],
-        ),
+      return _StateMessage(
+        children: [
+          Icon(Icons.article_outlined, size: 48, color: tokens.t3),
+          const SizedBox(height: 16),
+          Text(
+            l10n.mdEmpty,
+            textAlign: TextAlign.center,
+            style: tokens.textSub.copyWith(color: tokens.t2),
+          ),
+        ],
       );
     }
 
-    // 本文表示（能動ビューのみ構築・切詰めバナーは本文があるときだけ）
     return Column(
       children: [
         if (state.isTruncated) _buildTruncatedBanner(context, l10n),
@@ -169,21 +135,23 @@ class MarkdownPreviewBody extends StatelessWidget {
     );
   }
 
-  /// 切詰め保険発動時のバナー（size 不明時のみ・合意#1・M-4）。
   Widget _buildTruncatedBanner(BuildContext context, AppLocalizations l10n) {
     final tokens = context.mux;
     return Container(
       width: double.infinity,
       color: tokens.warnTint,
-      padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
+      padding: const EdgeInsets.symmetric(
+        horizontal: MuxSpacing.pagePad,
+        vertical: MuxSpacing.gapSm,
+      ),
       child: Row(
         children: [
           Icon(Icons.warning_amber_rounded, size: 16, color: tokens.warn),
-          const SizedBox(width: 8),
+          const SizedBox(width: MuxSpacing.gapSm),
           Expanded(
             child: Text(
               l10n.mdTruncatedMessage,
-              style: tokens.textMeta.copyWith(fontSize: 12, color: tokens.t2),
+              style: tokens.textMeta.copyWith(color: tokens.t2),
             ),
           ),
         ],
@@ -191,7 +159,6 @@ class MarkdownPreviewBody extends StatelessWidget {
     );
   }
 
-  /// Rendered ビュー（MarkdownBody・per-view scroll controller 付き）。
   Widget _buildRenderedView(
     BuildContext context,
     MarkdownPreviewState state,
@@ -200,11 +167,9 @@ class MarkdownPreviewBody extends StatelessWidget {
     return SingleChildScrollView(
       key: MarkdownScrollKeys.renderedScrollKey,
       controller: renderedController,
-      padding: const EdgeInsets.all(16),
+      padding: const EdgeInsets.all(MuxSpacing.pagePad),
       child: MarkdownBody(
         data: state.content,
-        // C-2: syntaxHighlighter は言語を渡せないため不使用。
-        // code 要素の class 属性（language-xxx）から言語を抽出してハイライト。
         builders: {'code': MarkdownCodeElementBuilder(isDark: isDark)},
         imageBuilder: (uri, title, alt) =>
             _buildImage(context, uri, title, alt),
@@ -213,27 +178,23 @@ class MarkdownPreviewBody extends StatelessWidget {
     );
   }
 
-  /// Raw ビュー（生テキスト・per-view scroll controller 付き）。
   Widget _buildRawView(BuildContext context, MarkdownPreviewState state) {
     final tokens = context.mux;
     return SingleChildScrollView(
       key: MarkdownScrollKeys.rawScrollKey,
       controller: rawController,
-      padding: const EdgeInsets.all(16),
+      padding: const EdgeInsets.all(MuxSpacing.pagePad),
       child: SelectableText(
         state.content,
-        style: AppTheme.monoTextStyle.copyWith(fontSize: 13, color: tokens.t1),
+        style: AppTheme.monoTextStyle.copyWith(
+          fontSize: tokens.textMeta.fontSize,
+          height: tokens.textMeta.height,
+          color: tokens.t1,
+        ),
       ),
     );
   }
 
-  /// 画像リクエストの安全解決（#10/#11・imageBuilder）。
-  ///
-  /// 判定は [SftpMarkdownImage.resolveImage] に委譲:
-  /// - 相対パス → [SftpMarkdownImage]（SFTP 解決・5MB 上限・validatePath
-  ///   不通過は placeholder）
-  /// - https/http（localhost / private IP 以外のみ）→ Image.network
-  /// - data URI・その他スキーム・拒否 → placeholder＋alt（合意#7）
   Widget _buildImage(
     BuildContext context,
     Uri uri,
@@ -241,27 +202,43 @@ class MarkdownPreviewBody extends StatelessWidget {
     String? alt,
   ) {
     final isDark = Theme.of(context).brightness == Brightness.dark;
+    final tokens = context.mux;
+    final label = (alt != null && alt.isNotEmpty) ? alt : title;
     final resolution = SftpMarkdownImage.resolveImage(
       uri: uri,
       mdBaseDirectory: mdBaseDirectory,
     );
     switch (resolution.kind) {
       case MarkdownImageResolvedKind.sftp:
-        return SftpMarkdownImage(
-          path: resolution.sftpPath!,
-          alt: (alt != null && alt.isNotEmpty) ? alt : title,
-        );
+        return SftpMarkdownImage(path: resolution.sftpPath!, alt: label);
       case MarkdownImageResolvedKind.network:
         return Image.network(
           resolution.networkUri!.toString(),
-          loadingBuilder: (context, child, progress) =>
-              progress == null ? child : const SizedBox(width: 120, height: 60),
+          semanticLabel: label,
+          loadingBuilder: (context, child, progress) => progress == null
+              ? child
+              : Semantics(
+                  label: label,
+                  image: true,
+                  child: SizedBox(
+                    width: 120,
+                    height: 60,
+                    child: Center(
+                      child: SizedBox.square(
+                        dimension: 16,
+                        child: CircularProgressIndicator(
+                          strokeWidth: 2,
+                          color: tokens.accent,
+                        ),
+                      ),
+                    ),
+                  ),
+                ),
           errorBuilder: (context, error, stackTrace) =>
               SftpMarkdownImage.placeholder(
                 alt: alt,
                 title: title,
                 isDark: isDark,
-                // ブロック時（broken_image）と区別する
                 icon: Icons.image_not_supported,
               ),
         );
@@ -275,14 +252,25 @@ class MarkdownPreviewBody extends StatelessWidget {
   }
 }
 
-/// リンクタップ時の scheme ガード（計画 §L2-4・L-2）。
-///
-/// 判定と起動は util（lib/utils/external_links.dart・単一ソース）へ委譲する。
-/// https/http のみ外部ブラウザで起動し、`#anchor`（scheme 無し）・`mailto:`・
-/// `data:`・`javascript:`・`file:` 等は何もしない（タップ無視）。
 void markdownOnTapLink(String text, String? href, String title) {
   if (href == null) return;
   final uri = tryParseExternalHttpUri(href);
   if (uri == null) return;
   launchExternalUri(uri);
+}
+
+class _StateMessage extends StatelessWidget {
+  const _StateMessage({required this.children});
+
+  final List<Widget> children;
+
+  @override
+  Widget build(BuildContext context) {
+    return Center(
+      child: SingleChildScrollView(
+        padding: const EdgeInsets.all(32),
+        child: Column(mainAxisSize: MainAxisSize.min, children: children),
+      ),
+    );
+  }
 }

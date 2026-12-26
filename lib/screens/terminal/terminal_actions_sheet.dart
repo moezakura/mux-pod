@@ -1,3 +1,5 @@
+import 'dart:math' as math;
+
 import 'package:flutter/material.dart';
 
 import '../../l10n/l10n_ext.dart';
@@ -108,38 +110,14 @@ Future<void> showTerminalActionsSheet({
             if (quickTiles.isNotEmpty)
               Padding(
                 padding: const EdgeInsets.symmetric(vertical: 8),
-                child: Row(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    for (var i = 0; i < quickTiles.length; i++) ...[
-                      if (i > 0) const SizedBox(width: 8),
-                      Expanded(child: quickTiles[i]),
-                    ],
-                  ],
-                ),
+                child: _QuickTiles(tiles: quickTiles),
               ),
             if (canSendSpecialKey &&
                 onSendSpecialKey != null &&
                 mode != TerminalMode.scrollSend)
               Padding(
                 padding: const EdgeInsets.symmetric(vertical: 8),
-                child: Row(
-                  children: [
-                    for (final key in const ['Home', 'End', 'PPage', 'NPage'])
-                      Expanded(
-                        child: Padding(
-                          padding: const EdgeInsets.symmetric(horizontal: 4),
-                          child: MuxButton(
-                            label: _keyLabel(key),
-                            variant: MuxButtonVariant.default_,
-                            expanded: true,
-                            minHeight: 44,
-                            onPressed: () => sendKey(key),
-                          ),
-                        ),
-                      ),
-                  ],
-                ),
+                child: _SpecialKeyButtons(onKey: sendKey, labelFor: _keyLabel),
               ),
             if (actionRows.isNotEmpty) MuxSection(children: actionRows),
             const SizedBox(height: 8),
@@ -178,11 +156,12 @@ class _ActionTile extends StatelessWidget {
       borderRadius: MuxRadii.rCtl,
       onTap: onTap,
       semanticLabel: label,
-      child: SizedBox(
-        height: 76,
+      child: ConstrainedBox(
+        constraints: const BoxConstraints(minHeight: 76),
         child: Padding(
-          padding: const EdgeInsets.symmetric(horizontal: 4),
+          padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 8),
           child: Column(
+            mainAxisSize: MainAxisSize.min,
             mainAxisAlignment: MainAxisAlignment.center,
             children: [
               Icon(icon, size: 20, color: tokens.t2),
@@ -201,6 +180,98 @@ class _ActionTile extends StatelessWidget {
           ),
         ),
       ),
+    );
+  }
+}
+
+class _QuickTiles extends StatelessWidget {
+  const _QuickTiles({required this.tiles});
+
+  final List<Widget> tiles;
+
+  @override
+  Widget build(BuildContext context) {
+    return LayoutBuilder(
+      builder: (context, constraints) {
+        final scale = MediaQuery.textScalerOf(context).scale(15) / 15;
+        final wrap = constraints.maxWidth < 300 || scale > 1.3;
+        if (!wrap || tiles.length == 1) {
+          return Row(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              for (var i = 0; i < tiles.length; i++) ...[
+                if (i > 0) const SizedBox(width: 8),
+                Expanded(child: tiles[i]),
+              ],
+            ],
+          );
+        }
+        const gap = 8.0;
+        final itemWidth = math.max(0.0, (constraints.maxWidth - gap) / 2);
+        return Wrap(
+          spacing: gap,
+          runSpacing: gap,
+          children: [
+            for (final tile in tiles) SizedBox(width: itemWidth, child: tile),
+          ],
+        );
+      },
+    );
+  }
+}
+
+class _SpecialKeyButtons extends StatelessWidget {
+  const _SpecialKeyButtons({required this.onKey, required this.labelFor});
+
+  final void Function(String tmuxKey) onKey;
+  final String Function(String tmuxKey) labelFor;
+
+  @override
+  Widget build(BuildContext context) {
+    const keys = ['Home', 'End', 'PPage', 'NPage'];
+    return LayoutBuilder(
+      builder: (context, constraints) {
+        final scale = MediaQuery.textScalerOf(context).scale(15) / 15;
+        final wrap = constraints.maxWidth < 300 || scale > 1.3;
+        if (!wrap) {
+          return Row(
+            children: [
+              for (final key in keys)
+                Expanded(
+                  child: Padding(
+                    padding: const EdgeInsets.symmetric(horizontal: 4),
+                    child: MuxButton(
+                      label: labelFor(key),
+                      variant: MuxButtonVariant.default_,
+                      expanded: true,
+                      minHeight: 44,
+                      onPressed: () => onKey(key),
+                    ),
+                  ),
+                ),
+            ],
+          );
+        }
+        const gap = 8.0;
+        final itemWidth = math.max(0.0, (constraints.maxWidth - gap) / 2);
+        return Wrap(
+          spacing: gap,
+          runSpacing: gap,
+          children: [
+            for (final key in keys)
+              SizedBox(
+                width: itemWidth,
+                child: MuxButton(
+                  label: labelFor(key),
+                  variant: MuxButtonVariant.default_,
+                  expanded: true,
+                  minHeight: 44,
+                  onPressed: () => onKey(key),
+                ),
+              ),
+          ],
+        );
+      },
     );
   }
 }

@@ -14,6 +14,10 @@ class ConnectionTextField extends StatelessWidget {
     this.prefixIcon,
     this.suffixIcon,
     this.obscureText = false,
+    this.semanticsLabel,
+    this.autocorrect = true,
+    this.enableSuggestions = true,
+    this.textInputAction,
   });
 
   final TextEditingController controller;
@@ -24,18 +28,26 @@ class ConnectionTextField extends StatelessWidget {
   final Widget? prefixIcon;
   final Widget? suffixIcon;
   final bool obscureText;
+  final String? semanticsLabel;
+  final bool autocorrect;
+  final bool enableSuggestions;
+  final TextInputAction? textInputAction;
 
   @override
   Widget build(BuildContext context) {
     return FormField<String>(
       initialValue: controller.text,
+      autovalidateMode: AutovalidateMode.onUserInteraction,
       validator: (_) => validator?.call(controller.text),
       builder: (field) {
-        return MuxTextField(
+        final input = MuxTextField(
           controller: controller,
           hintText: hintText,
           keyboardType: keyboardType,
           obscureText: obscureText,
+          autocorrect: autocorrect,
+          enableSuggestions: enableSuggestions,
+          textInputAction: textInputAction,
           prefixIcon: prefixIcon,
           suffixIcon: suffixIcon,
           errorText: field.errorText,
@@ -44,6 +56,8 @@ class ConnectionTextField extends StatelessWidget {
             onChanged?.call(value);
           },
         );
+        if (semanticsLabel == null) return input;
+        return Semantics(label: semanticsLabel, child: input);
       },
     );
   }

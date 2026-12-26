@@ -2,11 +2,11 @@ import 'package:flutter/material.dart';
 
 import '../../l10n/l10n_ext.dart';
 import '../../services/sftp/overwrite_choice.dart';
+import '../../theme/mux_tokens.dart';
 import '../mux_button.dart';
-import '../mux_row.dart';
+import '../mux_press.dart';
 import '../mux_sheet.dart';
 import '../mux_switch.dart';
-import '../../theme/mux_tokens.dart';
 
 /// 上書き確認ダイアログの結果。
 ///
@@ -62,15 +62,34 @@ Future<OverwriteConfirmResult?> showOverwriteConfirmDialog(
       return StatefulBuilder(
         builder: (dialogContext, setState) {
           final tokens = dialogContext.mux;
-          return MuxSheet(
-            title: l10n.fileOverwriteTitle,
-            showGrabber: false,
-            scrollable: false,
-            foot: Row(
-              children: [
+          void toggleApplyToAll() => setState(() => applyToAll = !applyToAll);
+          final skipLabel = isBatch ? l10n.fileSkipAction : l10n.commonCancel;
+
+          Widget actionButton({
+            required String label,
+            required VoidCallback onPressed,
+            MuxButtonVariant variant = MuxButtonVariant.default_,
+            double minHeight = 44,
+          }) {
+            return MuxButton(
+              label: label,
+              variant: variant,
+              expanded: true,
+              minHeight: minHeight,
+              onPressed: onPressed,
+            );
+          }
+
+          final foot = LayoutBuilder(
+            builder: (context, constraints) {
+              final textScale = MediaQuery.textScalerOf(
+                context,
+              ).scale(tokens.textSub.fontSize ?? 15);
+              final stack = constraints.maxWidth < 300 || textScale > 18;
+              final secondary = [
                 Expanded(
-                  child: MuxButton(
-                    label: isBatch ? l10n.fileSkipAction : l10n.commonCancel,
+                  child: actionButton(
+                    label: skipLabel,
                     variant: MuxButtonVariant.quiet,
                     onPressed: () => controller.close(
                       OverwriteConfirmResult(
@@ -84,7 +103,7 @@ Future<OverwriteConfirmResult?> showOverwriteConfirmDialog(
                 ),
                 const SizedBox(width: 8),
                 Expanded(
-                  child: MuxButton(
+                  child: actionButton(
                     label: l10n.fileRenameAction,
                     onPressed: () => controller.close(
                       OverwriteConfirmResult(
@@ -94,39 +113,91 @@ Future<OverwriteConfirmResult?> showOverwriteConfirmDialog(
                     ),
                   ),
                 ),
-                const SizedBox(width: 8),
-                Expanded(
-                  child: MuxButton(
-                    label: l10n.fileOverwriteAction,
-                    variant: MuxButtonVariant.primary,
-                    minHeight: 50,
-                    onPressed: () => controller.close(
-                      OverwriteConfirmResult(
-                        choice: OverwriteChoice.overwrite,
-                        applyToAll: isBatch ? applyToAll : false,
-                      ),
-                    ),
+              ];
+              final overwrite = actionButton(
+                label: l10n.fileOverwriteAction,
+                variant: MuxButtonVariant.primary,
+                minHeight: 50,
+                onPressed: () => controller.close(
+                  OverwriteConfirmResult(
+                    choice: OverwriteChoice.overwrite,
+                    applyToAll: isBatch ? applyToAll : false,
                   ),
                 ),
-              ],
-            ),
+              );
+              if (!stack) {
+                return Row(
+                  children: [
+                    ...secondary,
+                    const SizedBox(width: 8),
+                    Expanded(child: overwrite),
+                  ],
+                );
+              }
+              return Column(
+                mainAxisSize: MainAxisSize.min,
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  Row(children: secondary),
+                  const SizedBox(height: 8),
+                  overwrite,
+                ],
+              );
+            },
+          );
+
+          return MuxSheet(
+            title: l10n.fileOverwriteTitle,
+            showGrabber: false,
+            foot: foot,
             child: Column(
               mainAxisSize: MainAxisSize.min,
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 Text(
                   fileName,
-                  maxLines: 2,
+                  maxLines: 4,
                   overflow: TextOverflow.ellipsis,
                   style: tokens.textBody,
                 ),
                 if (isBatch && showApplyToAll) ...[
                   const SizedBox(height: 12),
-                  MuxRow(
-                    title: l10n.fileApplyToAll,
-                    trailing: MuxSwitch(
-                      value: applyToAll,
-                      onChanged: (v) => setState(() => applyToAll = v),
+                  Semantics(
+                    container: true,
+                    toggled: applyToAll,
+                    label: l10n.fileApplyToAll,
+                    onTap: toggleApplyToAll,
+                    child: ExcludeSemantics(
+                      child: MuxPress(
+                        borderRadius: MuxRadii.rCtl,
+                        onTap: toggleApplyToAll,
+                        child: ConstrainedBox(
+                          constraints: const BoxConstraints(
+                            minHeight: MuxSizes.row,
+                          ),
+                          child: Padding(
+                            padding: const EdgeInsets.symmetric(
+                              vertical: MuxSpacing.gapSm,
+                            ),
+                            child: Row(
+                              children: [
+                                Expanded(
+                                  child: Text(
+                                    l10n.fileApplyToAll,
+                                    style: tokens.textBody,
+                                  ),
+                                ),
+                                const SizedBox(width: MuxSpacing.touchGap),
+                                MuxSwitch(
+                                  value: applyToAll,
+                                  onChanged: (v) =>
+                                      setState(() => applyToAll = v),
+                                ),
+                              ],
+                            ),
+                          ),
+                        ),
+                      ),
                     ),
                   ),
                 ],

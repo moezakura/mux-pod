@@ -46,9 +46,10 @@ class ConnectionServerSection extends StatelessWidget {
         ConnectionTextField(
           controller: nameController,
           hintText: l10n.connNameHint,
+          semanticsLabel: l10n.connFieldConnectionName,
           prefixIcon: Icon(Icons.label_outline, color: tokens.t3, size: 20),
           validator: (value) {
-            if (value == null || value.isEmpty) {
+            if (value == null || value.trim().isEmpty) {
               return l10n.connNameRequired;
             }
             return null;
@@ -60,6 +61,7 @@ class ConnectionServerSection extends StatelessWidget {
         ConnectionTextField(
           controller: hostController,
           hintText: l10n.connHostHint,
+          semanticsLabel: l10n.connFieldHost,
           keyboardType: TextInputType.url,
           suffixIcon: SizedBox(
             width: 44,
@@ -74,7 +76,7 @@ class ConnectionServerSection extends StatelessWidget {
             ),
           ),
           validator: (value) {
-            if (value == null || value.isEmpty) {
+            if (value == null || value.trim().isEmpty) {
               return l10n.connHostRequired;
             }
             return null;
@@ -83,6 +85,7 @@ class ConnectionServerSection extends StatelessWidget {
         ),
         const SizedBox(height: 16),
         Row(
+          crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             Expanded(
               child: Column(
@@ -93,9 +96,10 @@ class ConnectionServerSection extends StatelessWidget {
                   ConnectionTextField(
                     controller: portController,
                     hintText: '22',
+                    semanticsLabel: l10n.connFieldPort,
                     keyboardType: TextInputType.number,
                     validator: (value) {
-                      if (value == null || value.isEmpty) {
+                      if (value == null || value.trim().isEmpty) {
                         return l10n.connPortRequired;
                       }
                       final port = int.tryParse(value);
@@ -119,13 +123,14 @@ class ConnectionServerSection extends StatelessWidget {
                   ConnectionTextField(
                     controller: usernameController,
                     hintText: 'root',
+                    semanticsLabel: l10n.connFieldUsername,
                     prefixIcon: Icon(
                       Icons.person_outline,
                       color: tokens.t3,
                       size: 20,
                     ),
                     validator: (value) {
-                      if (value == null || value.isEmpty) {
+                      if (value == null || value.trim().isEmpty) {
                         return l10n.connUsernameRequired;
                       }
                       return null;
@@ -165,6 +170,9 @@ class ConnectionServerSection extends StatelessWidget {
           hintText: isHerdr
               ? l10n.connMultiplexerPathHint('/usr/local/bin/herdr')
               : l10n.connMultiplexerPathHint('/usr/bin/tmux'),
+          semanticsLabel: isHerdr
+              ? l10n.connFieldHerdrPath
+              : l10n.connFieldMultiplexerPath,
           prefixIcon: Icon(Icons.terminal_outlined, color: tokens.t3, size: 20),
           validator: (value) {
             if (value != null && value.isNotEmpty && !value.startsWith('/')) {
@@ -191,6 +199,9 @@ class ConnectionServerSection extends StatelessWidget {
         ConnectionTextField(
           controller: deepLinkIdController,
           hintText: l10n.connDeepLinkIdHint,
+          semanticsLabel: l10n.connFieldDeepLinkId,
+          autocorrect: false,
+          enableSuggestions: false,
           prefixIcon: Icon(Icons.link, color: tokens.t3, size: 20),
           validator: (value) {
             if (value != null && value.isNotEmpty && value.contains(' ')) {

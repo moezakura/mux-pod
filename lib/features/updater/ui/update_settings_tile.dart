@@ -26,24 +26,33 @@ class UpdateSettingsTile extends ConsumerWidget {
       UpdatePhase.ready,
       UpdatePhase.installing,
     }.contains(state.phase);
+    final failed = state.phase == UpdatePhase.failed;
+    final subtitle = failed
+        ? l10n.updaterFailed
+        : hasUpdate
+        ? l10n.updaterAvailable(tag)
+        : l10n.updaterCheckNow;
 
     return MuxRow(
       leading: Stack(
         clipBehavior: Clip.none,
         children: [
           const Icon(Icons.system_update),
-          if (hasUpdate)
-            const Positioned(
+          if (hasUpdate || failed)
+            Positioned(
               top: -2,
               right: -2,
-              child: MuxStatusDot(tone: MuxTone.accent),
+              child: MuxStatusDot(tone: failed ? MuxTone.bad : MuxTone.accent),
             ),
         ],
       ),
       title: l10n.updaterTitle,
-      subtitle: hasUpdate ? l10n.updaterAvailable(tag) : l10n.updaterCheckNow,
+      subtitle: subtitle,
       showChevron: true,
-      onTap: () => Navigator.push(context, UpdateScreen.route()),
+      onTap: () => Navigator.push(
+        context,
+        UpdateScreen.route(backLabel: l10n.settingsCategoryAbout),
+      ),
     );
   }
 }

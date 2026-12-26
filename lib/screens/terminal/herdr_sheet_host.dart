@@ -199,7 +199,6 @@ class HerdrSheetHostImpl implements HerdrSheetHost {
       context,
       builder: (sheetContext, controller) {
         return MuxSheet(
-          scrollable: false,
           child: MuxSection(
             showDivider: true,
             children: [

@@ -86,13 +86,14 @@ class HerdrLabelInputDialogState extends State<HerdrLabelInputDialog> {
     return MuxSheet(
       title: widget.title,
       showGrabber: false,
-      scrollable: false,
       foot: Row(
         children: [
           Expanded(
             child: MuxButton(
               label: context.l10n.termCancel,
               variant: MuxButtonVariant.quiet,
+              expanded: true,
+              minHeight: 50,
               onPressed: () => Navigator.pop(context),
             ),
           ),
@@ -101,6 +102,7 @@ class HerdrLabelInputDialogState extends State<HerdrLabelInputDialog> {
             child: MuxButton(
               label: widget.confirmLabel,
               variant: MuxButtonVariant.primary,
+              expanded: true,
               minHeight: 50,
               onPressed: _submit,
             ),
@@ -114,6 +116,9 @@ class HerdrLabelInputDialogState extends State<HerdrLabelInputDialog> {
         label: widget.labelText,
         hintText: widget.hintText,
         errorText: _errorText,
+        onChanged: (_) {
+          if (_errorText != null) setState(() => _errorText = null);
+        },
         onSubmitted: (_) => _submit(),
       ),
     );

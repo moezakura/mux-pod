@@ -34,94 +34,81 @@ class FileBrowserBody extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final l10n = context.l10n;
     final tokens = context.mux;
 
     if (state.isLoading) {
-      return SliverFillRemaining(
-        hasScrollBody: false,
-        child: Center(
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              SizedBox(
-                width: 20,
-                height: 20,
-                child: CircularProgressIndicator(
-                  strokeWidth: 2,
-                  color: tokens.t3,
-                ),
-              ),
-              const SizedBox(height: 12),
-              Text(context.l10n.fileLoading, style: tokens.textMeta),
-            ],
+      return _fillMessage(
+        children: [
+          SizedBox.square(
+            dimension: 20,
+            child: CircularProgressIndicator(
+              strokeWidth: 2,
+              color: context.mux.t3,
+            ),
           ),
-        ),
+          const SizedBox(height: 12),
+          Text(l10n.fileLoading, style: context.mux.textMeta),
+        ],
       );
     }
 
     if (state.error != null) {
-      return SliverFillRemaining(
-        hasScrollBody: false,
-        child: Center(
-          child: Padding(
-            padding: const EdgeInsets.all(32),
-            child: Column(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                Icon(Icons.warning_amber_rounded, size: 40, color: tokens.bad),
-                const SizedBox(height: 12),
-                Text(
-                  context.l10n.fileErrorOccurred,
-                  textAlign: TextAlign.center,
-                  style: tokens.textSub.copyWith(
-                    fontWeight: FontWeight.w600,
-                    color: tokens.t1,
-                  ),
-                ),
-                const SizedBox(height: 6),
-                Text(
-                  state.error!,
-                  textAlign: TextAlign.center,
-                  style: tokens.textMeta,
-                ),
-                const SizedBox(height: 20),
-                MuxButton(
-                  label: context.l10n.fileRetry,
-                  icon: Icons.refresh,
-                  variant: MuxButtonVariant.primary,
-                  minHeight: 44,
-                  onPressed: onRetry,
-                ),
-              ],
+      return _fillMessage(
+        children: [
+          Icon(Icons.warning_amber_rounded, size: 40, color: tokens.bad),
+          const SizedBox(height: 12),
+          Text(
+            l10n.fileErrorOccurred,
+            textAlign: TextAlign.center,
+            style: tokens.textSub.copyWith(
+              fontWeight: FontWeight.w600,
+              color: tokens.t1,
             ),
           ),
-        ),
+          const SizedBox(height: 6),
+          Text(
+            state.error!,
+            textAlign: TextAlign.center,
+            style: tokens.textMeta.copyWith(color: tokens.t2),
+          ),
+          const SizedBox(height: 20),
+          MuxButton(
+            label: l10n.fileRetry,
+            icon: Icons.refresh,
+            variant: MuxButtonVariant.primary,
+            onPressed: onRetry,
+          ),
+        ],
       );
     }
 
     final entries = state.displayEntries;
     final hasParent = state.currentPath != '/';
+    final parentRow = hasParent
+        ? MuxRow(
+            leading: const Icon(Icons.subdirectory_arrow_left),
+            title: l10n.fileParentDirectory,
+            onTap: onNavigateUp,
+          )
+        : null;
 
-    if (entries.isEmpty && !hasParent) {
-      return SliverFillRemaining(
-        hasScrollBody: false,
-        child: Center(
-          child: Padding(
-            padding: const EdgeInsets.symmetric(horizontal: 32),
-            child: Column(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                Icon(Icons.folder_open_outlined, size: 40, color: tokens.t3),
-                const SizedBox(height: 12),
-                Text(
-                  context.l10n.fileEmptyDirectory,
-                  textAlign: TextAlign.center,
-                  style: tokens.textSub.copyWith(color: tokens.t3),
-                ),
-              ],
-            ),
+    if (entries.isEmpty) {
+      return SliverMainAxisGroup(
+        slivers: [
+          if (parentRow != null) SliverToBoxAdapter(child: parentRow),
+          _fillMessage(
+            children: [
+              Icon(Icons.folder_open_outlined, size: 40, color: tokens.t3),
+              const SizedBox(height: 12),
+              Text(
+                l10n.fileEmptyDirectory,
+                textAlign: TextAlign.center,
+                style: tokens.textSub.copyWith(color: tokens.t3),
+              ),
+            ],
           ),
-        ),
+        ],
       );
     }
 
@@ -133,11 +120,7 @@ class FileBrowserBody extends StatelessWidget {
         delegate: SliverChildBuilderDelegate((context, index) {
           final Widget row;
           if (hasParent && index == 0) {
-            row = MuxRow(
-              leading: const Icon(Icons.subdirectory_arrow_left),
-              title: '..',
-              onTap: onNavigateUp,
-            );
+            row = parentRow!;
           } else {
             final entry = entries[index - (hasParent ? 1 : 0)];
             row = _buildFileListTile(entry);
@@ -167,6 +150,18 @@ class FileBrowserBody extends StatelessWidget {
       onTap: () => onEntryTap(entry),
       onLongPress: () => onEntryLongPress(entry),
       onMenuPressed: () => onEntryMenu(entry),
+    );
+  }
+
+  Widget _fillMessage({required List<Widget> children}) {
+    return SliverFillRemaining(
+      hasScrollBody: false,
+      child: Center(
+        child: SingleChildScrollView(
+          padding: const EdgeInsets.all(32),
+          child: Column(mainAxisSize: MainAxisSize.min, children: children),
+        ),
+      ),
     );
   }
 }

@@ -71,6 +71,8 @@ class _RenameWindowDialogState extends State<RenameWindowDialog> {
             child: MuxButton(
               label: l10n.renameWindowCancel,
               variant: MuxButtonVariant.quiet,
+              expanded: true,
+              minHeight: 50,
               onPressed: () => Navigator.pop(context),
             ),
           ),
@@ -79,6 +81,7 @@ class _RenameWindowDialogState extends State<RenameWindowDialog> {
             child: MuxButton(
               label: l10n.renameWindowConfirm,
               variant: MuxButtonVariant.primary,
+              expanded: true,
               minHeight: 50,
               onPressed: _submit,
             ),
@@ -91,6 +94,9 @@ class _RenameWindowDialogState extends State<RenameWindowDialog> {
         errorText: _nameError,
         autofocus: true,
         maxLength: 50,
+        onChanged: (_) {
+          if (_nameError != null) setState(() => _nameError = null);
+        },
         onSubmitted: (_) => _submit(),
       ),
     );

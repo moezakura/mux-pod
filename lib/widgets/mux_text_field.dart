@@ -3,6 +3,19 @@ import 'package:flutter/services.dart';
 
 import '../theme/mux_tokens.dart';
 
+double _contrastRatio(Color a, Color b) {
+  final la = a.computeLuminance();
+  final lb = b.computeLuminance();
+  final hi = la > lb ? la : lb;
+  final lo = la > lb ? lb : la;
+  return (hi + 0.05) / (lo + 0.05);
+}
+
+final Expando<Color> _placeholderInkCache = Expando<Color>('placeholderInk');
+
+Color _placeholderInk(MuxTokens tokens) => _placeholderInkCache[tokens] ??=
+    _contrastRatio(tokens.t3, tokens.bg1) >= 4.5 ? tokens.t3 : tokens.t2;
+
 class MuxTextField extends StatelessWidget {
   const MuxTextField({
     super.key,
@@ -252,7 +265,7 @@ class _MuxTextFieldBodyState extends State<_MuxTextFieldBody> {
       fontWeight: FontWeight.w400,
     );
     final hintStyle = tokens.textSub.copyWith(
-      color: widget.enabled ? tokens.t3 : tokens.t4,
+      color: widget.enabled ? _placeholderInk(tokens) : tokens.t4,
       fontWeight: FontWeight.w400,
     );
     final metaStyle = tokens.textMeta.copyWith(color: tokens.t3);

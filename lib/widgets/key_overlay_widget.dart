@@ -47,6 +47,7 @@ class _KeyOverlayWidgetState extends State<KeyOverlayWidget>
     with SingleTickerProviderStateMixin {
   late final AnimationController _pulseController;
   late final Animation<double> _pulseAnimation;
+  bool _reduceMotion = false;
 
   @override
   void initState() {
@@ -66,6 +67,16 @@ class _KeyOverlayWidgetState extends State<KeyOverlayWidget>
   }
 
   @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    _reduceMotion = MediaQuery.disableAnimationsOf(context);
+    if (_reduceMotion) {
+      _pulseController.stop();
+      _pulseController.value = 0;
+    }
+  }
+
+  @override
   void didUpdateWidget(KeyOverlayWidget oldWidget) {
     super.didUpdateWidget(oldWidget);
     if (oldWidget.overlayState != widget.overlayState) {
@@ -82,7 +93,7 @@ class _KeyOverlayWidgetState extends State<KeyOverlayWidget>
   }
 
   void _onStateChanged() {
-    if (widget.overlayState.pulse) {
+    if (widget.overlayState.pulse && !_reduceMotion) {
       _pulseController.forward(from: 0);
     }
     setState(() {});
@@ -95,7 +106,9 @@ class _KeyOverlayWidgetState extends State<KeyOverlayWidget>
     if (widget.position == KeyOverlayPosition.center) {
       return Positioned.fill(
         child: IgnorePointer(
-          child: Center(child: _buildOverlay(context, text)),
+          child: ExcludeSemantics(
+            child: Center(child: _buildOverlay(context, text)),
+          ),
         ),
       );
     }
@@ -105,7 +118,11 @@ class _KeyOverlayWidgetState extends State<KeyOverlayWidget>
       bottom: widget.position == KeyOverlayPosition.aboveKeyboard ? 8 : null,
       left: 0,
       right: 0,
-      child: IgnorePointer(child: Center(child: _buildOverlay(context, text))),
+      child: IgnorePointer(
+        child: ExcludeSemantics(
+          child: Center(child: _buildOverlay(context, text)),
+        ),
+      ),
     );
   }
 
@@ -127,6 +144,9 @@ class _KeyOverlayWidgetState extends State<KeyOverlayWidget>
                   ),
                   child: Text(
                     text,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    textAlign: TextAlign.center,
                     style: tokens.textTitle.copyWith(
                       fontFamily: 'monospace',
                       fontSize: 16,

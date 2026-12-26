@@ -1,6 +1,7 @@
 import 'dart:ui' as ui;
 
 import 'package:flutter/material.dart';
+import 'package:flutter/semantics.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../l10n/l10n_ext.dart';
@@ -24,6 +25,7 @@ class CustomKeysScreen extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final state = ref.watch(customKeysProvider);
     final tokens = context.mux;
+    final l10n = context.l10n;
     final canPop = ModalRoute.of(context)?.canPop ?? false;
 
     return Scaffold(
@@ -40,7 +42,7 @@ class CustomKeysScreen extends ConsumerWidget {
               padding: const EdgeInsets.only(bottom: 24),
               children: [
                 MuxSection(
-                  title: 'Buttons',
+                  title: l10n.customKeysSectionButtons,
                   children: [
                     MuxRow(
                       leading: const Icon(Icons.add),
@@ -51,11 +53,11 @@ class CustomKeysScreen extends ConsumerWidget {
                       MuxRow(
                         leading: const Icon(Icons.keyboard_outlined),
                         title: button.label,
-                        subtitle: _stepSummary(button.steps),
+                        subtitle: _stepSummary(context, button.steps),
                         trailing: MuxIconButton(
                           key: Key('delete-${button.id}'),
                           icon: Icons.delete_outline,
-                          tooltip: 'Delete button',
+                          tooltip: l10n.customKeysDeleteButtonTooltip,
                           color: tokens.bad,
                           onPressed: () => ref
                               .read(customKeysProvider.notifier)
@@ -67,7 +69,7 @@ class CustomKeysScreen extends ConsumerWidget {
                 ),
                 for (var row = 0; row < state.rows.length; row++) ...[
                   _RowHeader(
-                    title: 'Layout — Row ${row + 1}',
+                    title: l10n.customKeysRowTitle(row + 1),
                     onAdd: () =>
                         _addButton(context, ref, row: row, toIndex: null),
                     onDelete: () =>
@@ -93,13 +95,13 @@ class CustomKeysScreen extends ConsumerWidget {
                   ],
                 ),
                 MuxSection(
-                  title: 'Unused',
+                  title: l10n.customKeysUnused,
                   showDivider: false,
                   children: [
                     Padding(
                       padding: const EdgeInsets.fromLTRB(16, 0, 16, 4),
                       child: Text(
-                        'Drag buttons here to hide them from the bar.',
+                        l10n.customKeysShelfHint,
                         style: tokens.textMeta,
                       ),
                     ),
@@ -139,6 +141,9 @@ class CustomKeysScreen extends ConsumerWidget {
               key: Key('chip-$row-$token'),
               token: token,
               button: button,
+              state: state,
+              row: row,
+              index: i - 1,
             ),
           );
         }
@@ -175,7 +180,10 @@ class CustomKeysScreen extends ConsumerWidget {
               if (tokens.isEmpty)
                 Padding(
                   padding: const EdgeInsets.symmetric(horizontal: 8),
-                  child: Text('Empty — hidden in the bar', style: mux.textMeta),
+                  child: Text(
+                    context.l10n.customKeysRowEmpty,
+                    style: mux.textMeta,
+                  ),
                 ),
             ],
           ),
@@ -205,6 +213,7 @@ class CustomKeysScreen extends ConsumerWidget {
           key: Key('chip-shelf-$token'),
           token: token,
           button: button,
+          state: state,
         ),
       );
     }
@@ -229,7 +238,12 @@ class CustomKeysScreen extends ConsumerWidget {
             border: Border.all(color: active ? mux.accentBorder : mux.l1),
           ),
           child: chips.isEmpty
-              ? Center(child: Text('No unused buttons', style: mux.textMeta))
+              ? Center(
+                  child: Text(
+                    context.l10n.customKeysShelfEmpty,
+                    style: mux.textMeta,
+                  ),
+                )
               : Wrap(spacing: 8, runSpacing: 8, children: chips),
         );
       },
@@ -244,6 +258,9 @@ class CustomKeysScreen extends ConsumerWidget {
     required Key key,
     required String token,
     required CustomKeyButton? button,
+    required CustomKeysState state,
+    int? row,
+    int? index,
   }) {
     Widget visual({required bool elevated}) {
       final chip = button == null
@@ -259,13 +276,87 @@ class CustomKeysScreen extends ConsumerWidget {
       );
     }
 
-    return LongPressDraggable<String>(
+    final actions = row == null || index == null
+        ? _shelfChipActions(context, ref, state, token)
+        : _rowChipActions(context, ref, state, row, index, token);
+    final draggable = LongPressDraggable<String>(
       key: key,
       data: token,
       feedback: visual(elevated: true),
       childWhenDragging: Opacity(opacity: 0.4, child: visual(elevated: false)),
       child: visual(elevated: false),
     );
+    if (actions.isEmpty) return draggable;
+    return MergeSemantics(
+      child: Semantics(customSemanticsActions: actions, child: draggable),
+    );
+  }
+
+  Map<CustomSemanticsAction, VoidCallback> _rowChipActions(
+    BuildContext context,
+    WidgetRef ref,
+    CustomKeysState state,
+    int row,
+    int index,
+    String token,
+  ) {
+    final l10n = context.l10n;
+    final notifier = ref.read(customKeysProvider.notifier);
+    final rowTokens = state.rows[row];
+    final actions = <CustomSemanticsAction, VoidCallback>{};
+    if (index > 0) {
+      actions[CustomSemanticsAction(label: l10n.customKeysMoveLeft)] = () =>
+          notifier.placeToken(token, toRow: row, toIndex: index - 1);
+    }
+    if (index < rowTokens.length - 1) {
+      // placeToken interprets toIndex against the pre-move row, so +1 skips
+      // this chip and +2 lands after the next one.
+      actions[CustomSemanticsAction(label: l10n.customKeysMoveRight)] = () =>
+          notifier.placeToken(token, toRow: row, toIndex: index + 2);
+    }
+    if (row > 0) {
+      final targetIndex = index > state.rows[row - 1].length
+          ? state.rows[row - 1].length
+          : index;
+      actions[CustomSemanticsAction(label: l10n.customKeysMoveUp)] = () =>
+          notifier.placeToken(token, toRow: row - 1, toIndex: targetIndex);
+    }
+    if (row < state.rows.length - 1) {
+      final targetIndex = index > state.rows[row + 1].length
+          ? state.rows[row + 1].length
+          : index;
+      actions[CustomSemanticsAction(label: l10n.customKeysMoveDown)] = () =>
+          notifier.placeToken(token, toRow: row + 1, toIndex: targetIndex);
+    }
+    actions[CustomSemanticsAction(label: l10n.customKeysMoveToUnused)] = () =>
+        notifier.placeToken(token, toRow: CustomKeyRows.shelfRow, toIndex: 0);
+    return actions;
+  }
+
+  Map<CustomSemanticsAction, VoidCallback> _shelfChipActions(
+    BuildContext context,
+    WidgetRef ref,
+    CustomKeysState state,
+    String token,
+  ) {
+    final l10n = context.l10n;
+    final notifier = ref.read(customKeysProvider.notifier);
+    final actions = <CustomSemanticsAction, VoidCallback>{};
+    if (state.rows.isEmpty) {
+      actions[CustomSemanticsAction(label: l10n.customKeysMoveToRow(1))] = () {
+        notifier.addRow();
+        notifier.placeToken(token, toRow: 0, toIndex: 0);
+      };
+      return actions;
+    }
+    for (var row = 0; row < state.rows.length; row++) {
+      final targetIndex = state.rows[row].length;
+      actions[CustomSemanticsAction(
+        label: l10n.customKeysMoveToRow(row + 1),
+      )] = () =>
+          notifier.placeToken(token, toRow: row, toIndex: targetIndex);
+    }
+    return actions;
   }
 
   Widget _standardChip(BuildContext context, String token) {
@@ -427,13 +518,14 @@ class CustomKeysScreen extends ConsumerWidget {
     return state.buttonById('ck_${token.substring(3)}');
   }
 
-  static String _stepSummary(List<CustomKeyStep> steps) {
+  static String _stepSummary(BuildContext context, List<CustomKeyStep> steps) {
+    final l10n = context.l10n;
     return steps
         .map(
           (s) => switch (s.type) {
             CustomKeyStepType.text => "'${s.value}'",
             CustomKeyStepType.key => s.value,
-            CustomKeyStepType.pause => 'pause(${s.value}ms)',
+            CustomKeyStepType.pause => l10n.customKeysSummaryPause(s.value),
           },
         )
         .join(' + ');
@@ -459,6 +551,7 @@ class _RowHeader extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final tokens = context.mux;
+    final l10n = context.l10n;
     return Padding(
       padding: const EdgeInsets.only(left: 16, right: 4, top: 10),
       child: Row(
@@ -477,13 +570,13 @@ class _RowHeader extends StatelessWidget {
           MuxIconButton(
             key: addKey,
             icon: Icons.add,
-            tooltip: 'New button in this row',
+            tooltip: l10n.customKeysNewButtonTooltip,
             onPressed: onAdd,
           ),
           MuxIconButton(
             key: deleteKey,
             icon: Icons.delete_outline,
-            tooltip: 'Delete row',
+            tooltip: l10n.customKeysDeleteRowTooltip,
             color: tokens.bad,
             onPressed: onDelete,
           ),

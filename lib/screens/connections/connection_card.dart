@@ -10,6 +10,9 @@ import '../../providers/connection_provider.dart' show Connection;
 import '../../providers/key_provider.dart' show isKeyDamaged, keysProvider;
 import '../../providers/settings_provider.dart' show settingsProvider;
 import '../../services/backend/backend_type.dart' show BackendType;
+import '../../services/connection_error.dart' show SshConnectionError;
+import '../../services/ssh/ssh_authentication_error.dart'
+    show SshAuthenticationError;
 import '../../services/background/bell_controller.dart';
 import '../../services/background/bell_monitor.dart';
 import '../../widgets/mux_row.dart';
@@ -68,6 +71,55 @@ class ConnectionCardState extends ConsumerState<ConnectionCard> {
 
   /// herdr 接続のスナップショット（T16/Q-05: workspace 一覧表示 + mutation 後同期用）。
   HerdrSnapshot? _herdrSnapshot;
+
+  int _loadGeneration = 0;
+
+  @override
+  void didUpdateWidget(covariant ConnectionCard oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    final targetChanged = _targetChanged(
+      oldWidget.connection,
+      widget.connection,
+    );
+    final reconnected =
+        oldWidget.connection.lastConnectedAt !=
+        widget.connection.lastConnectedAt;
+    if (!targetChanged &&
+        !(reconnected && (_sessionError != null || _isLoadingSessions))) {
+      return;
+    }
+    _loadGeneration++;
+    _sessions = const [];
+    _herdrSnapshot = null;
+    _sessionError = null;
+    _isLoadingSessions = _isExpanded;
+    if (!_isExpanded) return;
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!mounted) return;
+      if (_isExpanded) {
+        _fetchSessions();
+      } else {
+        _isLoadingSessions = false;
+      }
+    });
+  }
+
+  bool _targetChanged(Connection a, Connection b) {
+    return a.host != b.host ||
+        a.port != b.port ||
+        a.username != b.username ||
+        a.authMethod != b.authMethod ||
+        a.keyId != b.keyId ||
+        a.multiplexer != b.multiplexer ||
+        a.proxy != b.proxy ||
+        a.keepAliveTimeoutSeconds != b.keepAliveTimeoutSeconds;
+  }
+
+  String _sessionErrorText(Object error) {
+    if (error is SshConnectionError) return error.message;
+    if (error is SshAuthenticationError) return error.message;
+    return context.l10n.connTestError(error.toString());
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -163,6 +215,7 @@ class ConnectionCardState extends ConsumerState<ConnectionCard> {
   /// 戻り値（snapshot / raw sessions）をこの State が受領して
   /// `updateSessionsFromDomain` へ渡す（operations は ref 非依存）。
   Future<void> _fetchSessions() async {
+    final generation = ++_loadGeneration;
     setState(() {
       _isLoadingSessions = true;
       _sessionError = null;
@@ -179,10 +232,11 @@ class ConnectionCardState extends ConsumerState<ConnectionCard> {
             .read(settingsProvider)
             .keepAliveTimeoutSeconds,
       );
+      if (!mounted || generation != _loadGeneration) return;
       if (_backendKind == MultiplexerBackendKind.herdr) {
         // herdr: スナップショットを取得して共通 domain に変換する。
         final snapshot = await _operations.fetchHerdrSnapshot(client);
-        if (!mounted) return;
+        if (!mounted || generation != _loadGeneration) return;
         setState(() {
           _herdrSnapshot = snapshot;
           _isLoadingSessions = false;
@@ -198,13 +252,13 @@ class ConnectionCardState extends ConsumerState<ConnectionCard> {
               backend: MultiplexerBackendKind.herdr,
             );
       } else {
-        await _reloadSessions(client);
+        await _reloadSessions(client, generation);
       }
     } catch (e) {
-      if (!mounted) return;
+      if (!mounted || generation != _loadGeneration) return;
       setState(() {
         _isLoadingSessions = false;
-        _sessionError = e.toString();
+        _sessionError = _sessionErrorText(e);
       });
     } finally {
       await client?.disconnect();
@@ -212,9 +266,9 @@ class ConnectionCardState extends ConsumerState<ConnectionCard> {
   }
 
   /// 接続済みクライアントでセッション一覧を取得し、状態とproviderへ反映する。
-  Future<void> _reloadSessions(SshClient client) async {
+  Future<void> _reloadSessions(SshClient client, int generation) async {
     final sessions = await _operations.fetchTmuxSessions(client);
-    if (!mounted) return;
+    if (!mounted || generation != _loadGeneration) return;
     setState(() {
       _sessions = sessions;
       _isLoadingSessions = false;
@@ -252,6 +306,7 @@ class ConnectionCardState extends ConsumerState<ConnectionCard> {
 
     if (!confirmed || !mounted) return;
 
+    final generation = ++_loadGeneration;
     setState(() {
       _isLoadingSessions = true;
       _sessionError = null;
@@ -268,12 +323,13 @@ class ConnectionCardState extends ConsumerState<ConnectionCard> {
             .read(settingsProvider)
             .keepAliveTimeoutSeconds,
       );
+      if (!mounted || generation != _loadGeneration) return;
       // 同一接続でそのまま一覧を再取得（kill → reload の await 順序を維持）
       final sessions = await _operations.killSessionAndReload(
         client,
         sessionName,
       );
-      if (!mounted) return;
+      if (!mounted || generation != _loadGeneration) return;
       setState(() {
         _sessions = sessions;
         _isLoadingSessions = false;
@@ -295,10 +351,10 @@ class ConnectionCardState extends ConsumerState<ConnectionCard> {
         );
       }
     } catch (e) {
-      if (!mounted) return;
+      if (!mounted || generation != _loadGeneration) return;
       setState(() {
         _isLoadingSessions = false;
-        _sessionError = e.toString();
+        _sessionError = _sessionErrorText(e);
       });
     } finally {
       await client?.disconnect();
@@ -334,6 +390,7 @@ class ConnectionCardState extends ConsumerState<ConnectionCard> {
 
     if (!confirmed || !mounted) return;
 
+    final generation = ++_loadGeneration;
     setState(() {
       _isLoadingSessions = true;
       _sessionError = null;
@@ -350,8 +407,9 @@ class ConnectionCardState extends ConsumerState<ConnectionCard> {
             .read(settingsProvider)
             .keepAliveTimeoutSeconds,
       );
+      if (!mounted || generation != _loadGeneration) return;
       final snapshot = await _operations.closeWorkspace(client, workspaceId);
-      if (!mounted) return;
+      if (!mounted || generation != _loadGeneration) return;
       setState(() {
         _herdrSnapshot = snapshot;
         _isLoadingSessions = false;
@@ -373,10 +431,10 @@ class ConnectionCardState extends ConsumerState<ConnectionCard> {
         );
       }
     } catch (e) {
-      if (!mounted) return;
+      if (!mounted || generation != _loadGeneration) return;
       setState(() {
         _isLoadingSessions = false;
-        _sessionError = e.toString();
+        _sessionError = _sessionErrorText(e);
       });
     } finally {
       await client?.disconnect();
@@ -443,6 +501,7 @@ class ConnectionCardState extends ConsumerState<ConnectionCard> {
   /// 作成とスナップショット再取得を同一 SSH 接続で行い、一覧と
   /// アクティブセッションを更新する。
   Future<void> _createHerdrWorkspace(String label) async {
+    final generation = ++_loadGeneration;
     setState(() {
       _isLoadingSessions = true;
       _sessionError = null;
@@ -459,8 +518,9 @@ class ConnectionCardState extends ConsumerState<ConnectionCard> {
             .read(settingsProvider)
             .keepAliveTimeoutSeconds,
       );
+      if (!mounted || generation != _loadGeneration) return;
       final snapshot = await _operations.createWorkspace(client, label);
-      if (!mounted) return;
+      if (!mounted || generation != _loadGeneration) return;
       setState(() {
         _herdrSnapshot = snapshot;
         _isLoadingSessions = false;
@@ -482,10 +542,10 @@ class ConnectionCardState extends ConsumerState<ConnectionCard> {
         );
       }
     } catch (e) {
-      if (!mounted) return;
+      if (!mounted || generation != _loadGeneration) return;
       setState(() {
         _isLoadingSessions = false;
-        _sessionError = e.toString();
+        _sessionError = _sessionErrorText(e);
       });
     } finally {
       await client?.disconnect();

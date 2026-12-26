@@ -3,7 +3,7 @@ import 'package:flutter/material.dart';
 import '../theme/mux_tokens.dart';
 import 'mux_press.dart';
 
-enum MuxButtonVariant { primary, default_, quiet, danger }
+enum MuxButtonVariant { primary, default_, quiet, danger, dangerFilled }
 
 class MuxButton extends StatelessWidget {
   const MuxButton({
@@ -82,7 +82,7 @@ class _MuxButtonSurfaceState extends State<_MuxButtonSurface> {
   bool get _tracksPress =>
       _interactive &&
       (widget.variant == MuxButtonVariant.primary ||
-          widget.variant == MuxButtonVariant.default_);
+          widget.variant == MuxButtonVariant.dangerFilled);
 
   void _setPressed(bool value) {
     if (!_tracksPress || _pressed == value) return;
@@ -97,15 +97,21 @@ class _MuxButtonSurfaceState extends State<_MuxButtonSurface> {
         ? MuxSizes.ctlH
         : widget.minHeight;
 
+    final filled =
+        widget.variant == MuxButtonVariant.primary ||
+        widget.variant == MuxButtonVariant.dangerFilled;
     final Color foreground;
     final Color? background;
     if (widget.dimmed) {
-      foreground = tokens.t4;
-      background = switch (widget.variant) {
-        MuxButtonVariant.primary => tokens.accentFill,
-        MuxButtonVariant.default_ => tokens.fill2,
-        MuxButtonVariant.quiet || MuxButtonVariant.danger => null,
-      };
+      if (filled) {
+        foreground = tokens.t2;
+        background = tokens.fill2;
+      } else {
+        foreground = tokens.t4;
+        background = widget.variant == MuxButtonVariant.default_
+            ? tokens.fill2
+            : null;
+      }
     } else {
       switch (widget.variant) {
         case MuxButtonVariant.primary:
@@ -116,7 +122,8 @@ class _MuxButtonSurfaceState extends State<_MuxButtonSurface> {
           break;
         case MuxButtonVariant.default_:
           foreground = tokens.t1;
-          background = _pressed && _interactive ? tokens.fill3 : tokens.fill2;
+          // MuxPress overlays the fill2 press tint on the resting fill2 face.
+          background = tokens.fill2;
           break;
         case MuxButtonVariant.quiet:
           foreground = tokens.t2;
@@ -125,6 +132,12 @@ class _MuxButtonSurfaceState extends State<_MuxButtonSurface> {
         case MuxButtonVariant.danger:
           foreground = tokens.badInk;
           background = null;
+          break;
+        case MuxButtonVariant.dangerFilled:
+          foreground = MuxTokens.onAccent;
+          background = _pressed && _interactive
+              ? tokens.badFillHover
+              : tokens.badFill;
           break;
       }
     }
@@ -139,7 +152,7 @@ class _MuxButtonSurfaceState extends State<_MuxButtonSurface> {
     final text = Text(
       widget.label,
       textAlign: TextAlign.center,
-      maxLines: widget.expanded ? 2 : 1,
+      maxLines: 2,
       overflow: TextOverflow.ellipsis,
       style: labelStyle,
     );
@@ -189,6 +202,7 @@ class _MuxButtonSurfaceState extends State<_MuxButtonSurface> {
               horizontal: widget.expanded
                   ? MuxSpacing.cardIn
                   : MuxSpacing.pagePad,
+              vertical: MuxSpacing.gapSm,
             ),
             decoration: BoxDecoration(
               color: background ?? Colors.transparent,
@@ -210,7 +224,7 @@ class _MuxButtonSurfaceState extends State<_MuxButtonSurface> {
     if (widget.expanded) {
       button = SizedBox(width: double.infinity, child: button);
     }
-    if (widget.dimmed) {
+    if (widget.dimmed && !filled) {
       button = Opacity(opacity: 0.4, child: button);
     }
     return button;

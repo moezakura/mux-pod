@@ -17,7 +17,10 @@ class SettingsMasterDetailView extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final selected = ref.watch(settingsCategoryProvider);
     final l10n = context.l10n;
+    final tokens = context.mux;
     final canPop = ModalRoute.of(context)?.canPop ?? false;
+    final bottomInset =
+        MediaQuery.paddingOf(context).bottom + MuxSpacing.gapLg * 2;
     return Scaffold(
       appBar: MuxTopBar(
         title: l10n.settingsTitle,
@@ -33,20 +36,36 @@ class SettingsMasterDetailView extends ConsumerWidget {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
-                const SettingsSearchField(),
+                DecoratedBox(
+                  decoration: BoxDecoration(
+                    border: Border(
+                      bottom: BorderSide(color: tokens.l1, width: 1),
+                    ),
+                  ),
+                  child: const SettingsSearchField(),
+                ),
                 Expanded(
                   child: SingleChildScrollView(
+                    padding: EdgeInsets.only(bottom: bottomInset),
                     child: SettingsSearchContentSwitcher(
                       selectedCategory: selected,
                       onResultTap: (context, item) {
+                        FocusManager.instance.primaryFocus?.unfocus();
+                        ref
+                            .read(settingsSearchTargetProvider.notifier)
+                            .show(SettingsSearchTarget(item.category, item.id));
                         ref
                             .read(settingsCategoryProvider.notifier)
                             .select(item.category);
                         ref.read(settingsSearchProvider.notifier).clear();
                       },
-                      onCategorySelected: (category) => ref
-                          .read(settingsCategoryProvider.notifier)
-                          .select(category),
+                      onCategorySelected: (category) {
+                        FocusManager.instance.primaryFocus?.unfocus();
+                        ref.read(settingsSearchTargetProvider.notifier).clear();
+                        ref
+                            .read(settingsCategoryProvider.notifier)
+                            .select(category);
+                      },
                     ),
                   ),
                 ),

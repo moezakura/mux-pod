@@ -147,12 +147,14 @@ class MuxTopBar extends StatelessWidget implements PreferredSizeWidget {
           SizedBox.square(
             dimension: MuxSizes.ctlH,
             child: root && action == visibleActions.last
-                ? DecoratedBox(
-                    decoration: BoxDecoration(
-                      shape: BoxShape.circle,
-                      color: tokens.fill2,
+                ? ClipOval(
+                    child: DecoratedBox(
+                      decoration: BoxDecoration(
+                        shape: BoxShape.circle,
+                        color: tokens.fill2,
+                      ),
+                      child: action,
                     ),
-                    child: action,
                   )
                 : action,
           ),
@@ -197,6 +199,13 @@ class MuxTopBarBackButton extends StatelessWidget {
     final tooltip = MaterialLocalizations.of(context).backButtonTooltip;
     final ink = tokens.accentInk;
     final maxWidth = MediaQuery.sizeOf(context).width * 0.30;
+    final scaler = MediaQuery.textScalerOf(context);
+    final lineHeight =
+        scaler.scale(tokens.textBody.fontSize!) * tokens.textBody.height!;
+    final maxLines = lineHeight * 2 <= MuxSizes.topBarSlim ? 2 : 1;
+    final enlargedLabel =
+        label != null &&
+        scaler.scale(tokens.textBody.fontSize!) > tokens.textBody.fontSize!;
 
     final action = onPressed ?? () => Navigator.maybePop(context);
     return Semantics(
@@ -220,9 +229,12 @@ class MuxTopBarBackButton extends StatelessWidget {
                 minHeight: MuxSizes.ctlH,
               ),
               child: Padding(
-                padding: const EdgeInsets.symmetric(
-                  horizontal: MuxSpacing.gapSm,
-                ),
+                padding: enlargedLabel
+                    ? const EdgeInsetsDirectional.only(
+                        start: MuxSpacing.gapXs,
+                        end: MuxSpacing.gapSm,
+                      )
+                    : const EdgeInsets.symmetric(horizontal: MuxSpacing.gapSm),
                 child: Row(
                   mainAxisSize: MainAxisSize.min,
                   children: [
@@ -231,8 +243,10 @@ class MuxTopBarBackButton extends StatelessWidget {
                       Flexible(
                         child: Text(
                           label!,
-                          maxLines: 2,
-                          overflow: TextOverflow.clip,
+                          maxLines: maxLines,
+                          overflow: maxLines == 2
+                              ? TextOverflow.clip
+                              : TextOverflow.ellipsis,
                           style: tokens.textBody.copyWith(color: ink),
                         ),
                       ),

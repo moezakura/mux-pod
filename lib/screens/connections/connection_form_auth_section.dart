@@ -68,10 +68,16 @@ class ConnectionAuthSection extends StatelessWidget {
       controller: passwordController,
       obscureText: obscurePassword,
       hintText: '••••••••••••',
+      semanticsLabel: l10n.connAuthPassword,
+      autocorrect: false,
+      enableSuggestions: false,
+      textInputAction: TextInputAction.done,
       prefixIcon: Icon(Icons.key, color: tokens.t3, size: 20),
       suffixIcon: MuxIconButton(
         icon: obscurePassword ? Icons.visibility_off : Icons.visibility,
-        tooltip: l10n.connAuthPassword,
+        tooltip: obscurePassword
+            ? l10n.connShowPassword
+            : l10n.connHidePassword,
         iconSize: 20,
         color: tokens.t3,
         onPressed: onObscurePasswordChanged,
@@ -120,6 +126,7 @@ class ConnectionAuthSection extends StatelessWidget {
         borderSide: BorderSide(color: tokens.badInk),
       ),
       errorStyle: tokens.textMeta.copyWith(color: tokens.badInk),
+      errorMaxLines: 3,
     );
   }
 
@@ -129,47 +136,60 @@ class ConnectionAuthSection extends StatelessWidget {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        DropdownButtonFormField<String>(
-          initialValue: selectedKeyId,
-          decoration: _keyDecoration(
-            context,
-            prefixIcon: Icon(
-              Icons.vpn_key_outlined,
-              color: tokens.t3,
-              size: 20,
-            ),
-          ),
-          dropdownColor: tokens.bg3,
-          style: tokens.textSub.copyWith(color: tokens.t1),
-          iconEnabledColor: tokens.t3,
-          items: keysState.keys.map((key) {
-            final damaged = !key.isAvailable;
-            return DropdownMenuItem(
-              value: key.id,
-              child: Row(
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  Text(key.name),
-                  if (damaged) ...[
-                    const SizedBox(width: 6),
-                    Icon(Icons.warning_amber, size: 14, color: tokens.badInk),
-                  ],
-                ],
+        Semantics(
+          label: l10n.connAuthPrivateKey,
+          child: DropdownButtonFormField<String>(
+            initialValue: selectedKeyId,
+            isExpanded: true,
+            autovalidateMode: AutovalidateMode.onUserInteraction,
+            decoration: _keyDecoration(
+              context,
+              prefixIcon: Icon(
+                Icons.vpn_key_outlined,
+                color: tokens.t3,
+                size: 20,
               ),
-            );
-          }).toList(),
-          onChanged: (value) => onKeySelected(value),
-          validator: (value) {
-            if (authMethod == 'key' && value == null) {
-              return l10n.connSelectKeyRequired;
-            }
-            return null;
-          },
-          hint: Text(
-            keysState.keys.isEmpty
-                ? l10n.connNoKeysAvailable
-                : l10n.connSelectKey,
-            style: tokens.textSub.copyWith(color: tokens.t3),
+            ),
+            dropdownColor: tokens.bg3,
+            style: tokens.textSub.copyWith(color: tokens.t1),
+            iconEnabledColor: tokens.t3,
+            items: keysState.keys.map((key) {
+              final damaged = !key.isAvailable;
+              return DropdownMenuItem(
+                value: key.id,
+                child: Row(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    Flexible(
+                      child: Text(
+                        key.name,
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                      ),
+                    ),
+                    if (damaged) ...[
+                      const SizedBox(width: 6),
+                      Icon(Icons.warning_amber, size: 14, color: tokens.badInk),
+                    ],
+                  ],
+                ),
+              );
+            }).toList(),
+            onChanged: (value) => onKeySelected(value),
+            validator: (value) {
+              if (authMethod == 'key' && value == null) {
+                return l10n.connSelectKeyRequired;
+              }
+              return null;
+            },
+            hint: Text(
+              keysState.keys.isEmpty
+                  ? l10n.connNoKeysAvailable
+                  : l10n.connSelectKey,
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+              style: tokens.textSub.copyWith(color: tokens.t3),
+            ),
           ),
         ),
         if (authMethod == 'key' && keysState.keys.isEmpty) ...[

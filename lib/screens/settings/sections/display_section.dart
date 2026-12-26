@@ -19,6 +19,7 @@ import '../pickers/refresh_rate_picker.dart';
 import '../pickers/slider_dialog.dart';
 import '../search/settings_search_item.dart';
 import '../settings_category.dart';
+import '../settings_row_keys.dart';
 import '../widgets/settings_section_header.dart';
 
 /// Display（表示）カテゴリ: 外観 / ターミナル表示 / 画面 の3グループ。
@@ -37,6 +38,7 @@ class DisplaySection extends ConsumerWidget {
           title: l10n.settingsGroupAppearance,
           children: [
             MuxRow(
+              key: settingsRowKey('theme'),
               leading: const Icon(Icons.dark_mode),
               title: l10n.settingsTheme,
               subtitle: _themeLabel(l10n, settings.themeMode),
@@ -60,6 +62,7 @@ class DisplaySection extends ConsumerWidget {
                 subtitle: l10n.amoledUltraHint,
                 trailing: MuxSwitch(
                   value: settings.ultraDim > 0,
+                  semanticLabel: l10n.amoledUltra,
                   onChanged: (on) => ref
                       .read(settingsProvider.notifier)
                       .setUltraDim(on ? 50 : 0),
@@ -78,6 +81,7 @@ class DisplaySection extends ConsumerWidget {
                     value: settings.ultraDim.toDouble(),
                     min: 1,
                     max: 80,
+                    valueSuffix: '%',
                     onSave: (value) => ref
                         .read(settingsProvider.notifier)
                         .setUltraDim(value.round()),
@@ -85,6 +89,7 @@ class DisplaySection extends ConsumerWidget {
                 ),
             ],
             MuxRow(
+              key: settingsRowKey('language'),
               leading: const Icon(Icons.language),
               title: l10n.settingsLanguage,
               subtitle: _languageLabel(l10n, settings.language),
@@ -97,11 +102,13 @@ class DisplaySection extends ConsumerWidget {
           title: l10n.settingsGroupTerminal,
           children: [
             MuxRow(
+              key: settingsRowKey('showCursor'),
               leading: const Icon(Icons.abc),
               title: l10n.settingsShowCursor,
               subtitle: l10n.settingsShowCursorDescription,
               trailing: MuxSwitch(
                 value: settings.showTerminalCursor,
+                semanticLabel: l10n.settingsShowCursor,
                 onChanged: (value) {
                   ref
                       .read(settingsProvider.notifier)
@@ -110,11 +117,13 @@ class DisplaySection extends ConsumerWidget {
               ),
             ),
             MuxRow(
+              key: settingsRowKey('openLinksDirectly'),
               leading: const Icon(Icons.link),
               title: l10n.settingsOpenLinksDirectly,
               subtitle: l10n.settingsOpenLinksDirectlyDescription,
               trailing: MuxSwitch(
                 value: settings.openLinksDirectly,
+                semanticLabel: l10n.settingsOpenLinksDirectly,
                 onChanged: (value) {
                   ref
                       .read(settingsProvider.notifier)
@@ -123,11 +132,13 @@ class DisplaySection extends ConsumerWidget {
               ),
             ),
             MuxRow(
+              key: settingsRowKey('experimentalHerdrCaretPosition'),
               leading: const Icon(Icons.science),
               title: l10n.settingsExperimentalHerdrCaretPositionTitle,
               subtitle: l10n.settingsExperimentalHerdrCaretPositionDescription,
               trailing: MuxSwitch(
                 value: settings.experimentalHerdrCaretPositionEnabled,
+                semanticLabel: l10n.settingsExperimentalHerdrCaretPositionTitle,
                 onChanged: (value) {
                   ref
                       .read(settingsProvider.notifier)
@@ -136,11 +147,13 @@ class DisplaySection extends ConsumerWidget {
               ),
             ),
             MuxRow(
+              key: settingsRowKey('experimentalHerdrHyperlinks'),
               leading: const Icon(Icons.science),
               title: l10n.settingsExperimentalHerdrHyperlinksTitle,
               subtitle: l10n.settingsExperimentalHerdrHyperlinksDescription,
               trailing: MuxSwitch(
                 value: settings.experimentalHerdrHyperlinksEnabled,
+                semanticLabel: l10n.settingsExperimentalHerdrHyperlinksTitle,
                 onChanged: (value) {
                   ref
                       .read(settingsProvider.notifier)
@@ -149,6 +162,7 @@ class DisplaySection extends ConsumerWidget {
               ),
             ),
             MuxRow(
+              key: settingsRowKey('adjustMode'),
               leading: const Icon(Icons.tune),
               title: l10n.settingsAdjustMode,
               subtitle: _adjustModeLabel(l10n, settings.adjustMode),
@@ -157,6 +171,7 @@ class DisplaySection extends ConsumerWidget {
                   showAdjustModePicker(context, ref, settings.adjustMode),
             ),
             MuxRow(
+              key: settingsRowKey('fontSize'),
               leading: const Icon(Icons.text_fields),
               title: l10n.settingsFontSize,
               subtitle: settings.isAutoFit
@@ -178,6 +193,7 @@ class DisplaySection extends ConsumerWidget {
                     },
             ),
             MuxRow(
+              key: settingsRowKey('fontFamily'),
               leading: const Icon(Icons.font_download),
               title: l10n.settingsFontFamily,
               subtitle: settings.fontFamily,
@@ -194,6 +210,7 @@ class DisplaySection extends ConsumerWidget {
               },
             ),
             MuxRow(
+              key: settingsRowKey('minFontSize'),
               leading: const Icon(Icons.format_size),
               title: l10n.settingsMinimumFontSize,
               subtitle: settings.isAutoFit
@@ -227,17 +244,20 @@ class DisplaySection extends ConsumerWidget {
           title: l10n.settingsGroupScreen,
           children: [
             MuxRow(
+              key: settingsRowKey('keepScreenOn'),
               leading: const Icon(Icons.brightness_high),
               title: l10n.settingsKeepScreenOn,
               subtitle: l10n.settingsKeepScreenOnDescription,
               trailing: MuxSwitch(
                 value: settings.keepScreenOn,
+                semanticLabel: l10n.settingsKeepScreenOn,
                 onChanged: (value) {
                   ref.read(settingsProvider.notifier).setKeepScreenOn(value);
                 },
               ),
             ),
             MuxRow(
+              key: settingsRowKey('screenOrientation'),
               leading: const Icon(Icons.screen_rotation),
               title: l10n.settingsScreenOrientation,
               subtitle: _orientationLabel(l10n, settings.screenOrientation),
@@ -249,6 +269,7 @@ class DisplaySection extends ConsumerWidget {
               ),
             ),
             MuxRow(
+              key: settingsRowKey('maxRefreshRate'),
               leading: const Icon(Icons.speed),
               title: l10n.settingsMaxRefreshRate,
               subtitle: _refreshRateLabel(l10n, settings.refreshRate),
@@ -337,8 +358,11 @@ final List<SettingsSearchItem> displaySearchDescriptors = [
       (l10n) => l10n.themeDark,
       (l10n) => l10n.themeLight,
       (l10n) => l10n.themeAmoled,
-      if (defaultTargetPlatform == TargetPlatform.android)
+      if (defaultTargetPlatform == TargetPlatform.android) ...[
         (l10n) => l10n.amoledUltra,
+        // Both AMOLED-only controls live under the theme row.
+        (l10n) => l10n.ultraDim,
+      ],
     ],
     groupLabel: (l10n) => l10n.settingsGroupAppearance,
     icon: Icons.dark_mode,

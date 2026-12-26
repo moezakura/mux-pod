@@ -62,60 +62,69 @@ class _FileBrowserScreenState extends ConsumerState<FileBrowserScreen> {
     final colorScheme = Theme.of(context).colorScheme;
     final tokens = context.mux;
 
-    return Scaffold(
-      body: RefreshIndicator(
-        onRefresh: () => ref.read(fileBrowserProvider.notifier).refresh(),
-        color: tokens.accent,
-        backgroundColor: tokens.bg3,
-        child: CustomScrollView(
-          physics: const AlwaysScrollableScrollPhysics(),
-          slivers: [
-            FileBrowserAppBar(
-              state: state,
-              isDark: isDark,
-              colorScheme: colorScheme,
-              selectMode: _selectMode,
-              selectedCount: _selectedEntries.length,
-              onUpload: () =>
-                  runFileBrowserUpload(context, ref, state.currentPath),
-              onBatchDownload: _handleBatchDownload,
-              onExitSelection: _exitSelectionMode,
-            ),
-            SliverToBoxAdapter(
-              child: PathBar(
-                currentPath: state.currentPath,
-                onPathSelected: (path) {
-                  _exitSelectionMode();
-                  ref
-                      .read(fileBrowserProvider.notifier)
-                      .navigateToDirectory(path);
-                },
+    return PopScope(
+      canPop: !_selectMode,
+      onPopInvokedWithResult: (didPop, _) {
+        if (!didPop && _selectMode) _exitSelectionMode();
+      },
+      child: Scaffold(
+        body: RefreshIndicator(
+          onRefresh: () => ref.read(fileBrowserProvider.notifier).refresh(),
+          color: tokens.accent,
+          backgroundColor: tokens.bg3,
+          child: CustomScrollView(
+            physics: const AlwaysScrollableScrollPhysics(),
+            slivers: [
+              FileBrowserAppBar(
+                state: state,
+                isDark: isDark,
+                colorScheme: colorScheme,
+                selectMode: _selectMode,
+                selectedCount: _selectedEntries.length,
+                onUpload: () =>
+                    runFileBrowserUpload(context, ref, state.currentPath),
+                onBatchDownload: _handleBatchDownload,
+                onExitSelection: _exitSelectionMode,
               ),
-            ),
-            if (transferState.phase == FileTransferPhase.uploading)
-              const SliverToBoxAdapter(child: FileBrowserUploadPanel()),
-            FileBrowserBody(
-              state: state,
-              isDark: isDark,
-              selectMode: _selectMode,
-              selectedEntries: _selectedEntries,
-              onRetry: () => ref.read(fileBrowserProvider.notifier).refresh(),
-              onNavigateUp: () {
-                _exitSelectionMode();
-                ref.read(fileBrowserProvider.notifier).navigateUp();
-              },
-              onEntryTap: _onEntryTap,
-              onEntryLongPress: _onEntryLongPress,
-              onEntryMenu: _onEntryMenu,
-            ),
-          ],
+              SliverToBoxAdapter(
+                child: PathBar(
+                  currentPath: state.currentPath,
+                  onPathSelected: (path) {
+                    _exitSelectionMode();
+                    ref
+                        .read(fileBrowserProvider.notifier)
+                        .navigateToDirectory(path);
+                  },
+                ),
+              ),
+              if (transferState.phase == FileTransferPhase.uploading)
+                const SliverToBoxAdapter(child: FileBrowserUploadPanel()),
+              FileBrowserBody(
+                state: state,
+                isDark: isDark,
+                selectMode: _selectMode,
+                selectedEntries: _selectedEntries,
+                onRetry: () => ref.read(fileBrowserProvider.notifier).refresh(),
+                onNavigateUp: () {
+                  _exitSelectionMode();
+                  ref.read(fileBrowserProvider.notifier).navigateUp();
+                },
+                onEntryTap: _onEntryTap,
+                onEntryLongPress: _onEntryLongPress,
+                onEntryMenu: _onEntryMenu,
+              ),
+            ],
+          ),
         ),
-      ),
-      floatingActionButton: MuxButton(
-        label: context.l10n.fileNewFolder,
-        icon: Icons.create_new_folder,
-        variant: MuxButtonVariant.primary,
-        onPressed: () => showCreateDirectoryDialog(context, ref),
+        floatingActionButton:
+            !_selectMode && !state.isLoading && state.error == null
+            ? MuxButton(
+                label: context.l10n.fileNewFolder,
+                icon: Icons.create_new_folder,
+                variant: MuxButtonVariant.primary,
+                onPressed: () => showCreateDirectoryDialog(context, ref),
+              )
+            : null,
       ),
     );
   }
@@ -128,9 +137,42 @@ class _FileBrowserScreenState extends ConsumerState<FileBrowserScreen> {
       case DownloadPhase.downloading:
       case DownloadPhase.exporting:
         _downloadFlow.showProgressSheet(context);
+      case DownloadPhase.completed:
+      case DownloadPhase.cancelled:
+      case DownloadPhase.error:
+        _showDownloadOutcome(phase);
       default:
         break;
     }
+  }
+
+  void _showDownloadOutcome(DownloadPhase phase) {
+    final l10n = context.l10n;
+    final state = ref.read(downloadProvider);
+    if (phase == DownloadPhase.cancelled) {
+      showMuxToast(context, message: l10n.fileDownloadCancelled);
+      return;
+    }
+    final summary = l10n.fileDownloadResultSummary(
+      state.completedCount,
+      state.failedCount,
+      state.skippedCount,
+    );
+    if (phase == DownloadPhase.error ||
+        state.failedCount > 0 ||
+        state.errorMessage != null) {
+      showMuxToast(
+        context,
+        message: '${l10n.fileDownloadError}: $summary',
+        tone: MuxTone.bad,
+      );
+      return;
+    }
+    if (state.completedCount == 0 && state.skippedCount > 0) {
+      showMuxToast(context, message: summary);
+      return;
+    }
+    showMuxToast(context, message: l10n.fileDownloadComplete, tone: MuxTone.ok);
   }
 
   void _onEntryTap(FileEntry entry) {
@@ -170,7 +212,7 @@ class _FileBrowserScreenState extends ConsumerState<FileBrowserScreen> {
         message:
             '${context.l10n.mdFileTooLargeTitle}: '
             '${context.l10n.mdFileTooLargeMessage(_toMbCeil(size))}',
-        tone: MuxTone.bad,
+        tone: MuxTone.warn,
       );
       return;
     }

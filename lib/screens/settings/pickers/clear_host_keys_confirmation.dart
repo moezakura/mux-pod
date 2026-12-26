@@ -2,7 +2,9 @@ import 'package:flutter/material.dart';
 
 import '../../../l10n/l10n_ext.dart';
 import '../../../services/keychain/secure_storage.dart';
+import '../../../theme/mux_tokens.dart';
 import '../../../widgets/mux_badge.dart';
+import '../../../widgets/mux_button.dart';
 import '../../../widgets/mux_sheet.dart';
 import '../../../widgets/mux_toast.dart';
 
@@ -12,13 +14,40 @@ import '../../../widgets/mux_toast.dart';
 /// アプリデータ全体を消すより軽く、次回接続でホスト鍵を再受諾できる。
 Future<void> confirmClearHostKeys(BuildContext context) async {
   final l10n = context.l10n;
-  final confirmed = await showMuxConfirm(
+  final confirmed = await showMuxSheet<bool>(
     context,
-    title: l10n.settingsClearHostKeysDialogTitle,
-    message: l10n.settingsClearHostKeysDialogBody,
-    confirmLabel: l10n.settingsClearHostKeysConfirmAction,
-    cancelLabel: l10n.settingsClearHostKeysCancelAction,
-    destructive: true,
+    builder: (sheetContext, controller) => MuxSheet(
+      title: l10n.settingsClearHostKeysDialogTitle,
+      showGrabber: false,
+      scrollable: true,
+      foot: Row(
+        children: [
+          Expanded(
+            child: MuxButton(
+              label: l10n.settingsClearHostKeysCancelAction,
+              variant: MuxButtonVariant.quiet,
+              onPressed: () => controller.close(false),
+            ),
+          ),
+          const SizedBox(width: 12),
+          Expanded(
+            child: MuxButton(
+              label: l10n.settingsClearHostKeysConfirmAction,
+              variant: MuxButtonVariant.danger,
+              minHeight: 50,
+              onPressed: () => controller.close(true),
+            ),
+          ),
+        ],
+      ),
+      child: Padding(
+        padding: const EdgeInsets.only(bottom: MuxSpacing.gapSm),
+        child: Text(
+          l10n.settingsClearHostKeysDialogBody,
+          style: sheetContext.mux.textSub.copyWith(color: sheetContext.mux.t2),
+        ),
+      ),
+    ),
   );
   if (confirmed != true) return;
 

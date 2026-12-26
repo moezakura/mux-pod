@@ -43,31 +43,46 @@ class _UpdateCheckGateState extends ConsumerState<UpdateCheckGate> {
       builder: (sheetContext, controller) => MuxSheet(
         title: l10n.updaterDialogTitle,
         leadingIcon: Icons.system_update,
-        foot: Wrap(
-          alignment: WrapAlignment.end,
-          spacing: MuxSpacing.gapSm,
-          runSpacing: MuxSpacing.gapSm,
+        showGrabber: false,
+        scrollable: true,
+        foot: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            MuxButton(
-              label: l10n.updaterSkipVersion,
-              variant: MuxButtonVariant.quiet,
-              onPressed: () => controller.close(_Choice.skip),
+            Row(
+              children: [
+                Expanded(
+                  child: MuxButton(
+                    label: l10n.updaterSkipVersion,
+                    variant: MuxButtonVariant.quiet,
+                    onPressed: () => controller.close(_Choice.skip),
+                  ),
+                ),
+                const SizedBox(width: MuxSpacing.gapSm),
+                Expanded(
+                  child: MuxButton(
+                    label: l10n.updaterLater,
+                    variant: MuxButtonVariant.quiet,
+                    onPressed: () => controller.close(_Choice.later),
+                  ),
+                ),
+              ],
             ),
-            MuxButton(
-              label: l10n.updaterLater,
-              variant: MuxButtonVariant.quiet,
-              onPressed: () => controller.close(_Choice.later),
-            ),
+            const SizedBox(height: MuxSpacing.gapSm),
             MuxButton(
               label: l10n.updaterView,
               variant: MuxButtonVariant.primary,
+              minHeight: 50,
+              expanded: true,
               onPressed: () => controller.close(_Choice.view),
             ),
           ],
         ),
-        child: Text(
-          l10n.updaterAvailable(release.tag),
-          style: sheetContext.mux.textBody,
+        child: Padding(
+          padding: const EdgeInsets.only(bottom: MuxSpacing.gapSm),
+          child: Text(
+            l10n.updaterAvailable(release.tag),
+            style: sheetContext.mux.textBody,
+          ),
         ),
       ),
     );

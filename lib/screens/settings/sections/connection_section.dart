@@ -15,6 +15,7 @@ import '../pickers/slider_dialog.dart';
 import '../pickers/text_input_dialog.dart';
 import '../search/settings_search_item.dart';
 import '../settings_category.dart';
+import '../settings_row_keys.dart';
 import '../widgets/settings_section_header.dart';
 
 /// Connection（接続と転送）カテゴリ: 画像転送グループ + SSH グループ + Clear SSH Host Keys（フラット）。
@@ -34,6 +35,7 @@ class ConnectionSection extends ConsumerWidget {
           title: l10n.settingsGroupImageTransfer,
           children: [
             MuxRow(
+              key: settingsRowKey('imageRemotePath'),
               leading: const Icon(Icons.folder),
               title: l10n.settingsRemotePath,
               subtitle: settings.imageRemotePath,
@@ -48,9 +50,13 @@ class ConnectionSection extends ConsumerWidget {
               ),
             ),
             MuxRow(
+              key: settingsRowKey('imageOutputFormat'),
               leading: const Icon(Icons.image),
               title: l10n.settingsOutputFormat,
-              subtitle: settings.imageOutputFormat,
+              subtitle: imageOutputFormatLabel(
+                l10n,
+                settings.imageOutputFormat,
+              ),
               showChevron: true,
               onTap: () => showOutputFormatPicker(
                 context,
@@ -60,6 +66,7 @@ class ConnectionSection extends ConsumerWidget {
             ),
             if (settings.imageOutputFormat == 'jpeg')
               MuxRow(
+                key: settingsRowKey('imageJpegQuality'),
                 leading: const Icon(Icons.high_quality),
                 title: l10n.settingsJpegQuality,
                 subtitle: '${settings.imageJpegQuality}%',
@@ -71,15 +78,20 @@ class ConnectionSection extends ConsumerWidget {
                   value: settings.imageJpegQuality.toDouble(),
                   min: 1,
                   max: 100,
+                  valueSuffix: '%',
                   onSave: (v) => ref
                       .read(settingsProvider.notifier)
                       .setImageJpegQuality(v.round()),
                 ),
               ),
             MuxRow(
+              key: settingsRowKey('imageResize'),
               leading: const Icon(Icons.photo_size_select_large),
               title: l10n.settingsResize,
-              subtitle: settings.imageResizePreset.toUpperCase(),
+              subtitle: imageResizePresetLabel(
+                l10n,
+                settings.imageResizePreset,
+              ),
               showChevron: true,
               onTap: () => showResizePresetPicker(
                 context,
@@ -89,6 +101,7 @@ class ConnectionSection extends ConsumerWidget {
             ),
             if (settings.imageResizePreset == 'custom') ...[
               MuxRow(
+                key: settingsRowKey('imageMaxWidth'),
                 leading: const SizedBox(width: 20),
                 title: l10n.settingsMaxWidth,
                 subtitle: '${settings.imageMaxWidth}px',
@@ -103,6 +116,7 @@ class ConnectionSection extends ConsumerWidget {
                 ),
               ),
               MuxRow(
+                key: settingsRowKey('imageMaxHeight'),
                 leading: const SizedBox(width: 20),
                 title: l10n.settingsMaxHeight,
                 subtitle: '${settings.imageMaxHeight}px',
@@ -118,6 +132,7 @@ class ConnectionSection extends ConsumerWidget {
               ),
             ],
             MuxRow(
+              key: settingsRowKey('imagePathFormat'),
               leading: const Icon(Icons.text_format),
               title: l10n.settingsPathFormat,
               subtitle: settings.imagePathFormat,
@@ -133,21 +148,25 @@ class ConnectionSection extends ConsumerWidget {
               ),
             ),
             MuxRow(
+              key: settingsRowKey('imageAutoEnter'),
               leading: const Icon(Icons.keyboard_return),
               title: l10n.settingsAutoEnter,
               subtitle: l10n.settingsAutoEnterDescription,
               trailing: MuxSwitch(
                 value: settings.imageAutoEnter,
+                semanticLabel: l10n.settingsAutoEnter,
                 onChanged: (v) =>
                     ref.read(settingsProvider.notifier).setImageAutoEnter(v),
               ),
             ),
             MuxRow(
+              key: settingsRowKey('imageBracketedPaste'),
               leading: const Icon(Icons.paste),
               title: l10n.settingsBracketedPaste,
               subtitle: l10n.settingsBracketedPasteDescription,
               trailing: MuxSwitch(
                 value: settings.imageBracketedPaste,
+                semanticLabel: l10n.settingsBracketedPaste,
                 onChanged: (v) => ref
                     .read(settingsProvider.notifier)
                     .setImageBracketedPaste(v),
@@ -159,6 +178,7 @@ class ConnectionSection extends ConsumerWidget {
           title: l10n.settingsGroupFileTransfer,
           children: [
             MuxRow(
+              key: settingsRowKey('uploadConflictPolicy'),
               leading: const Icon(Icons.rule),
               title: l10n.settingsUploadConflictPolicy,
               subtitle: switch (settings.uploadConflictPolicy) {
@@ -175,6 +195,7 @@ class ConnectionSection extends ConsumerWidget {
               ),
             ),
             MuxRow(
+              key: settingsRowKey('uploadConcurrency'),
               leading: const Icon(Icons.call_split),
               title: l10n.settingsUploadConcurrency,
               subtitle: '${settings.uploadConcurrency}',
@@ -189,6 +210,7 @@ class ConnectionSection extends ConsumerWidget {
               ),
             ),
             MuxRow(
+              key: settingsRowKey('uploadChunkSize'),
               leading: const Icon(Icons.memory),
               title: l10n.settingsUploadChunkSize,
               subtitle: '${settings.uploadChunkKb} KB',
@@ -208,6 +230,7 @@ class ConnectionSection extends ConsumerWidget {
           title: l10n.settingsGroupSsh,
           children: [
             MuxRow(
+              key: settingsRowKey('keepAliveTimeout'),
               leading: const Icon(Icons.timer_outlined),
               title: l10n.settingsKeepAliveTimeout,
               subtitle: sshKeepAliveSeconds == null
@@ -222,6 +245,7 @@ class ConnectionSection extends ConsumerWidget {
         SettingsGroup(
           children: [
             MuxRow(
+              key: settingsRowKey('clearHostKeys'),
               leading: const Icon(Icons.key_off),
               title: l10n.settingsClearHostKeys,
               subtitle: l10n.settingsClearHostKeysDescription,
@@ -257,7 +281,11 @@ final List<SettingsSearchItem> connectionSearchDescriptors = [
     orderInCategory: 1,
     id: 'imageOutputFormat',
     title: (l10n) => l10n.settingsOutputFormat,
-    valueLabels: [(_) => 'ORIGINAL', (_) => 'PNG', (_) => 'JPEG'],
+    valueLabels: [
+      (l10n) => imageOutputFormatLabel(l10n, 'original'),
+      (l10n) => imageOutputFormatLabel(l10n, 'png'),
+      (l10n) => imageOutputFormatLabel(l10n, 'jpeg'),
+    ],
     groupLabel: (l10n) => l10n.settingsGroupImageTransfer,
     icon: Icons.image,
   ),
@@ -275,11 +303,11 @@ final List<SettingsSearchItem> connectionSearchDescriptors = [
     id: 'imageResize',
     title: (l10n) => l10n.settingsResize,
     valueLabels: [
-      (l10n) => l10n.settingsResizePresetOriginal,
-      (l10n) => l10n.settingsResizePresetSmall(480),
-      (l10n) => l10n.settingsResizePresetMedium(1080),
-      (l10n) => l10n.settingsResizePresetLarge(1920),
-      (l10n) => l10n.settingsResizePresetCustom,
+      (l10n) => imageResizePresetLabel(l10n, 'original'),
+      (l10n) => imageResizePresetLabel(l10n, 'small'),
+      (l10n) => imageResizePresetLabel(l10n, 'medium'),
+      (l10n) => imageResizePresetLabel(l10n, 'large'),
+      (l10n) => imageResizePresetLabel(l10n, 'custom'),
     ],
     groupLabel: (l10n) => l10n.settingsGroupImageTransfer,
     icon: Icons.photo_size_select_large,
@@ -355,10 +383,25 @@ final List<SettingsSearchItem> connectionSearchDescriptors = [
     groupLabel: (l10n) => l10n.settingsGroupFileTransfer,
     icon: Icons.memory,
   ),
-  // --- フラット（1項目グループ回避・A2） ---
+  // --- SSH（SSH） ---
   SettingsSearchItem(
     category: SettingsCategory.connection,
     orderInCategory: 12,
+    id: 'keepAliveTimeout',
+    title: (l10n) => l10n.settingsKeepAliveTimeout,
+    description: (l10n) => l10n.settingsKeepAliveTimeoutDescription,
+    valueLabels: [
+      (l10n) => l10n.settingsKeepAliveAuto,
+      for (final seconds in keepAliveTimeoutPresets)
+        (l10n) => l10n.settingsKeepAliveSeconds(seconds),
+    ],
+    groupLabel: (l10n) => l10n.settingsGroupSsh,
+    icon: Icons.timer_outlined,
+  ),
+  // --- フラット（1項目グループ回避・A2） ---
+  SettingsSearchItem(
+    category: SettingsCategory.connection,
+    orderInCategory: 13,
     id: 'clearHostKeys',
     title: (l10n) => l10n.settingsClearHostKeys,
     description: (l10n) => l10n.settingsClearHostKeysDescription,

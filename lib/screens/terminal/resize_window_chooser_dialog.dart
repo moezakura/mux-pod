@@ -1,3 +1,5 @@
+import 'dart:math' as math;
+
 import 'package:flutter/material.dart';
 
 import '../../services/tmux/tmux_models.dart';
@@ -63,6 +65,7 @@ class ResizeWindowChooserDialogState extends State<ResizeWindowChooserDialog> {
             child: MuxButton(
               label: context.l10n.termCancel,
               variant: MuxButtonVariant.quiet,
+              expanded: true,
               minHeight: 50,
               onPressed: () => Navigator.of(context).maybePop(),
             ),
@@ -72,6 +75,7 @@ class ResizeWindowChooserDialogState extends State<ResizeWindowChooserDialog> {
             child: MuxButton(
               label: context.l10n.termResize,
               variant: MuxButtonVariant.primary,
+              expanded: true,
               minHeight: 50,
               onPressed: selected != null
                   ? () => widget.onResize(selected)
@@ -116,7 +120,7 @@ class ResizeWindowChooserDialogState extends State<ResizeWindowChooserDialog> {
 
   String _windowSizeString(TmuxWindow window) {
     final panes = window.panes;
-    if (panes.isEmpty) return '?x?';
+    if (panes.isEmpty) return context.l10n.resizeSizeUnknown;
     final cols = panes
         .map((p) => p.left + p.width)
         .reduce((a, b) => a > b ? a : b);
@@ -157,38 +161,54 @@ class ResizeWindowChooserDialogState extends State<ResizeWindowChooserDialog> {
   }
 
   Widget _buildPaneLayoutPreview(MuxTokens tokens, List<TmuxPane> panes) {
+    var minLeft = panes.isEmpty ? 0 : panes.first.left;
+    var minTop = panes.isEmpty ? 0 : panes.first.top;
     int maxRight = 0;
     int maxBottom = 0;
     for (final p in panes) {
       final right = p.left + p.width;
       final bottom = p.top + p.height;
+      if (p.left < minLeft) minLeft = p.left;
+      if (p.top < minTop) minTop = p.top;
       if (right > maxRight) maxRight = right;
       if (bottom > maxBottom) maxBottom = bottom;
     }
-    if (maxRight == 0) maxRight = 1;
-    if (maxBottom == 0) maxBottom = 1;
+    final totalRight = math.max(1, maxRight - minLeft);
+    final totalBottom = math.max(1, maxBottom - minTop);
 
     return LayoutBuilder(
       builder: (context, constraints) {
         final areaW = constraints.maxWidth - 8;
         final areaH = constraints.maxHeight - 8;
+        if (areaW <= 0 || areaH <= 0) return const SizedBox.shrink();
+        final minW = math.min(16.0, areaW);
+        final minH = math.min(10.0, areaH);
 
         return Padding(
           padding: const EdgeInsets.all(4),
           child: Stack(
+            clipBehavior: Clip.hardEdge,
             children: [
               SizedBox(width: areaW, height: areaH),
               ...panes.map((pane) {
-                final left = (pane.left / maxRight) * areaW;
-                final top = (pane.top / maxBottom) * areaH;
-                final width = (pane.width / maxRight) * areaW;
-                final height = (pane.height / maxBottom) * areaH;
+                final left = (((pane.left - minLeft) / totalRight) * areaW)
+                    .clamp(0.0, math.max(0.0, areaW - minW))
+                    .toDouble();
+                final top = (((pane.top - minTop) / totalBottom) * areaH)
+                    .clamp(0.0, math.max(0.0, areaH - minH))
+                    .toDouble();
+                final width = ((pane.width / totalRight) * areaW)
+                    .clamp(minW, math.max(minW, areaW - left))
+                    .toDouble();
+                final height = ((pane.height / totalBottom) * areaH)
+                    .clamp(minH, math.max(minH, areaH - top))
+                    .toDouble();
 
                 return Positioned(
                   left: left,
                   top: top,
-                  width: width.clamp(16.0, areaW),
-                  height: height.clamp(10.0, areaH),
+                  width: width,
+                  height: height,
                   child: Container(
                     decoration: BoxDecoration(
                       color: tokens.fill2,

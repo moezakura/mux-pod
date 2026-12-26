@@ -31,6 +31,22 @@ void main() {
     expect(helper.style!.color, tokens.t3);
   });
 
+  testWidgets('enabled placeholder meets 4.5:1 contrast in light theme', (
+    tester,
+  ) async {
+    const light = MuxTokens.light;
+    await tester.pumpWidget(
+      _wrap(const MuxTextField(hintText: 'example.com'), tokens: light),
+    );
+
+    final hintColor = _decoration(tester).hintStyle!.color!;
+    expect(hintColor, light.t2);
+    final ratio =
+        (light.bg1.computeLuminance() + 0.05) /
+        (hintColor.computeLuminance() + 0.05);
+    expect(ratio, greaterThanOrEqualTo(4.5));
+  });
+
   testWidgets('uses bg1 fill, l1 8px border and at least 44px height', (
     tester,
   ) async {

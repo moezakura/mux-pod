@@ -30,7 +30,7 @@ class KeyTile extends StatelessWidget {
 
     return MuxPress(
       borderRadius: 0,
-      onTap: onTap,
+      onTap: onTap ?? () => _showActions(context),
       child: ConstrainedBox(
         constraints: const BoxConstraints(minHeight: MuxSizes.rowLg),
         child: Padding(
@@ -122,7 +122,13 @@ class KeyTile extends StatelessWidget {
                 MuxRow(
                   leading: const Icon(Icons.copy),
                   title: l10n.keyMgmtCopyPublicKey,
-                  onTap: () => controller.close('copy'),
+                  enabled:
+                      keyMeta.publicKey != null &&
+                      keyMeta.publicKey!.isNotEmpty,
+                  onTap:
+                      keyMeta.publicKey != null && keyMeta.publicKey!.isNotEmpty
+                      ? () => controller.close('copy')
+                      : null,
                 ),
                 MuxRow(
                   leading: const Icon(Icons.delete),

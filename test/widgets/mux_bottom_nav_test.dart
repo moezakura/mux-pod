@@ -28,10 +28,13 @@ Widget _wrap({
   EdgeInsets padding = EdgeInsets.zero,
   int currentIndex = 0,
   ValueChanged<int>? onSelected,
+  double textScale = 1.0,
 }) => MaterialApp(
   theme: ThemeData(extensions: const [MuxTokens.dark]),
   builder: (context, appChild) => MediaQuery(
-    data: MediaQuery.of(context).copyWith(padding: padding),
+    data: MediaQuery.of(
+      context,
+    ).copyWith(padding: padding, textScaler: TextScaler.linear(textScale)),
     child: appChild!,
   ),
   home: Material(
@@ -176,6 +179,22 @@ void main() {
         expect(dec.gradient, isNull);
         expect(dec.boxShadow, anyOf(isNull, isEmpty));
       }
+    }
+  });
+
+  testWidgets('fits long labels at 320px and 2x text scale', (tester) async {
+    tester.view.physicalSize = const Size(320, 640);
+    tester.view.devicePixelRatio = 1.0;
+    addTearDown(tester.view.reset);
+
+    await tester.pumpWidget(_wrap(textScale: 2.0));
+
+    expect(tester.takeException(), isNull);
+    for (final label in ['Terminal', 'Servers', 'Keys', 'Files', 'Settings']) {
+      expect(find.text(label), findsOneWidget);
+      final text = tester.widget<Text>(find.text(label));
+      final renderedSize = text.textScaler!.scale(tokens.textCap.fontSize!);
+      expect(renderedSize, greaterThanOrEqualTo(11));
     }
   });
 

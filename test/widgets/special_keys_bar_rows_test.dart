@@ -199,6 +199,7 @@ void main() {
       );
       expect(find.byType(MuxKeyRow), findsNWidgets(2));
       expect(horizontalScroller(), findsNWidgets(2));
+      expect(tester.getSize(find.byType(MuxKeyRow).first).height, 48);
     });
   });
 }

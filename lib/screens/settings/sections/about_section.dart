@@ -9,6 +9,7 @@ import '../../../widgets/mux_row.dart';
 import '../licenses_screen.dart';
 import '../search/settings_search_item.dart';
 import '../settings_category.dart';
+import '../settings_row_keys.dart';
 import '../widgets/settings_section_header.dart';
 
 /// About（このアプリについて）カテゴリ（フラット・グループ見出しなし）。
@@ -18,15 +19,19 @@ class AboutSection extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final l10n = context.l10n;
+    final showUpdater =
+        ref.watch(updateControllerProvider).phase != UpdatePhase.unsupported;
 
     return SettingsGroup(
       children: [
         MuxRow(
+          key: settingsRowKey('version'),
           leading: const Icon(Icons.info),
           title: l10n.settingsVersion,
           subtitle: VersionInfo.version,
         ),
         MuxRow(
+          key: settingsRowKey('sourceCode'),
           leading: const Icon(Icons.code),
           title: l10n.settingsSourceCode,
           subtitle: 'github.com/moezakura/mux-pod',
@@ -36,6 +41,7 @@ class AboutSection extends ConsumerWidget {
           ),
         ),
         MuxRow(
+          key: settingsRowKey('licenses'),
           leading: const Icon(Icons.description),
           title: l10n.settingsLicenses,
           subtitle: l10n.settingsLicensesDescription,
@@ -45,7 +51,11 @@ class AboutSection extends ConsumerWidget {
             MaterialPageRoute(builder: (context) => const LicensesScreen()),
           ),
         ),
-        const UpdateSettingsTile(),
+        if (showUpdater)
+          KeyedSubtree(
+            key: settingsRowKey('softwareUpdate'),
+            child: const UpdateSettingsTile(),
+          ),
       ],
     );
   }

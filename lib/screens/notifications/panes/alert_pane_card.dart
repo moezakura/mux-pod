@@ -34,6 +34,9 @@ class AlertPaneCard extends StatelessWidget {
       position,
       if (alert.currentCommand != null) alert.currentCommand!,
     ].join(' • ');
+    final badgeMaxWidth = (MediaQuery.sizeOf(context).width * 0.34)
+        .clamp(64.0, 112.0)
+        .toDouble();
 
     return Dismissible(
       key: Key(alert.key),
@@ -69,7 +72,10 @@ class AlertPaneCard extends StatelessWidget {
         ),
         title: '${alert.connectionName}: ${alert.sessionName}',
         subtitle: meta,
-        trailing: MuxBadge(label: alertFlagLabel(l10n, flag), tone: tone),
+        trailing: ConstrainedBox(
+          constraints: BoxConstraints(maxWidth: badgeMaxWidth),
+          child: MuxBadge(label: alertFlagLabel(l10n, flag), tone: tone),
+        ),
         onTap: onTap,
       ),
     );

@@ -16,10 +16,12 @@ import 'update_messages.dart';
 
 /// Software update page: status, release notes, verification, install.
 class UpdateScreen extends ConsumerWidget {
-  const UpdateScreen({super.key});
+  const UpdateScreen({super.key, this.backLabel});
 
-  static Route<void> route() =>
-      MaterialPageRoute(builder: (_) => const UpdateScreen());
+  final String? backLabel;
+
+  static Route<void> route({String? backLabel}) =>
+      MaterialPageRoute(builder: (_) => UpdateScreen(backLabel: backLabel));
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -30,17 +32,16 @@ class UpdateScreen extends ConsumerWidget {
     final lastChecked = state.lastChecked;
 
     final tokens = context.mux;
+    final bottomInset =
+        MediaQuery.paddingOf(context).bottom + MuxSpacing.gapLg * 2;
 
     return Scaffold(
       appBar: MuxTopBar(
         title: l10n.updaterTitle,
-        leading: const MuxTopBarBackButton(),
+        leading: MuxTopBarBackButton(label: backLabel),
       ),
       body: ListView(
-        padding: const EdgeInsets.only(
-          top: MuxSpacing.gapMd,
-          bottom: MuxSpacing.pagePad,
-        ),
+        padding: EdgeInsets.only(top: MuxSpacing.gapMd, bottom: bottomInset),
         children: [
           MuxSection(
             children: [
@@ -63,7 +64,6 @@ class UpdateScreen extends ConsumerWidget {
                   semanticLabel: l10n.updaterAutoCheck,
                   onChanged: controller.setAutoCheck,
                 ),
-                onTap: () => controller.setAutoCheck(!state.autoCheck),
               ),
               MuxRow(
                 leading: const Icon(Icons.schedule),
@@ -90,8 +90,11 @@ class UpdateScreen extends ConsumerWidget {
               ),
             ),
             Padding(
-              padding: const EdgeInsets.symmetric(
-                horizontal: MuxSpacing.pagePad,
+              padding: const EdgeInsets.fromLTRB(
+                MuxSpacing.pagePad,
+                0,
+                MuxSpacing.pagePad,
+                MuxSpacing.gapLg,
               ),
               child: MarkdownBody(
                 data: release.notes,
@@ -135,7 +138,7 @@ class _StatusCard extends ConsumerWidget {
 
     final (IconData icon, String title) = switch (state.phase) {
       UpdatePhase.unsupported ||
-      UpdatePhase.idle => (Icons.system_update, l10n.updaterCheckNow),
+      UpdatePhase.idle => (Icons.system_update, l10n.updaterTitle),
       UpdatePhase.checking => (Icons.sync, l10n.updaterChecking),
       UpdatePhase.upToDate => (
         Icons.check_circle_outline,
@@ -157,6 +160,11 @@ class _StatusCard extends ConsumerWidget {
 
     final error = state.error;
     final report = state.report;
+    final statusColor = switch (state.phase) {
+      UpdatePhase.failed => tokens.bad,
+      UpdatePhase.upToDate || UpdatePhase.ready => tokens.ok,
+      _ => tokens.accent,
+    };
 
     return Container(
       margin: const EdgeInsets.symmetric(
@@ -174,12 +182,7 @@ class _StatusCard extends ConsumerWidget {
         children: [
           Row(
             children: [
-              Icon(
-                icon,
-                color: state.phase == UpdatePhase.failed
-                    ? tokens.bad
-                    : tokens.accent,
-              ),
+              Icon(icon, color: statusColor),
               const SizedBox(width: MuxSpacing.touchGap),
               Expanded(
                 child: Text(
@@ -193,23 +196,31 @@ class _StatusCard extends ConsumerWidget {
             const SizedBox(height: MuxSpacing.touchGap),
             LinearProgressIndicator(
               value: state.progress,
-              color: tokens.accent,
+              color: tokens.accentFill,
               backgroundColor: tokens.fill3,
+              minHeight: 4,
+              borderRadius: BorderRadius.circular(2),
+              semanticsLabel: l10n.updaterDownloading(
+                ((state.progress ?? 0) * 100).round(),
+              ),
             ),
           ],
           if (state.phase == UpdatePhase.checking ||
               state.phase == UpdatePhase.verifying) ...[
             const SizedBox(height: MuxSpacing.touchGap),
             LinearProgressIndicator(
-              color: tokens.accent,
+              color: tokens.accentFill,
               backgroundColor: tokens.fill3,
+              minHeight: 4,
+              borderRadius: BorderRadius.circular(2),
+              semanticsLabel: title,
             ),
           ],
           if (error != null) ...[
             const SizedBox(height: 8),
             Text(
               updateErrorMessage(l10n, error),
-              style: tokens.textBody.copyWith(color: tokens.bad),
+              style: tokens.textBody.copyWith(color: tokens.badInk),
             ),
           ],
           if (report != null) ...[
@@ -232,7 +243,7 @@ class _StatusCard extends ConsumerWidget {
             const SizedBox(height: 8),
             Text(
               l10n.updaterInstallPermission,
-              style: tokens.textBody.copyWith(color: tokens.warn),
+              style: tokens.textBody.copyWith(color: tokens.warnInk),
             ),
           ],
           const SizedBox(height: MuxSpacing.touchGap),
@@ -245,6 +256,7 @@ class _StatusCard extends ConsumerWidget {
               UpdatePhase.idle || UpdatePhase.upToDate => [
                 MuxButton(
                   label: l10n.updaterCheckNow,
+                  variant: MuxButtonVariant.primary,
                   onPressed: controller.check,
                 ),
               ],
@@ -272,6 +284,7 @@ class _StatusCard extends ConsumerWidget {
               UpdatePhase.failed => [
                 MuxButton(
                   label: l10n.updaterRetry,
+                  variant: MuxButtonVariant.primary,
                   onPressed: controller.retry,
                 ),
               ],
@@ -302,7 +315,7 @@ class _Check extends StatelessWidget {
           Icon(
             ok ? Icons.check : Icons.remove,
             size: 18,
-            color: ok ? tokens.accent : tokens.t4,
+            color: ok ? tokens.ok : tokens.t4,
           ),
           const SizedBox(width: 8),
           Expanded(child: Text(text, style: tokens.textBody)),

@@ -40,6 +40,7 @@ class InputDialogContentState extends State<InputDialogContent> {
     _controller.addListener(_onTextChanged);
     // 自動フォーカス（カーソルを末尾に）
     WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!mounted) return;
       _focusNode.requestFocus();
       // カーソルを末尾に移動
       _controller.selection = TextSelection.collapsed(
@@ -101,15 +102,22 @@ class InputDialogContentState extends State<InputDialogContent> {
   void _insertNewline() {
     final text = _controller.text;
     final selection = _controller.selection;
-    final newText = text.replaceRange(selection.start, selection.end, '\n');
+    final start = selection.isValid
+        ? selection.start.clamp(0, text.length).toInt()
+        : text.length;
+    final end = selection.isValid
+        ? selection.end.clamp(start, text.length).toInt()
+        : text.length;
+    final newText = text.replaceRange(start, end, '\n');
     _controller.value = TextEditingValue(
       text: newText,
-      selection: TextSelection.collapsed(offset: selection.start + 1),
+      selection: TextSelection.collapsed(offset: start + 1),
     );
   }
 
   Future<void> _handleSend() async {
     if (_isSending) return;
+    FocusScope.of(context).unfocus();
     setState(() => _isSending = true);
     try {
       await widget.onSend(_controller.text);

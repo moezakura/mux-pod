@@ -91,8 +91,11 @@ Future<FakeSshClient> pumpScreen(
   FakeSftpClient? sftpClient,
   FileEntry? entry,
   FakeSshClient? sshClient,
+  Size physicalSize = const Size(1080, 1920),
+  Locale? locale,
+  TextScaler? textScaler,
 }) async {
-  tester.view.physicalSize = const Size(1080, 1920);
+  tester.view.physicalSize = physicalSize;
   tester.view.devicePixelRatio = 1.0;
   addTearDown(tester.view.reset);
 
@@ -105,6 +108,13 @@ Future<FakeSshClient> pumpScreen(
         sshProvider.overrideWith(() => FakeSshNotifier(client: client)),
       ],
       child: MaterialApp(
+        locale: locale,
+        builder: textScaler == null
+            ? null
+            : (context, child) => MediaQuery(
+                data: MediaQuery.of(context).copyWith(textScaler: textScaler),
+                child: child!,
+              ),
         localizationsDelegates: AppLocalizations.localizationsDelegates,
         supportedLocales: AppLocalizations.supportedLocales,
         home: MarkdownPreviewScreen(

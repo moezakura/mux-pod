@@ -1,3 +1,5 @@
+import 'dart:math' as math;
+
 import 'package:flutter/material.dart';
 
 import '../../services/backend/domain/multiplexer_pane.dart';
@@ -41,6 +43,9 @@ class PaneLayoutVisualizerState extends State<PaneLayoutVisualizer> {
     if (widget.panes.isEmpty) return const SizedBox.shrink();
 
     final tokens = context.mux;
+    final highlightDuration = MediaQuery.disableAnimationsOf(context)
+        ? Duration.zero
+        : const Duration(milliseconds: 200);
     // ウィンドウ全体のサイズを計算（全ペインを含む範囲）。herdr の layout rect
     // は 0 起点でないため（実測 x:26 / y:1）、min を 0 起点へ正規化する
     // （tmux は 0 起点パースのため正規化は恒等）。
@@ -57,83 +62,160 @@ class PaneLayoutVisualizerState extends State<PaneLayoutVisualizer> {
       if (bottom > maxBottom) maxBottom = bottom;
     }
 
-    if (maxRight == 0 || maxBottom == 0) return const SizedBox.shrink();
+    if (maxRight <= minLeft || maxBottom <= minTop) {
+      return const SizedBox.shrink();
+    }
 
     // 0 起点へ正規化した全体サイズ
     maxRight -= minLeft;
     maxBottom -= minTop;
 
     // アスペクト比を計算
-    final aspectRatio = maxRight / maxBottom;
+    final aspectRatio = (maxRight / maxBottom).clamp(0.5, 3.0);
+    final media = MediaQuery.of(context);
+    final availableHeight = math.max(
+      0.0,
+      media.size.height - media.viewInsets.bottom,
+    );
+    final maxPreviewHeight = math.min(
+      180.0,
+      math.max(72.0, availableHeight * 0.22),
+    );
 
-    return Container(
+    return Padding(
       padding: const EdgeInsets.all(16),
-      child: AspectRatio(
-        aspectRatio: aspectRatio.clamp(0.5, 3.0),
-        child: LayoutBuilder(
-          builder: (context, constraints) {
-            final containerWidth = constraints.maxWidth;
-            final containerHeight = constraints.maxHeight;
+      child: LayoutBuilder(
+        builder: (context, constraints) {
+          final maxWidth = constraints.maxWidth;
+          if (maxWidth <= 0 || maxPreviewHeight <= 0) {
+            return const SizedBox.shrink();
+          }
+          var previewHeight = maxWidth / aspectRatio;
+          var previewWidth = maxWidth;
+          if (previewHeight > maxPreviewHeight) {
+            previewHeight = maxPreviewHeight;
+            previewWidth = previewHeight * aspectRatio;
+          }
 
-            // スケール係数を計算
-            final scaleX = containerWidth / maxRight;
-            final scaleY = containerHeight / maxBottom;
-            const gap = 2.0;
+          return Center(
+            child: SizedBox(
+              width: previewWidth,
+              height: previewHeight,
+              child: LayoutBuilder(
+                builder: (context, preview) {
+                  final containerWidth = preview.maxWidth;
+                  final containerHeight = preview.maxHeight;
+                  if (containerWidth <= 0 || containerHeight <= 0) {
+                    return const SizedBox.shrink();
+                  }
 
-            return Stack(
-              children: widget.panes.map((pane) {
-                final isActive = pane.id == widget.activePaneId;
-                final isSplitMode = _splitModeActivePaneId == pane.id;
+                  // スケール係数を計算
+                  final scaleX = containerWidth / maxRight;
+                  final scaleY = containerHeight / maxBottom;
+                  const gap = 2.0;
+                  final canSplitInline = widget.onSplitRequested != null;
+                  final inlineSplitMinHeight = _inlineSplitMinHeight(context);
 
-                // 実際の位置とサイズからRectを計算（0 起点へ正規化済み）
-                final left = (pane.left - minLeft) * scaleX;
-                final top = (pane.top - minTop) * scaleY;
-                final width = pane.width * scaleX - gap;
-                final height = pane.height * scaleY - gap;
+                  return Stack(
+                    children: widget.panes.map((pane) {
+                      final isActive = pane.id == widget.activePaneId;
 
-                return Positioned(
-                  left: left,
-                  top: top,
-                  width: width,
-                  height: height,
-                  child: GestureDetector(
-                    key: ValueKey('terminal-pane-layout-${pane.id}'),
-                    onTap: () => _handlePaneTap(pane, isActive, width, height),
-                    child: AnimatedContainer(
-                      duration: const Duration(milliseconds: 200),
-                      decoration: BoxDecoration(
-                        color: isActive
-                            ? tokens.accent.withValues(alpha: 0.3)
-                            : tokens.l2,
-                        borderRadius: BorderRadius.circular(4),
-                        border: Border.all(
-                          color: isActive ? tokens.accent : tokens.l4,
-                          width: isActive ? 2 : 1,
+                      // 実際の位置とサイズからRectを計算（0 起点へ正規化済み）
+                      final left = ((pane.left - minLeft) * scaleX)
+                          .clamp(0.0, math.max(0.0, containerWidth - gap))
+                          .toDouble();
+                      final top = ((pane.top - minTop) * scaleY)
+                          .clamp(0.0, math.max(0.0, containerHeight - gap))
+                          .toDouble();
+                      final width = math.max(
+                        gap,
+                        math.min(
+                          pane.width * scaleX - gap,
+                          containerWidth - left,
                         ),
-                      ),
-                      child: Center(
-                        child: _buildPaneContent(
-                          pane: pane,
-                          isActive: isActive,
-                          isSplitMode: isSplitMode,
-                          width: width,
-                          height: height,
+                      );
+                      final height = math.max(
+                        gap,
+                        math.min(
+                          pane.height * scaleY - gap,
+                          containerHeight - top,
                         ),
-                      ),
-                    ),
-                  ),
-                );
-              }).toList(),
-            );
-          },
-        ),
+                      );
+                      final isSplitMode =
+                          canSplitInline &&
+                          _splitModeActivePaneId == pane.id &&
+                          width >= _minInlineWidth &&
+                          height >= inlineSplitMinHeight;
+
+                      return Positioned(
+                        left: left,
+                        top: top,
+                        width: width,
+                        height: height,
+                        child: Semantics(
+                          button: true,
+                          selected: isActive,
+                          label: context.l10n.termPaneLabel(pane.index),
+                          onTap: () =>
+                              _handlePaneTap(pane, isActive, width, height),
+                          child: ExcludeSemantics(
+                            child: GestureDetector(
+                              key: ValueKey('terminal-pane-layout-${pane.id}'),
+                              onTap: () =>
+                                  _handlePaneTap(pane, isActive, width, height),
+                              child: AnimatedContainer(
+                                duration: highlightDuration,
+                                decoration: BoxDecoration(
+                                  color: isActive
+                                      ? tokens.accent.withValues(alpha: 0.3)
+                                      : tokens.l2,
+                                  borderRadius: BorderRadius.circular(4),
+                                  border: Border.all(
+                                    color: isActive ? tokens.accent : tokens.l4,
+                                    width: isActive ? 2 : 1,
+                                  ),
+                                ),
+                                child: Center(
+                                  child: _buildPaneContent(
+                                    pane: pane,
+                                    isActive: isActive,
+                                    isSplitMode: isSplitMode,
+                                    width: width,
+                                    height: height,
+                                  ),
+                                ),
+                              ),
+                            ),
+                          ),
+                        ),
+                      );
+                    }).toList(),
+                  );
+                },
+              ),
+            ),
+          );
+        },
       ),
     );
   }
 
-  /// インライン分割アイコンが収まる最小サイズ
-  static const _minInlineWidth = 80.0;
-  static const _minInlineHeight = 60.0;
+  static const _minInlineWidth = 104.0;
+  static const _minInlineHeight = 80.0;
+
+  double _inlineSplitMinHeight(BuildContext context) {
+    final tokens = context.mux;
+    final titleHeight =
+        MediaQuery.textScalerOf(context).scale(tokens.textTitle.fontSize!) *
+        (tokens.textTitle.height ?? 1.4);
+    return math.max(_minInlineHeight, titleHeight + 52);
+  }
+
+  bool _canUseInlineSplit(double width, double height) {
+    return widget.onSplitRequested != null &&
+        width >= _minInlineWidth &&
+        height >= _inlineSplitMinHeight(context);
+  }
 
   void _handlePaneTap(
     MultiplexerPane pane,
@@ -142,7 +224,10 @@ class PaneLayoutVisualizerState extends State<PaneLayoutVisualizer> {
     double height,
   ) {
     if (isActive && widget.onSplitRequested != null) {
-      if (width < _minInlineWidth || height < _minInlineHeight) {
+      if (!_canUseInlineSplit(width, height)) {
+        if (_splitModeActivePaneId != null) {
+          setState(() => _splitModeActivePaneId = null);
+        }
         // 小さいペイン → モーダルダイアログで分割方向を選択
         _showSplitDialog(pane);
       } else {
@@ -166,7 +251,6 @@ class PaneLayoutVisualizerState extends State<PaneLayoutVisualizer> {
         final tokens = sheetContext.mux;
         return MuxSheet(
           title: sheetContext.l10n.termSplitPaneTitle(pane.index),
-          scrollable: false,
           child: MuxSection(
             showDivider: true,
             children: [
@@ -208,24 +292,29 @@ class PaneLayoutVisualizerState extends State<PaneLayoutVisualizer> {
   }) {
     final tokens = context.mux;
     final indexStyle = tokens.textTitle.copyWith(
-      fontSize: width > 60 ? 18 : 14,
-      fontWeight: FontWeight.w700,
-      color: isActive ? tokens.accentInk : tokens.t1.withValues(alpha: 0.75),
+      fontWeight: FontWeight.w600,
+      color: isActive ? tokens.accentInk : tokens.t2,
     );
 
     if (isActive && isSplitMode) {
       // 分割モード: アイコンボタン表示
       return Column(
         mainAxisAlignment: MainAxisAlignment.center,
+        mainAxisSize: MainAxisSize.min,
         children: [
-          Text('${pane.index}', style: indexStyle),
+          FittedBox(
+            fit: BoxFit.scaleDown,
+            child: Text('${pane.index}', style: indexStyle),
+          ),
           const SizedBox(height: 4),
           Row(
             mainAxisAlignment: MainAxisAlignment.center,
+            mainAxisSize: MainAxisSize.min,
             children: [
               _buildSplitButton(
                 key: ValueKey('terminal-split-right-${pane.id}'),
                 painter: SplitRightIconPainter(color: tokens.accent),
+                semanticLabel: context.l10n.termSplitRight,
                 onTap: () => widget.onSplitRequested!(
                   pane.id,
                   SplitDirection.horizontal,
@@ -235,6 +324,7 @@ class PaneLayoutVisualizerState extends State<PaneLayoutVisualizer> {
               _buildSplitButton(
                 key: ValueKey('terminal-split-down-${pane.id}'),
                 painter: SplitDownIconPainter(color: tokens.accent),
+                semanticLabel: context.l10n.termSplitDown,
                 onTap: () =>
                     widget.onSplitRequested!(pane.id, SplitDirection.vertical),
               ),
@@ -245,8 +335,9 @@ class PaneLayoutVisualizerState extends State<PaneLayoutVisualizer> {
     }
 
     // 通常表示
-    return Column(
+    final content = Column(
       mainAxisAlignment: MainAxisAlignment.center,
+      mainAxisSize: MainAxisSize.min,
       children: [
         Text('${pane.index}', style: indexStyle),
         if (isActive &&
@@ -256,22 +347,24 @@ class PaneLayoutVisualizerState extends State<PaneLayoutVisualizer> {
           const SizedBox(height: 2),
           Text(
             context.l10n.termTapToSplit,
-            style: tokens.textCap.copyWith(
-              fontSize: 8,
-              color: tokens.accentInk.withValues(alpha: 0.7),
-            ),
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
+            style: tokens.textCap.copyWith(color: tokens.accentInk),
           ),
         ] else if (width > 80 && height > 50) ...[
           const SizedBox(height: 2),
           Text(
             '${pane.width}x${pane.height}',
-            style: tokens.textCap.copyWith(
-              fontSize: 9,
-              color: tokens.t1.withValues(alpha: 0.5),
-            ),
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
+            style: tokens.textCap.copyWith(color: tokens.t3),
           ),
         ],
       ],
+    );
+    return Padding(
+      padding: const EdgeInsets.all(2),
+      child: FittedBox(fit: BoxFit.scaleDown, child: content),
     );
   }
 
@@ -279,20 +372,25 @@ class PaneLayoutVisualizerState extends State<PaneLayoutVisualizer> {
     Key? key,
     required CustomPainter painter,
     required VoidCallback onTap,
+    required String semanticLabel,
   }) {
     final tokens = context.mux;
     return MuxPress(
       key: key,
-      borderRadius: MuxRadii.rChip,
+      borderRadius: MuxRadii.rCtl,
       onTap: onTap,
+      semanticLabel: semanticLabel,
       child: Container(
-        padding: const EdgeInsets.all(6),
+        width: MuxSizes.ctlH,
+        height: MuxSizes.ctlH,
         decoration: BoxDecoration(
           color: tokens.accentTint,
-          borderRadius: BorderRadius.circular(MuxRadii.rChip),
+          borderRadius: BorderRadius.circular(MuxRadii.rCtl),
           border: Border.all(color: tokens.accentBorder),
         ),
-        child: CustomPaint(size: const Size(20, 20), painter: painter),
+        child: Center(
+          child: CustomPaint(size: const Size(20, 20), painter: painter),
+        ),
       ),
     );
   }

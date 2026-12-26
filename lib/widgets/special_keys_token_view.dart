@@ -79,7 +79,7 @@ class SpecialKeysTokenView {
 
   Widget build(BuildContext context, String token, {double height = 40}) {
     if (token.startsWith(chordPrefix)) {
-      return _buildChord(token, height: height);
+      return _buildChord(context, token, height: height);
     }
     switch (token) {
       case 'esc':
@@ -164,14 +164,14 @@ class SpecialKeysTokenView {
         );
       case 'left':
         return ArrowKeyButton(
-          icon: Icons.arrow_left,
+          icon: Icons.keyboard_arrow_left,
           semanticLabel: 'Left',
           onTap: () => sendSpecialKey('Left'),
           onSwipeUp: () => sendSpecialKey('Home'),
         );
       case 'up':
         return ArrowKeyButton(
-          icon: Icons.arrow_drop_up,
+          icon: Icons.keyboard_arrow_up,
           semanticLabel: 'Up',
           onTap: () => sendSpecialKey('Up'),
           onSwipeUp: () => sendSpecialKey('PPage'),
@@ -179,14 +179,14 @@ class SpecialKeysTokenView {
         );
       case 'down':
         return ArrowKeyButton(
-          icon: Icons.arrow_drop_down,
+          icon: Icons.keyboard_arrow_down,
           semanticLabel: 'Down',
           onTap: () => sendSpecialKey('Down'),
           onSwipeUp: () => sendSpecialKey('NPage'),
         );
       case 'right':
         return ArrowKeyButton(
-          icon: Icons.arrow_right,
+          icon: Icons.keyboard_arrow_right,
           semanticLabel: 'Right',
           onTap: () => sendSpecialKey('Right'),
           onSwipeUp: () => sendSpecialKey('End'),
@@ -215,7 +215,11 @@ class SpecialKeysTokenView {
     }
   }
 
-  Widget _buildChord(String token, {required double height}) {
+  Widget _buildChord(
+    BuildContext context,
+    String token, {
+    required double height,
+  }) {
     final index = int.tryParse(token.substring(chordPrefix.length));
     if (index == null || index < 0 || index >= ctrlChords.length) {
       return const SizedBox.shrink();
@@ -224,7 +228,7 @@ class SpecialKeysTokenView {
     return MuxKeyCap(
       label: chord.label,
       minWidth: 44,
-      maxWidth: 82,
+      maxWidth: MediaQuery.textScalerOf(context).scale(82),
       height: height,
       onTap: () {
         final chordSender = sendChord;

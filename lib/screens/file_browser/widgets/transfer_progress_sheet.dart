@@ -1,3 +1,5 @@
+import 'dart:ui' as ui;
+
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
@@ -40,12 +42,15 @@ class _TransferProgressSheet extends ConsumerWidget {
 
     final total = state.items.length;
     final done = state.completedCount + state.failedCount + state.skippedCount;
+    final tabular = [ui.FontFeature.tabularFigures()];
 
     return MuxSheet(
       padding: EdgeInsets.zero,
       foot: MuxButton(
         label: l10n.fileTransferCancel,
         icon: Icons.close,
+        expanded: true,
+        minHeight: 50,
         onPressed: () {
           ref.read(downloadProvider.notifier).cancel();
         },
@@ -54,9 +59,9 @@ class _TransferProgressSheet extends ConsumerWidget {
         mainAxisSize: MainAxisSize.min,
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          const SizedBox(height: 4),
+          const SizedBox(height: MuxSpacing.gapSm),
           Padding(
-            padding: const EdgeInsets.symmetric(horizontal: 20),
+            padding: const EdgeInsets.symmetric(horizontal: MuxSpacing.pagePad),
             child: Row(
               children: [
                 Expanded(
@@ -70,16 +75,20 @@ class _TransferProgressSheet extends ConsumerWidget {
                     ),
                   ),
                 ),
+                const SizedBox(width: MuxSpacing.gapSm),
                 Text(
                   l10n.fileTransferOf('$done', '$total'),
-                  style: tokens.textMeta,
+                  style: tokens.textMeta.copyWith(
+                    color: tokens.t3,
+                    fontFeatures: tabular,
+                  ),
                 ),
               ],
             ),
           ),
-          const SizedBox(height: 8),
+          const SizedBox(height: MuxSpacing.gapSm),
           Padding(
-            padding: const EdgeInsets.symmetric(horizontal: 20),
+            padding: const EdgeInsets.symmetric(horizontal: MuxSpacing.pagePad),
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
@@ -88,28 +97,27 @@ class _TransferProgressSheet extends ConsumerWidget {
                   minHeight: 6,
                   color: tokens.accent,
                   backgroundColor: tokens.fill2,
-                  borderRadius: BorderRadius.circular(3),
+                  borderRadius: BorderRadius.circular(MuxRadii.rChip),
                 ),
-                const SizedBox(height: 6),
+                const SizedBox(height: MuxSpacing.gapSm),
                 Align(
                   alignment: Alignment.centerRight,
-                  child: Text(state.speedLabel, style: tokens.textMeta),
+                  child: Text(
+                    state.speedLabel,
+                    style: tokens.textMeta.copyWith(
+                      color: tokens.t3,
+                      fontFeatures: tabular,
+                    ),
+                  ),
                 ),
               ],
             ),
           ),
-          const SizedBox(height: 8),
+          const SizedBox(height: MuxSpacing.gapSm),
           Container(height: 1, color: tokens.l1),
-          ListView.builder(
-            shrinkWrap: true,
-            physics: const NeverScrollableScrollPhysics(),
-            padding: EdgeInsets.zero,
-            itemCount: state.items.length,
-            itemBuilder: (context, index) =>
-                _buildItemRow(context, state.items[index]),
-          ),
+          for (final item in state.items) _buildItemRow(context, item),
           Container(height: 1, color: tokens.l1),
-          const SizedBox(height: 8),
+          const SizedBox(height: MuxSpacing.gapSm),
         ],
       ),
     );
@@ -119,33 +127,34 @@ class _TransferProgressSheet extends ConsumerWidget {
     final l10n = context.l10n;
     final tokens = context.mux;
 
-    Widget row = TransferProgressRow(
+    final row = TransferProgressRow(
       progress: TransferProgress(
         doneBytes: item.bytesReceived,
         totalBytes: item.totalBytes,
       ),
-      label: item.isSkipped
-          ? '${item.name}（${l10n.fileSkipAction}）'
-          : item.name,
+      label: item.isSkipped ? l10n.fileSkippedLabel(item.name) : item.name,
     );
 
-    if (item.isError) {
-      row = Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          row,
-          Padding(
-            padding: const EdgeInsets.fromLTRB(16, 0, 16, 8),
-            child: Text(
-              item.errorMessage ?? l10n.fileDownloadError,
-              maxLines: 2,
-              overflow: TextOverflow.ellipsis,
-              style: tokens.textMeta.copyWith(color: tokens.bad),
-            ),
+    if (!item.isError) return row;
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        row,
+        Padding(
+          padding: const EdgeInsets.fromLTRB(
+            MuxSpacing.pagePad,
+            0,
+            MuxSpacing.pagePad,
+            MuxSpacing.gapSm,
           ),
-        ],
-      );
-    }
-    return row;
+          child: Text(
+            item.errorMessage ?? l10n.fileDownloadError,
+            maxLines: 4,
+            overflow: TextOverflow.ellipsis,
+            style: tokens.textMeta.copyWith(color: tokens.badInk),
+          ),
+        ),
+      ],
+    );
   }
 }

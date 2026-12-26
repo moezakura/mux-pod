@@ -93,25 +93,81 @@ class _MuxNavItem extends StatelessWidget {
                 mainAxisAlignment: MainAxisAlignment.center,
                 mainAxisSize: MainAxisSize.min,
                 children: [
-                  Icon(icon, size: 23, color: ink),
+                  Icon(icon, size: 22, color: ink),
                   const SizedBox(height: MuxSpacing.gapXs),
                   Flexible(
                     child: Padding(
                       padding: const EdgeInsets.symmetric(
                         horizontal: MuxSpacing.gapXs,
                       ),
-                      child: FittedBox(
-                        fit: BoxFit.scaleDown,
-                        child: Text(
-                          destination.label,
-                          maxLines: 1,
-                          style: tokens.textCap.copyWith(
+                      child: LayoutBuilder(
+                        builder: (context, constraints) {
+                          final maxWidth = constraints.maxWidth;
+                          final style = tokens.textCap.copyWith(
                             fontWeight: selected
                                 ? FontWeight.w600
                                 : FontWeight.w500,
                             color: ink,
-                          ),
-                        ),
+                          );
+                          if (maxWidth <= 0 || destination.label.isEmpty) {
+                            return const SizedBox.shrink();
+                          }
+                          final painter = TextPainter(
+                            text: TextSpan(
+                              text: destination.label,
+                              style: style,
+                            ),
+                            maxLines: 1,
+                            textDirection: Directionality.of(context),
+                            textScaler: TextScaler.noScaling,
+                          )..layout();
+                          final baseWidth = painter.width;
+                          painter.dispose();
+                          if (baseWidth <= 0) {
+                            return const SizedBox.shrink();
+                          }
+                          final fontSize = style.fontSize!;
+                          final lineHeight = fontSize * (style.height ?? 1);
+                          final hasBoundedHeight =
+                              constraints.maxHeight.isFinite &&
+                              constraints.maxHeight > 0;
+                          final maxOneLineFactor = hasBoundedHeight
+                              ? constraints.maxHeight / lineHeight
+                              : 2.0;
+                          final maxTwoLineFactor = hasBoundedHeight
+                              ? constraints.maxHeight / (lineHeight * 2)
+                              : 1.0;
+                          final systemFactor =
+                              MediaQuery.textScalerOf(context).scale(fontSize) /
+                              fontSize;
+                          if (baseWidth <= maxWidth) {
+                            final widthFactor = (maxWidth - 0.5) / baseWidth;
+                            var factor = systemFactor < maxOneLineFactor
+                                ? systemFactor
+                                : maxOneLineFactor;
+                            if (factor > widthFactor) factor = widthFactor;
+                            return Text(
+                              destination.label,
+                              maxLines: 1,
+                              softWrap: false,
+                              textAlign: TextAlign.center,
+                              textScaler: TextScaler.linear(factor),
+                              style: style,
+                            );
+                          }
+                          var factor = systemFactor < 1.0 ? systemFactor : 1.0;
+                          if (factor > maxTwoLineFactor) {
+                            factor = maxTwoLineFactor;
+                          }
+                          return Text(
+                            destination.label,
+                            maxLines: 2,
+                            overflow: TextOverflow.ellipsis,
+                            textAlign: TextAlign.center,
+                            textScaler: TextScaler.linear(factor),
+                            style: style,
+                          );
+                        },
                       ),
                     ),
                   ),

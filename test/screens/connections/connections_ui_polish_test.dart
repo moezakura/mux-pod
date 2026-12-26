@@ -10,6 +10,7 @@ import 'package:flutter_muxpod/screens/connections/connection_form_screen.dart';
 import 'package:flutter_muxpod/screens/connections/connections_screen.dart';
 import 'package:flutter_muxpod/services/backend/multiplexer_config.dart';
 import 'package:flutter_muxpod/services/keychain/secure_storage.dart';
+import 'package:flutter_muxpod/widgets/mux_button.dart';
 
 class _StaticConnectionsNotifier extends ConnectionsNotifier {
   _StaticConnectionsNotifier(this.connection);
@@ -133,6 +134,43 @@ void main() {
       ]) {
         await expectVisible(text);
       }
+      expect(tester.takeException(), isNull);
+    },
+  );
+
+  testWidgets(
+    'form stacks action buttons without overflow at 320 dp and 2x text',
+    (tester) async {
+      tester.view.physicalSize = const Size(320, 640);
+      tester.view.devicePixelRatio = 1.0;
+      addTearDown(tester.view.reset);
+
+      await tester.pumpWidget(
+        ProviderScope(
+          overrides: [
+            connectionsProvider.overrideWith(_EmptyConnectionsNotifier.new),
+          ],
+          child: MaterialApp(
+            localizationsDelegates: AppLocalizations.localizationsDelegates,
+            supportedLocales: AppLocalizations.supportedLocales,
+            builder: (context, child) {
+              final data = MediaQuery.of(context);
+              return MediaQuery(
+                data: data.copyWith(textScaler: const TextScaler.linear(2)),
+                child: child!,
+              );
+            },
+            home: const ConnectionFormScreen(),
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      final testRect = tester.getRect(
+        find.widgetWithText(MuxButton, 'Test connection'),
+      );
+      final saveRect = tester.getRect(find.widgetWithText(MuxButton, 'Save'));
+      expect(saveRect.top, greaterThanOrEqualTo(testRect.bottom));
       expect(tester.takeException(), isNull);
     },
   );

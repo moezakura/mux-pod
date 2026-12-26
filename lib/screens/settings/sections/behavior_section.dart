@@ -12,7 +12,16 @@ import '../pickers/overlay_position_picker.dart';
 import '../pickers/scroll_send_input_picker.dart';
 import '../search/settings_search_item.dart';
 import '../settings_category.dart';
+import '../settings_row_keys.dart';
 import '../widgets/settings_section_header.dart';
+
+bool behaviorShowsCjkMode(TargetPlatform platform) =>
+    platform == TargetPlatform.iOS;
+
+List<SettingsSearchItem> behaviorSearchItemsFor(TargetPlatform platform) => [
+  for (final item in behaviorSearchDescriptors)
+    if (item.id != 'cjkMode' || behaviorShowsCjkMode(platform)) item,
+];
 
 /// Behavior（操作）カテゴリ: キーオーバーレイ / 入力 / スクロール送信 の3グループ + フラット。
 ///
@@ -34,11 +43,13 @@ class BehaviorSection extends ConsumerWidget {
           title: l10n.settingsGroupKeyOverlay,
           children: [
             MuxRow(
+              key: settingsRowKey('keyOverlay'),
               leading: const Icon(Icons.visibility),
               title: l10n.settingsKeyOverlay,
               subtitle: l10n.settingsKeyOverlayDescription,
               trailing: MuxSwitch(
                 value: settings.showKeyOverlay,
+                semanticLabel: l10n.settingsKeyOverlay,
                 onChanged: (value) {
                   ref.read(settingsProvider.notifier).setShowKeyOverlay(value);
                 },
@@ -46,11 +57,13 @@ class BehaviorSection extends ConsumerWidget {
             ),
             if (settings.showKeyOverlay) ...[
               MuxRow(
+                key: settingsRowKey('modifierKeys'),
                 leading: const Icon(Icons.keyboard),
                 title: l10n.settingsModifierKeys,
                 subtitle: l10n.settingsModifierKeysDescription,
                 trailing: MuxSwitch(
                   value: settings.keyOverlayModifier,
+                  semanticLabel: l10n.settingsModifierKeys,
                   onChanged: (value) {
                     ref
                         .read(settingsProvider.notifier)
@@ -59,11 +72,13 @@ class BehaviorSection extends ConsumerWidget {
                 ),
               ),
               MuxRow(
+                key: settingsRowKey('specialKeys'),
                 leading: const Icon(Icons.space_bar),
                 title: l10n.settingsSpecialKeys,
                 subtitle: l10n.settingsSpecialKeysDescription,
                 trailing: MuxSwitch(
                   value: settings.keyOverlaySpecial,
+                  semanticLabel: l10n.settingsSpecialKeys,
                   onChanged: (value) {
                     ref
                         .read(settingsProvider.notifier)
@@ -72,11 +87,13 @@ class BehaviorSection extends ConsumerWidget {
                 ),
               ),
               MuxRow(
+                key: settingsRowKey('arrowKeys'),
                 leading: const Icon(Icons.arrow_upward),
                 title: l10n.settingsArrowKeys,
                 subtitle: l10n.settingsArrowKeysDescription,
                 trailing: MuxSwitch(
                   value: settings.keyOverlayArrow,
+                  semanticLabel: l10n.settingsArrowKeys,
                   onChanged: (value) {
                     ref
                         .read(settingsProvider.notifier)
@@ -85,11 +102,13 @@ class BehaviorSection extends ConsumerWidget {
                 ),
               ),
               MuxRow(
+                key: settingsRowKey('shortcutKeys'),
                 leading: const Icon(Icons.shortcut),
                 title: l10n.settingsShortcutKeys,
                 subtitle: l10n.settingsShortcutKeysDescription,
                 trailing: MuxSwitch(
                   value: settings.keyOverlayShortcut,
+                  semanticLabel: l10n.settingsShortcutKeys,
                   onChanged: (value) {
                     ref
                         .read(settingsProvider.notifier)
@@ -98,6 +117,7 @@ class BehaviorSection extends ConsumerWidget {
                 ),
               ),
               MuxRow(
+                key: settingsRowKey('overlayPosition'),
                 leading: const Icon(Icons.place),
                 title: l10n.settingsOverlayPosition,
                 subtitle: switch (settings.keyOverlayPosition) {
@@ -119,6 +139,7 @@ class BehaviorSection extends ConsumerWidget {
           title: l10n.settingsGroupInput,
           children: [
             MuxRow(
+              key: settingsRowKey('customButtons'),
               leading: const Icon(Icons.apps),
               title: l10n.settingsCustomButtons,
               subtitle: l10n.settingsCustomButtonsDescription,
@@ -128,24 +149,28 @@ class BehaviorSection extends ConsumerWidget {
               ),
             ),
             // CJK Mode is shown on iOS only (legacy IME workaround).
-            if (Theme.of(context).platform == TargetPlatform.iOS)
+            if (behaviorShowsCjkMode(Theme.of(context).platform))
               MuxRow(
+                key: settingsRowKey('cjkMode'),
                 leading: const Icon(Icons.translate),
                 title: l10n.settingsCjkMode,
                 subtitle: l10n.settingsCjkModeDescription,
                 trailing: MuxSwitch(
                   value: settings.cjkMode,
+                  semanticLabel: l10n.settingsCjkMode,
                   onChanged: (value) {
                     ref.read(settingsProvider.notifier).setCjkMode(value);
                   },
                 ),
               ),
             MuxRow(
+              key: settingsRowKey('keepKeyboardOnEnter'),
               leading: const Icon(Icons.keyboard),
               title: l10n.settingsKeepKeyboardOnEnter,
               subtitle: l10n.settingsKeepKeyboardOnEnterDescription,
               trailing: MuxSwitch(
                 value: settings.keepKeyboardOnEnter,
+                semanticLabel: l10n.settingsKeepKeyboardOnEnter,
                 onChanged: (value) {
                   ref
                       .read(settingsProvider.notifier)
@@ -160,6 +185,7 @@ class BehaviorSection extends ConsumerWidget {
           children: [
             // inventory: SETTINGS-UI-INPUT-001
             MuxRow(
+              key: settingsRowKey('scrollSendInput'),
               leading: const Icon(Icons.mouse),
               title: l10n.settingsScrollSendInput,
               subtitle: _scrollSendInputLabel(l10n, settings.scrollSendInput),
@@ -189,11 +215,13 @@ class BehaviorSection extends ConsumerWidget {
               ),
             // inventory: SETTINGS-UI-INVERT-001
             MuxRow(
+              key: settingsRowKey('invertScrollSendDirection'),
               leading: const Icon(Icons.swipe),
               title: l10n.settingsInvertScrollSendDirection,
               subtitle: l10n.settingsInvertScrollSendDirectionDesc,
               trailing: MuxSwitch(
                 value: settings.invertScrollSendDirection,
+                semanticLabel: l10n.settingsInvertScrollSendDirection,
                 onChanged: (value) {
                   ref
                       .read(settingsProvider.notifier)
@@ -203,11 +231,13 @@ class BehaviorSection extends ConsumerWidget {
             ),
             // inventory: SETTINGS-UI-AUTO-FIT-ZOOM-001
             MuxRow(
+              key: settingsRowKey('autoFitZoomOnScrollSend'),
               leading: const Icon(Icons.zoom_out_map),
               title: l10n.settingsAutoFitZoomOnScrollSend,
               subtitle: l10n.settingsAutoFitZoomOnScrollSendDesc,
               trailing: MuxSwitch(
                 value: settings.autoFitZoomOnScrollSend,
+                semanticLabel: l10n.settingsAutoFitZoomOnScrollSend,
                 onChanged: (value) {
                   ref
                       .read(settingsProvider.notifier)
@@ -220,11 +250,13 @@ class BehaviorSection extends ConsumerWidget {
         SettingsGroup(
           children: [
             MuxRow(
+              key: settingsRowKey('invertPaneNavigation'),
               leading: const Icon(Icons.swipe),
               title: l10n.settingsInvertPaneNavigation,
               subtitle: l10n.settingsInvertPaneNavigationDescription,
               trailing: MuxSwitch(
                 value: settings.invertPaneNavigation,
+                semanticLabel: l10n.settingsInvertPaneNavigation,
                 onChanged: (value) {
                   ref
                       .read(settingsProvider.notifier)

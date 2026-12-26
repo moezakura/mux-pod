@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_muxpod/theme/app_theme.dart';
+import 'package:flutter_muxpod/widgets/mux_button.dart';
 import 'package:flutter_muxpod/widgets/mux_glass.dart';
 import 'package:flutter_muxpod/widgets/mux_sheet.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -225,6 +226,61 @@ void main() {
     await tester.tap(find.text('Done'));
     await tester.pumpAndSettle();
     expect(await future, isTrue);
+  });
+
+  testWidgets('destructive confirm uses filled expanded actions', (
+    tester,
+  ) async {
+    final context = await _pumpHost(tester);
+    final future = showMuxConfirm(
+      context,
+      title: 'Delete connection?',
+      message: 'This cannot be undone.',
+      confirmLabel: 'Delete connection',
+      cancelLabel: 'Cancel',
+      destructive: true,
+    );
+    await tester.pumpAndSettle();
+
+    final confirm = tester.widget<MuxButton>(
+      find.ancestor(
+        of: find.text('Delete connection'),
+        matching: find.byType(MuxButton),
+      ),
+    );
+    expect(confirm.variant, MuxButtonVariant.dangerFilled);
+    expect(confirm.expanded, isTrue);
+    final cancel = tester.widget<MuxButton>(
+      find.ancestor(of: find.text('Cancel'), matching: find.byType(MuxButton)),
+    );
+    expect(cancel.expanded, isTrue);
+
+    await tester.tap(find.text('Cancel'));
+    await tester.pumpAndSettle();
+    expect(await future, isFalse);
+  });
+
+  testWidgets('controller reports closed after barrier dismissal', (
+    tester,
+  ) async {
+    final context = await _pumpHost(tester);
+    late MuxSheetController controller;
+    showMuxSheet<void>(
+      context,
+      builder: (_, c) {
+        controller = c;
+        return MuxSheet(
+          title: 'Menu',
+          child: const SizedBox(height: 44, child: Text('Body')),
+        );
+      },
+    );
+    await tester.pumpAndSettle();
+    expect(controller.isClosed, isFalse);
+
+    await tester.tapAt(const Offset(4, 4));
+    await tester.pumpAndSettle();
+    expect(controller.isClosed, isTrue);
   });
 
   testWidgets('header Done closes with the chosen result', (tester) async {

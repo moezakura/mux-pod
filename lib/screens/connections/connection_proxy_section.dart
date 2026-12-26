@@ -210,6 +210,7 @@ class ConnectionProxySection extends StatelessWidget {
         _buildHopHostInput(context, row),
         const SizedBox(height: 12),
         Row(
+          crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             Expanded(
               flex: 1,
@@ -239,9 +240,16 @@ class ConnectionProxySection extends StatelessWidget {
         const SizedBox(height: 12),
         _buildHopAuthToggle(context, row),
         const SizedBox(height: 8),
-        if (row.authMethod == 'key')
-          _buildHopKeySelector(context, row)
-        else
+        if (row.authMethod == 'key') ...[
+          _buildHopKeySelector(context, row),
+          if (keysState.keys.isEmpty) ...[
+            const SizedBox(height: 8),
+            Text(
+              context.l10n.connNoKeysFoundAddInKeys,
+              style: tokens.textMeta.copyWith(color: tokens.badInk),
+            ),
+          ],
+        ] else
           _buildHopPasswordInput(context, row),
       ],
     );
@@ -252,6 +260,9 @@ class ConnectionProxySection extends StatelessWidget {
       fieldKey: Key('proxy_hop_host_${row.index}'),
       formKey: ValueKey('proxy_hop_host_${row.index}_form'),
       controller: row.hostController,
+      semanticsLabel: context.l10n.connProxyHost,
+      autocorrect: false,
+      enableSuggestions: false,
       keyboardType: TextInputType.url,
       hintText: 'bastion.example.com',
       validator: (value) =>
@@ -264,6 +275,7 @@ class ConnectionProxySection extends StatelessWidget {
       fieldKey: Key('proxy_hop_port_${row.index}'),
       formKey: ValueKey('proxy_hop_port_${row.index}_form'),
       controller: row.portController,
+      semanticsLabel: context.l10n.connProxyPort,
       keyboardType: TextInputType.number,
       inputFormatters: [FilteringTextInputFormatter.digitsOnly],
       hintText: '22',
@@ -286,6 +298,9 @@ class ConnectionProxySection extends StatelessWidget {
       fieldKey: Key('proxy_hop_username_${row.index}'),
       formKey: ValueKey('proxy_hop_username_${row.index}_form'),
       controller: row.usernameController,
+      semanticsLabel: context.l10n.connProxyUsername,
+      autocorrect: false,
+      enableSuggestions: false,
       hintText: 'root',
       validator: (value) {
         if (value == null || value.trim().isEmpty) {
@@ -321,7 +336,11 @@ class ConnectionProxySection extends StatelessWidget {
       fieldKey: Key('proxy_hop_password_${row.index}'),
       formKey: ValueKey('proxy_hop_password_${row.index}_form'),
       controller: row.passwordController,
+      semanticsLabel: context.l10n.connAuthPassword,
       obscureText: true,
+      autocorrect: false,
+      enableSuggestions: false,
+      textInputAction: TextInputAction.done,
       hintText: '••••••••••••',
       prefixIcon: Icon(Icons.key, color: tokens.t3, size: 20),
       validator: (value) {
@@ -352,14 +371,20 @@ class ConnectionProxySection extends StatelessWidget {
         ConnectionFieldLabel(label: context.l10n.connProxyForwardTarget),
         const SizedBox(height: 8),
         Row(
+          crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             Expanded(
               flex: 2,
-              child: MuxTextField(
-                key: const Key('proxy_forward_host'),
-                controller: forwardHostController,
-                keyboardType: TextInputType.url,
-                hintText: '10.0.0.5',
+              child: Semantics(
+                label: context.l10n.connProxyHost,
+                child: MuxTextField(
+                  key: const Key('proxy_forward_host'),
+                  controller: forwardHostController,
+                  autocorrect: false,
+                  enableSuggestions: false,
+                  keyboardType: TextInputType.url,
+                  hintText: '10.0.0.5',
+                ),
               ),
             ),
             const SizedBox(width: 12),
@@ -369,6 +394,7 @@ class ConnectionProxySection extends StatelessWidget {
                 fieldKey: const Key('proxy_forward_port'),
                 formKey: const ValueKey('proxy_forward_port_form'),
                 controller: forwardPortController,
+                semanticsLabel: context.l10n.connProxyPort,
                 keyboardType: TextInputType.number,
                 inputFormatters: [FilteringTextInputFormatter.digitsOnly],
                 hintText: '22',
@@ -431,6 +457,10 @@ class _ValidatedMuxField extends StatelessWidget {
     this.obscureText = false,
     this.hintText,
     this.prefixIcon,
+    this.semanticsLabel,
+    this.autocorrect = true,
+    this.enableSuggestions = true,
+    this.textInputAction,
   });
 
   final Key fieldKey;
@@ -442,24 +472,36 @@ class _ValidatedMuxField extends StatelessWidget {
   final bool obscureText;
   final String? hintText;
   final Widget? prefixIcon;
+  final String? semanticsLabel;
+  final bool autocorrect;
+  final bool enableSuggestions;
+  final TextInputAction? textInputAction;
 
   @override
   Widget build(BuildContext context) {
     return FormField<String>(
       key: formKey,
       initialValue: controller.text,
+      autovalidateMode: AutovalidateMode.onUserInteraction,
       validator: validator,
-      builder: (field) => MuxTextField(
-        key: fieldKey,
-        controller: controller,
-        keyboardType: keyboardType,
-        inputFormatters: inputFormatters,
-        obscureText: obscureText,
-        hintText: hintText,
-        prefixIcon: prefixIcon,
-        errorText: field.errorText,
-        onChanged: field.didChange,
-      ),
+      builder: (field) {
+        final input = MuxTextField(
+          key: fieldKey,
+          controller: controller,
+          keyboardType: keyboardType,
+          inputFormatters: inputFormatters,
+          obscureText: obscureText,
+          autocorrect: autocorrect,
+          enableSuggestions: enableSuggestions,
+          textInputAction: textInputAction,
+          hintText: hintText,
+          prefixIcon: prefixIcon,
+          errorText: field.errorText,
+          onChanged: field.didChange,
+        );
+        if (semanticsLabel == null) return input;
+        return Semantics(label: semanticsLabel, child: input);
+      },
     );
   }
 }
@@ -527,46 +569,50 @@ class _HopKeyFieldState extends State<_HopKeyField> {
     return FormField<String>(
       key: widget.formKey,
       initialValue: _availableSelectedId(),
+      autovalidateMode: AutovalidateMode.onUserInteraction,
       validator: (value) {
         if (value == null || value.isEmpty) {
           return context.l10n.connSelectKeyRequired;
         }
         return null;
       },
-      builder: (field) => MuxTextField(
-        key: widget.fieldKey,
-        controller: _controller,
-        readOnly: true,
-        hintText: widget.keys.isEmpty
-            ? context.l10n.connNoKeysAvailable
-            : context.l10n.connSelectKey,
-        prefixIcon: Icon(Icons.vpn_key_outlined, color: tokens.t3, size: 20),
-        suffixIcon: widget.keys.isEmpty
-            ? null
-            : Icon(Icons.expand_more, color: tokens.t3, size: 20),
-        errorText: field.errorText,
-        onTap: widget.keys.isEmpty
-            ? null
-            : () async {
-                final chosen = await showMuxChoiceSheet<String>(
-                  context,
-                  title: context.l10n.connSelectKey,
-                  selected: field.value,
-                  cancelLabel: context.l10n.connCancel,
-                  choices: [
-                    for (final key in widget.keys)
-                      MuxChoice(
-                        value: key.id,
-                        label: key.name,
-                        icon: Icons.vpn_key_outlined,
-                      ),
-                  ],
-                );
-                if (chosen == null || !mounted) return;
-                _controller.text = _nameFor(chosen);
-                field.didChange(chosen);
-                widget.onSelected(chosen);
-              },
+      builder: (field) => Semantics(
+        label: context.l10n.connAuthPrivateKey,
+        child: MuxTextField(
+          key: widget.fieldKey,
+          controller: _controller,
+          readOnly: true,
+          hintText: widget.keys.isEmpty
+              ? context.l10n.connNoKeysAvailable
+              : context.l10n.connSelectKey,
+          prefixIcon: Icon(Icons.vpn_key_outlined, color: tokens.t3, size: 20),
+          suffixIcon: widget.keys.isEmpty
+              ? null
+              : Icon(Icons.expand_more, color: tokens.t3, size: 20),
+          errorText: field.errorText,
+          onTap: widget.keys.isEmpty
+              ? null
+              : () async {
+                  final chosen = await showMuxChoiceSheet<String>(
+                    context,
+                    title: context.l10n.connSelectKey,
+                    selected: field.value,
+                    cancelLabel: context.l10n.connCancel,
+                    choices: [
+                      for (final key in widget.keys)
+                        MuxChoice(
+                          value: key.id,
+                          label: key.name,
+                          icon: Icons.vpn_key_outlined,
+                        ),
+                    ],
+                  );
+                  if (chosen == null || !mounted) return;
+                  _controller.text = _nameFor(chosen);
+                  field.didChange(chosen);
+                  widget.onSelected(chosen);
+                },
+        ),
       ),
     );
   }

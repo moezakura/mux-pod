@@ -60,6 +60,8 @@
   "connDeepLinkIdNoSpaces": "空白は使用できません（ハイフンまたはアンダースコアを使用）",
   "connAuthPassword": "パスワード",
   "connAuthPrivateKey": "秘密鍵",
+  "connShowPassword": "パスワードを表示",
+  "connHidePassword": "パスワードを隠す",
   "connPasswordRequired": "パスワードを入力してください",
   "connSelectKeyRequired": "SSH 鍵を選択してください",
   "connNoKeysAvailable": "利用可能な鍵がありません",
@@ -284,6 +286,14 @@
       }
     }
   },
+  "connDeleteError": "接続の削除に失敗しました: {error}",
+  "@connDeleteError": {
+    "placeholders": {
+      "error": {
+        "type": "String"
+      }
+    }
+  },
   "connPrivateKeyUnreadable": "秘密鍵を読み出せません。鍵を再インポートしてください。",
   "connPasswordRequiredForTest": "パスワードが必要です",
   "connKeyRequiredForTest": "SSH 鍵が必要です",
@@ -389,6 +399,7 @@
   "connNoResultsHint": "別の検索語をお試しください",
   "connClearSearch": "検索をクリア",
   "connLoadError": "接続の読み込み中にエラーが発生しました",
+  "connLoading": "接続を読み込み中",
   "connEmpty": "接続がまだありません",
   "connEmptyHint": "下のボタンをタップして最初のサーバーを追加",
   "keyMgmtTitle": "鍵",
@@ -580,6 +591,8 @@
   "fileDeleteSuccess": "削除しました",
   "fileDeleteFailure": "削除に失敗しました",
   "fileNewFolder": "新しいフォルダ",
+  "fileParentDirectory": "親フォルダー",
+  "fileEditPath": "パスを編集",
   "fileFolderNameHint": "フォルダ名",
   "fileCreate": "作成",
   "fileCreateFolderSuccess": "フォルダを作成しました",
@@ -916,6 +929,8 @@
   "termExecute": "実行",
   "termFailedToLoad": "読み込みに失敗しました",
   "termDisconnectedBanner": "未接続 — 表示のみ",
+  "termScrollToBottom": "最下部へスクロール",
+  "termConnecting": "接続中…",
   "termGallery": "ギャラリー",
   "termCamera": "カメラ",
   "termSelectedWindow": "選択中: {name}（{size}）",
@@ -1198,6 +1213,9 @@
   "minFontSizeTitle": "最小フォントサイズ",
   "minFontSizeDescription": "フォントサイズはこの値を下回りません。広いペインでは水平スクロールが有効になります。",
   "licensesTitle": "ライセンス",
+  "licensesLoading": "ライセンスを読み込み中",
+  "licensesLoadError": "ライセンスを読み込めませんでした",
+  "licensesRetry": "再試行",
   "licensesCopyright": "© 2025 mox",
   "muxWindowCount": "{count} ウィンドウ",
   "@muxWindowCount": {
@@ -1603,6 +1621,62 @@
   "settingsCustomButtons": "カスタムボタン",
   "customKeysAddButton": "ボタンを追加",
   "customKeysAddRow": "行を追加",
+  "customKeysSectionButtons": "ボタン",
+  "customKeysDeleteButtonTooltip": "ボタンを削除",
+  "customKeysRowTitle": "レイアウト — 行 {row}",
+  "@customKeysRowTitle": {
+    "placeholders": {
+      "row": {
+        "type": "int"
+      }
+    }
+  },
+  "customKeysUnused": "未使用",
+  "customKeysShelfHint": "ここにボタンをドラッグするとバーから非表示にできます。",
+  "customKeysRowEmpty": "空 — バーでは非表示",
+  "customKeysShelfEmpty": "未使用のボタンはありません",
+  "customKeysNewButtonTooltip": "この行に新しいボタンを追加",
+  "customKeysDeleteRowTooltip": "行を削除",
+  "customKeysEditorTitle": "ボタン",
+  "customKeysEditorLabel": "ラベル",
+  "customKeysEditorSteps": "ステップ",
+  "customKeysEditorAddStep": "+ ステップを追加",
+  "customKeysEditorDelete": "削除",
+  "customKeysEditorDeleteConfirmTitle": "ボタンを削除しますか？",
+  "customKeysEditorStepTypeText": "テキスト",
+  "customKeysEditorStepTypeKey": "キー",
+  "customKeysEditorStepTypePause": "一時停止",
+  "customKeysEditorStepHintText": "入力するテキスト",
+  "customKeysEditorStepHintKey": "tmuxキー（Enter、C-c、…）",
+  "customKeysEditorStepHintPause": "ミリ秒",
+  "customKeysEditorStepMoveUp": "上へ移動",
+  "customKeysEditorStepMoveDown": "下へ移動",
+  "customKeysEditorStepDelete": "ステップを削除",
+  "customKeysEditorErrorLabelRequired": "ラベルは必須です",
+  "customKeysEditorErrorAtLeastOneStep": "ステップが1つ以上必要です",
+  "customKeysEditorErrorStepValueRequired": "ステップの値は必須です",
+  "customKeysEditorErrorInvalidPauseValue": "一時停止の値が無効です",
+  "customKeysSummaryPause": "一時停止({value}ms)",
+  "@customKeysSummaryPause": {
+    "placeholders": {
+      "value": {
+        "type": "String"
+      }
+    }
+  },
+  "customKeysMoveLeft": "左へ移動",
+  "customKeysMoveRight": "右へ移動",
+  "customKeysMoveUp": "上へ移動",
+  "customKeysMoveDown": "下へ移動",
+  "customKeysMoveToUnused": "未使用へ移動",
+  "customKeysMoveToRow": "行 {row} へ移動",
+  "@customKeysMoveToRow": {
+    "placeholders": {
+      "row": {
+        "type": "int"
+      }
+    }
+  },
   "settingsCustomButtonsDescription": "キーバーにボタンとアクションシーケンスを追加",
   "settingsClearHostKeys": "SSHホストキーをクリア",
   "settingsClearHostKeysDescription": "保存済みのサーバーフィンガープリントをリセット",
@@ -1634,6 +1708,7 @@
   "fileOverwriteAction": "上書き",
   "fileRenameAction": "リネーム",
   "fileSkipAction": "スキップ",
+  "fileSkippedLabel": "{name}（スキップ）",
   "fileApplyToAll": "すべてに適用",
   "fileTransferCancel": "転送をキャンセル",
   "fileTransferSpeed": "速度: {speed}",

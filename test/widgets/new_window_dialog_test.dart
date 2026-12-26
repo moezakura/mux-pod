@@ -137,6 +137,27 @@ void main() {
       expect(completed, isFalse);
     });
 
+    testWidgets('next action on name moves focus to command field', (
+      tester,
+    ) async {
+      var completed = false;
+      await openDialog(tester, onResult: (_) => completed = true);
+
+      await tester.enterText(find.byType(MuxTextField).at(0), 'editor');
+      await tester.testTextInput.receiveAction(TextInputAction.next);
+      await tester.pumpAndSettle();
+
+      expect(find.byType(NewWindowDialog), findsOneWidget);
+      expect(completed, isFalse);
+      final commandField = tester.widget<TextField>(
+        find.descendant(
+          of: find.byType(MuxTextField).at(1),
+          matching: find.byType(TextField),
+        ),
+      );
+      expect(commandField.focusNode?.hasFocus, isTrue);
+    });
+
     testWidgets('cancel pops null', (tester) async {
       NewWindowRequest? result;
       var completed = false;

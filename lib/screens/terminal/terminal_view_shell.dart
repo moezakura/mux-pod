@@ -223,11 +223,10 @@ class TerminalViewShell extends ConsumerWidget {
     // 注意: tmuxProviderは各Consumer内でref.watchして取得する
     // これにより親build()がポーリングで呼ばれず、BottomSheetが安定する
     final tokens = context.mux;
-    final isDark = tokens.brightness == Brightness.dark;
     final mediaQuery = MediaQuery.of(context);
 
     return Scaffold(
-      backgroundColor: Theme.of(context).scaffoldBackgroundColor,
+      backgroundColor: tokens.bg3,
       body: Stack(
         children: [
           Column(
@@ -268,13 +267,14 @@ class TerminalViewShell extends ConsumerWidget {
                       ),
                       // スクロールボタン: ターミナルエリア右下
                       Positioned(
-                        bottom: 8,
-                        right: 16,
+                        bottom: 4,
+                        right: 12,
                         child: ScrollToBottomButton(
                           key: scrollToBottomKey,
                           locked: isBottomLock,
                           onPressed: onBottomTap,
                           onLongPress: onBottomLongPress,
+                          semanticLabel: context.l10n.termScrollToBottom,
                         ),
                       ),
                       // キーオーバーレイ
@@ -316,7 +316,14 @@ class TerminalViewShell extends ConsumerWidget {
               // 特殊キー入力バー（`_canSendSpecialKey` が false のときは
               // 未接続バナーを表示し mutation 導線を隠す）
               if (!canSendSpecialKey)
-                DisconnectedBanner(isDark: isDark)
+                SafeArea(
+                  top: false,
+                  child: DisconnectedBanner(
+                    backendLabel: backendKind == MultiplexerBackendKind.herdr
+                        ? 'Herdr'
+                        : 'tmux',
+                  ),
+                )
               else
                 TerminalSpecialKeysArea(
                   onKeyPressed: onKeyPressed,
@@ -333,9 +340,17 @@ class TerminalViewShell extends ConsumerWidget {
           ),
           // ローディングオーバーレイ
           if (isConnecting)
-            Container(
-              color: tokens.modalDim,
-              child: const Center(child: CircularProgressIndicator()),
+            AbsorbPointer(
+              child: Semantics(
+                liveRegion: true,
+                label: context.l10n.termConnecting,
+                child: ColoredBox(
+                  color: tokens.modalDim,
+                  child: Center(
+                    child: CircularProgressIndicator(color: tokens.accent),
+                  ),
+                ),
+              ),
             ),
           // 再接続詳細パネル（ヘッダーの ReconnectingIndicator タップで開閉）。
           TerminalReconnectDetailOverlay(
@@ -471,6 +486,7 @@ class TerminalViewShell extends ConsumerWidget {
   ///
   /// ポーリング更新は ValueNotifier 経由でこのサブツリーのみリビルドする。
   Widget _buildTerminalArea(BuildContext context, WidgetRef ref) {
+    final tokens = context.mux;
     return RepaintBoundary(
       child: ValueListenableBuilder<TerminalViewData>(
         valueListenable: viewNotifier,
@@ -494,10 +510,8 @@ class TerminalViewShell extends ConsumerWidget {
                   text: viewData.content,
                   paneWidth: viewData.paneWidth,
                   paneHeight: viewData.paneHeight,
-                  backgroundColor: Theme.of(context).scaffoldBackgroundColor,
-                  foregroundColor: Theme.of(
-                    context,
-                  ).colorScheme.onSurface.withValues(alpha: 0.9),
+                  backgroundColor: tokens.bg3,
+                  foregroundColor: tokens.t1,
                   // 操作能力（`_can`）に応じてキー入力・スワイプ操作を無効化
                   // inventory: TERM-INPUT-001
                   // scrollSend 中は専用キーハンドラへルート（H3・C8）

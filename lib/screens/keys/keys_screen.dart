@@ -74,68 +74,57 @@ class _KeysScreenState extends ConsumerState<KeysScreen> {
     final tokens = context.mux;
     final l10n = context.l10n;
 
-    // ローディング中
-    if (state.isLoading) {
-      return Center(child: CircularProgressIndicator(color: tokens.accent));
+    // ローディング中（既存の鍵がある再読み込みでは一覧を維持する）
+    if (state.isLoading && state.keys.isEmpty) {
+      return const _KeysLoadingSkeleton();
     }
 
     // エラー
     if (state.error != null) {
-      return Center(
-        child: Padding(
-          padding: const EdgeInsets.all(MuxSpacing.pagePad),
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              Icon(Icons.error_outline, size: 40, color: tokens.bad),
-              const SizedBox(height: MuxSpacing.gapLg),
-              Text(
-                l10n.keyMgmtLoadError('${state.error}'),
-                textAlign: TextAlign.center,
-                style: tokens.textMeta,
-              ),
-              const SizedBox(height: MuxSpacing.gapLg),
-              MuxButton(
-                label: l10n.keyMgmtRetry,
-                onPressed: () => ref.read(keysProvider.notifier).reload(),
-              ),
-            ],
+      return _buildScrollableState(
+        children: [
+          Icon(Icons.error_outline, size: 40, color: tokens.bad),
+          const SizedBox(height: MuxSpacing.gapLg),
+          Text(
+            l10n.keyMgmtLoadError('${state.error}'),
+            textAlign: TextAlign.center,
+            style: tokens.textSub.copyWith(color: tokens.t1),
           ),
-        ),
+          const SizedBox(height: MuxSpacing.gapLg),
+          MuxButton(
+            label: l10n.keyMgmtRetry,
+            variant: MuxButtonVariant.primary,
+            onPressed: () => ref.read(keysProvider.notifier).reload(),
+          ),
+        ],
       );
     }
 
     // 空状態
     if (state.keys.isEmpty) {
-      return Center(
-        child: Padding(
-          padding: const EdgeInsets.all(MuxSpacing.pagePad),
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              Icon(Icons.vpn_key_outlined, size: 48, color: tokens.t4),
-              const SizedBox(height: MuxSpacing.gapLg),
-              Text(
-                l10n.keyMgmtEmpty,
-                textAlign: TextAlign.center,
-                style: tokens.textTitle,
-              ),
-              const SizedBox(height: MuxSpacing.gapSm),
-              Text(
-                l10n.keyMgmtEmptyHint,
-                textAlign: TextAlign.center,
-                style: tokens.textMeta,
-              ),
-              const SizedBox(height: MuxSpacing.gapLg),
-              MuxButton(
-                label: l10n.keyMgmtAddKey,
-                icon: Icons.add,
-                variant: MuxButtonVariant.primary,
-                onPressed: () => _showAddKeyOptions(context),
-              ),
-            ],
+      return _buildScrollableState(
+        children: [
+          Icon(Icons.vpn_key_outlined, size: 40, color: tokens.t4),
+          const SizedBox(height: MuxSpacing.gapLg),
+          Text(
+            l10n.keyMgmtEmpty,
+            textAlign: TextAlign.center,
+            style: tokens.textTitle,
           ),
-        ),
+          const SizedBox(height: MuxSpacing.gapSm),
+          Text(
+            l10n.keyMgmtEmptyHint,
+            textAlign: TextAlign.center,
+            style: tokens.textMeta,
+          ),
+          const SizedBox(height: MuxSpacing.gapLg),
+          MuxButton(
+            label: l10n.keyMgmtAddKey,
+            icon: Icons.add,
+            variant: MuxButtonVariant.primary,
+            onPressed: () => _showAddKeyOptions(context),
+          ),
+        ],
       );
     }
 
@@ -159,6 +148,31 @@ class _KeysScreenState extends ConsumerState<KeysScreen> {
           ],
         ),
       ],
+    );
+  }
+
+  Widget _buildScrollableState({required List<Widget> children}) {
+    return LayoutBuilder(
+      builder: (context, constraints) {
+        final minHeight = constraints.maxHeight > MuxSpacing.pagePad * 2
+            ? constraints.maxHeight - MuxSpacing.pagePad * 2
+            : 0.0;
+        return SingleChildScrollView(
+          padding: const EdgeInsets.all(MuxSpacing.pagePad),
+          child: ConstrainedBox(
+            constraints: BoxConstraints(minHeight: minHeight),
+            child: Center(
+              child: ConstrainedBox(
+                constraints: const BoxConstraints(maxWidth: 360),
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  children: children,
+                ),
+              ),
+            ),
+          ),
+        );
+      },
     );
   }
 
@@ -289,36 +303,50 @@ class _KeysScreenState extends ConsumerState<KeysScreen> {
         final tokens = sheetContext.mux;
         return StatefulBuilder(
           builder: (context, setSheetState) {
+            final keepButton = MuxButton(
+              label: l10n.keyMgmtKeepDamaged,
+              variant: MuxButtonVariant.quiet,
+              expanded: true,
+              minHeight: 50,
+              onPressed: () => controller.close(),
+            );
+            final deleteButton = MuxButton(
+              label: l10n.keyMgmtDeleteSelected,
+              variant: MuxButtonVariant.danger,
+              expanded: true,
+              minHeight: 50,
+              onPressed: selected.isEmpty
+                  ? null
+                  : () async {
+                      await _deleteDamagedKeys(selected.toList());
+                      if (!controller.isClosed) {
+                        controller.close();
+                      }
+                    },
+            );
+            final compactFoot =
+                MediaQuery.sizeOf(context).width < 360 ||
+                MediaQuery.textScalerOf(context).scale(15) > 22;
             return MuxSheet(
               title: l10n.keyMgmtDamagedKeysTitle,
               scrollable: true,
-              foot: Row(
-                children: [
-                  Expanded(
-                    child: MuxButton(
-                      label: l10n.keyMgmtKeepDamaged,
-                      variant: MuxButtonVariant.quiet,
-                      onPressed: () => controller.close(),
+              foot: compactFoot
+                  ? Column(
+                      mainAxisSize: MainAxisSize.min,
+                      crossAxisAlignment: CrossAxisAlignment.stretch,
+                      children: [
+                        keepButton,
+                        const SizedBox(height: 8),
+                        deleteButton,
+                      ],
+                    )
+                  : Row(
+                      children: [
+                        Expanded(child: keepButton),
+                        const SizedBox(width: 12),
+                        Expanded(child: deleteButton),
+                      ],
                     ),
-                  ),
-                  const SizedBox(width: 12),
-                  Expanded(
-                    child: MuxButton(
-                      label: l10n.keyMgmtDeleteSelected,
-                      variant: MuxButtonVariant.danger,
-                      minHeight: 50,
-                      onPressed: selected.isEmpty
-                          ? null
-                          : () async {
-                              await _deleteDamagedKeys(selected.toList());
-                              if (!controller.isClosed) {
-                                controller.close();
-                              }
-                            },
-                    ),
-                  ),
-                ],
-              ),
               child: Column(
                 mainAxisSize: MainAxisSize.min,
                 crossAxisAlignment: CrossAxisAlignment.start,
@@ -395,5 +423,55 @@ class _KeysScreenState extends ConsumerState<KeysScreen> {
   String _shortFingerprint(String? fingerprint) {
     if (fingerprint == null) return '';
     return fingerprint.length > 12 ? fingerprint.substring(0, 12) : fingerprint;
+  }
+}
+
+class _KeysLoadingSkeleton extends StatelessWidget {
+  const _KeysLoadingSkeleton();
+
+  @override
+  Widget build(BuildContext context) {
+    final tokens = context.mux;
+    final shape = BoxDecoration(
+      color: tokens.fill2,
+      borderRadius: BorderRadius.circular(MuxRadii.rChip),
+    );
+    return ExcludeSemantics(
+      child: ListView(
+        padding: const EdgeInsets.only(top: 4, bottom: 32),
+        children: [
+          for (var i = 0; i < 6; i++)
+            SizedBox(
+              height: MuxSizes.rowLg,
+              child: Padding(
+                padding: const EdgeInsets.only(left: 28, right: 24),
+                child: Row(
+                  children: [
+                    Container(width: 20, height: 20, decoration: shape),
+                    const SizedBox(width: 14),
+                    Expanded(
+                      child: Column(
+                        mainAxisSize: MainAxisSize.min,
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          FractionallySizedBox(
+                            widthFactor: 0.55,
+                            child: Container(height: 14, decoration: shape),
+                          ),
+                          const SizedBox(height: 6),
+                          FractionallySizedBox(
+                            widthFactor: 0.4,
+                            child: Container(height: 10, decoration: shape),
+                          ),
+                        ],
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            ),
+        ],
+      ),
+    );
   }
 }

@@ -42,6 +42,7 @@ class _CustomKeyButtonWidgetState extends State<CustomKeyButtonWidget> {
             final ms = int.tryParse(step.value.trim());
             if (ms != null && ms > 0) {
               await Future<void>.delayed(Duration(milliseconds: ms));
+              if (!mounted) return;
             }
         }
       }

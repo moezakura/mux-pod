@@ -3,8 +3,8 @@ import 'package:flutter_muxpod/theme/mux_tokens.dart';
 import 'package:flutter_muxpod/widgets/mux_badge.dart';
 import 'package:flutter_test/flutter_test.dart';
 
-Widget _wrap(Widget child) => MaterialApp(
-  theme: ThemeData(extensions: const [MuxTokens.dark]),
+Widget _wrap(Widget child, {MuxTokens tokens = MuxTokens.dark}) => MaterialApp(
+  theme: ThemeData(extensions: [tokens]),
   home: Scaffold(body: Center(child: child)),
 );
 
@@ -51,6 +51,34 @@ void main() {
     expect(container.constraints, BoxConstraints.tightFor(width: 8, height: 8));
   });
 
+  testWidgets('light status dots use ink when the hue is below 3:1', (
+    tester,
+  ) async {
+    const light = MuxTokens.light;
+    for (final tone in [MuxTone.ok, MuxTone.warn, MuxTone.live]) {
+      await tester.pumpWidget(_wrap(MuxStatusDot(tone: tone), tokens: light));
+      final container = tester.widget<Container>(
+        find.descendant(
+          of: find.byType(MuxStatusDot),
+          matching: find.byType(Container),
+        ),
+      );
+      final decoration = container.decoration! as BoxDecoration;
+      expect(decoration.color, light.toneInk(tone));
+    }
+    for (final tone in [MuxTone.accent, MuxTone.bad, MuxTone.muted]) {
+      await tester.pumpWidget(_wrap(MuxStatusDot(tone: tone), tokens: light));
+      final container = tester.widget<Container>(
+        find.descendant(
+          of: find.byType(MuxStatusDot),
+          matching: find.byType(Container),
+        ),
+      );
+      final decoration = container.decoration! as BoxDecoration;
+      expect(decoration.color, light.toneHue(tone));
+    }
+  });
+
   testWidgets('MuxStatusDot defaults to 6px and exposes optional semantics', (
     tester,
   ) async {
@@ -88,7 +116,30 @@ void main() {
     }
   });
 
-  testWidgets('MuxBadge uses tone ink/tint, height 20 and chip radius', (
+  testWidgets('MuxBadge uses tone ink/tint, min height 20 and chip radius', (
+    tester,
+  ) async {
+    await tester.pumpWidget(
+      _wrap(const MuxBadge(label: 'Live', tone: MuxTone.accent)),
+    );
+
+    final container = tester.widget<Container>(
+      find.descendant(
+        of: find.byType(MuxBadge),
+        matching: find.byType(Container),
+      ),
+    );
+    final decoration = container.decoration! as BoxDecoration;
+    expect(decoration.color, tokens.toneTint(MuxTone.accent));
+    expect(decoration.borderRadius, BorderRadius.circular(MuxRadii.rChip));
+    expect(container.constraints?.minHeight, 20);
+    expect(container.constraints?.maxHeight, double.infinity);
+
+    final text = tester.widget<Text>(find.text('Live'));
+    expect(text.style!.color, tokens.toneInk(MuxTone.accent));
+  });
+
+  testWidgets('dark live badge uses the outline treatment for 4.5:1 text', (
     tester,
   ) async {
     await tester.pumpWidget(
@@ -102,13 +153,49 @@ void main() {
       ),
     );
     final decoration = container.decoration! as BoxDecoration;
-    expect(decoration.color, tokens.toneTint(MuxTone.live));
-    expect(decoration.borderRadius, BorderRadius.circular(MuxRadii.rChip));
-    expect(container.constraints?.maxHeight, 20);
-    expect(container.constraints?.minHeight, 20);
+    expect(decoration.color, Colors.transparent);
+    expect(
+      decoration.border,
+      Border.all(color: tokens.toneBorder(MuxTone.live)),
+    );
+    expect(
+      tester.widget<Text>(find.text('Live')).style!.color,
+      tokens.toneInk(MuxTone.live),
+    );
+  });
 
-    final text = tester.widget<Text>(find.text('Live'));
-    expect(text.style!.color, tokens.toneInk(MuxTone.live));
+  testWidgets('MuxBadge grows at large text scale and fits narrow widths', (
+    tester,
+  ) async {
+    await tester.pumpWidget(
+      MaterialApp(
+        theme: ThemeData(extensions: const [MuxTokens.dark]),
+        home: Scaffold(
+          body: Center(
+            child: Builder(
+              builder: (context) => MediaQuery(
+                data: MediaQuery.of(
+                  context,
+                ).copyWith(textScaler: const TextScaler.linear(2)),
+                child: const SizedBox(
+                  width: 64,
+                  child: MuxBadge(label: 'Unread alerts'),
+                ),
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+
+    final container = find.descendant(
+      of: find.byType(MuxBadge),
+      matching: find.byType(Container),
+    );
+    expect(tester.getSize(container).height, greaterThan(20));
+    final text = tester.widget<Text>(find.text('Unread alerts'));
+    expect(text.maxLines, 1);
+    expect(text.overflow, TextOverflow.ellipsis);
   });
 
   testWidgets('MuxBadge renders optional icon in tone ink', (tester) async {

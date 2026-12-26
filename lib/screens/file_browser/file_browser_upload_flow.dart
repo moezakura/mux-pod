@@ -1,5 +1,7 @@
 // ignore_for_file: use_build_context_synchronously
 
+import 'dart:ui' as ui;
+
 import 'package:file_picker/file_picker.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -46,14 +48,22 @@ Future<void> runFileBrowserUpload(
   }
 
   while (ref.read(fileTransferProvider).hasConflicts) {
-    final index = ref.read(fileTransferProvider).conflictIndexes.first;
-    final item = ref.read(fileTransferProvider).items[index];
+    if (!context.mounted) {
+      notifier.reset();
+      return;
+    }
+    final current = ref.read(fileTransferProvider);
+    final index = current.conflictIndexes.first;
+    final item = current.items[index];
     final result = await showOverwriteConfirmDialog(
       context,
       fileName: item.fileName,
       mode: OverwriteDialogMode.single,
     );
-    if (!context.mounted) return;
+    if (!context.mounted) {
+      notifier.reset();
+      return;
+    }
     if (result == null || result.choice == OverwriteChoice.cancel) {
       notifier.reset();
       showMuxToast(context, message: l10n.fileUploadCancelled);
@@ -93,7 +103,9 @@ Future<void> runFileBrowserUpload(
   } else if (doneItems.length == 1) {
     showMuxToast(
       context,
-      message: l10n.fileUploadSuccessSingle(doneItems.first.remotePath ?? ''),
+      message: l10n.fileUploadSuccessSingle(
+        doneItems.first.remotePath ?? doneItems.first.fileName,
+      ),
       tone: MuxTone.ok,
     );
   } else {
@@ -132,35 +144,67 @@ class FileBrowserUploadPanel extends ConsumerWidget {
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
           Padding(
-            padding: const EdgeInsets.fromLTRB(16, 8, 8, 0),
-            child: Row(
-              children: [
-                SizedBox(
-                  width: 18,
-                  height: 18,
+            padding: const EdgeInsets.fromLTRB(
+              MuxSpacing.pagePad,
+              MuxSpacing.gapSm,
+              MuxSpacing.gapSm,
+              0,
+            ),
+            child: LayoutBuilder(
+              builder: (context, constraints) {
+                final scaledText = MediaQuery.textScalerOf(
+                  context,
+                ).scale(tokens.textMeta.fontSize ?? 13);
+                final compact = constraints.maxWidth < 340 || scaledText > 17;
+                final spinner = SizedBox.square(
+                  dimension: 18,
                   child: CircularProgressIndicator(
                     strokeWidth: 2,
                     color: tokens.accent,
                   ),
-                ),
-                const SizedBox(width: 8),
-                Expanded(
-                  child: Text(
-                    l10n.fileUploadCount(
-                      transferState.settledCount,
-                      transferState.items.length,
-                    ),
-                    style: tokens.textMeta.copyWith(color: tokens.t1),
+                );
+                final count = Text(
+                  l10n.fileUploadCount(
+                    transferState.settledCount,
+                    transferState.items.length,
                   ),
-                ),
-                MuxButton(
+                  style: tokens.textMeta.copyWith(
+                    color: tokens.t1,
+                    fontFeatures: const [ui.FontFeature.tabularFigures()],
+                  ),
+                );
+                final cancel = MuxButton(
                   label: l10n.fileUploadCancelAll,
                   icon: Icons.close,
                   variant: MuxButtonVariant.quiet,
                   onPressed: () =>
                       ref.read(fileTransferProvider.notifier).cancelAll(),
-                ),
-              ],
+                );
+                if (!compact) {
+                  return Row(
+                    children: [
+                      spinner,
+                      const SizedBox(width: MuxSpacing.gapSm),
+                      Expanded(child: count),
+                      const SizedBox(width: MuxSpacing.gapSm),
+                      cancel,
+                    ],
+                  );
+                }
+                return Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    Row(
+                      children: [
+                        spinner,
+                        const SizedBox(width: MuxSpacing.gapSm),
+                        Expanded(child: count),
+                      ],
+                    ),
+                    Align(alignment: Alignment.centerRight, child: cancel),
+                  ],
+                );
+              },
             ),
           ),
           for (final index in activeIndexes)
@@ -176,7 +220,7 @@ class FileBrowserUploadPanel extends ConsumerWidget {
               onCancel: () =>
                   ref.read(fileTransferProvider.notifier).cancelFile(index),
             ),
-          const SizedBox(height: 4),
+          const SizedBox(height: MuxSpacing.gapXs),
         ],
       ),
     );

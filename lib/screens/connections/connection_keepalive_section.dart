@@ -29,6 +29,7 @@ class ConnectionKeepaliveSection extends StatelessWidget {
         const SizedBox(height: 8),
         FormField<String>(
           initialValue: controller.text,
+          autovalidateMode: AutovalidateMode.onUserInteraction,
           validator: (value) {
             final text = value?.trim() ?? '';
             if (text.isEmpty) {
@@ -42,14 +43,18 @@ class ConnectionKeepaliveSection extends StatelessWidget {
             }
             return null;
           },
-          builder: (field) => MuxTextField(
-            key: const Key('keepalive_timeout_field'),
-            controller: controller,
-            keyboardType: TextInputType.number,
-            inputFormatters: [FilteringTextInputFormatter.digitsOnly],
-            hintText: '10',
-            errorText: field.errorText,
-            onChanged: field.didChange,
+          builder: (field) => Semantics(
+            label: context.l10n.connKeepaliveTimeout,
+            child: MuxTextField(
+              key: const Key('keepalive_timeout_field'),
+              controller: controller,
+              keyboardType: TextInputType.number,
+              inputFormatters: [FilteringTextInputFormatter.digitsOnly],
+              textInputAction: TextInputAction.done,
+              hintText: '10',
+              errorText: field.errorText,
+              onChanged: field.didChange,
+            ),
           ),
         ),
         const SizedBox(height: 6),

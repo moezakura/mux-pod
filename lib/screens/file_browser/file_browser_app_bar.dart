@@ -71,6 +71,7 @@ class FileBrowserAppBar extends ConsumerWidget {
       context,
       MuxTopBar(
         title: dirName,
+        subtitle: state.currentPath,
         leading: leading,
         actions: [
           MuxIconButton(
@@ -155,7 +156,7 @@ Future<void> _showSortSheet(
                 title: _sortOptionLabel(sheetContext, option),
                 selected: state.sortOption == option,
                 trailing: state.sortOption == option
-                    ? Icon(Icons.check, size: 18, color: tokens.accentInk)
+                    ? Icon(Icons.check, size: 20, color: tokens.accentInk)
                     : null,
                 onTap: () => controller.close(_SortSelection(option: option)),
               ),
