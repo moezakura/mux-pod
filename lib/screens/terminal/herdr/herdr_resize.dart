@@ -1,5 +1,3 @@
-import 'package:flutter/material.dart';
-
 import '../../../l10n/l10n_ext.dart';
 import '../../../providers/settings_provider.dart';
 import '../../../providers/terminal_display_provider.dart';
@@ -10,6 +8,9 @@ import '../../../services/backend/domain/pane_writer.dart';
 import '../../../services/herdr/herdr_resize_math.dart';
 import '../../../widgets/dialogs/pane_chooser_dialog.dart';
 import '../../../widgets/dialogs/resize_dialog.dart';
+import '../../../widgets/mux_badge.dart';
+import '../../../widgets/mux_sheet.dart';
+import '../../../widgets/mux_toast.dart';
 import 'herdr_messages.dart';
 import 'herdr_navigation.dart';
 import 'herdr_sync.dart';
@@ -33,15 +34,15 @@ class HerdrResizeFlow {
     }
     _host.recordSwitchEvent('resize chooser shown');
 
-    showDialog(
-      context: _host.context,
-      builder: (dialogContext) {
+    showMuxSheet<void>(
+      _host.context,
+      builder: (dialogContext, controller) {
         return PaneChooserDialog(
           panes: window.panes,
           initialPaneId: _host.paneId,
           labelBuilder: (pane) => herdrPaneLabel(pane, _host.context.l10n),
           onResize: (paneId) {
-            Navigator.pop(dialogContext);
+            controller.close();
             final pane = _sync.findPane(sessions, paneId);
             if (pane == null) {
               _host.recordSwitchEvent(
@@ -67,9 +68,9 @@ class HerdrResizeFlow {
     final displayState = _host.ref.read(terminalDisplayProvider);
     final settings = _host.ref.read(settingsProvider);
 
-    final result = await showDialog<ResizeResult>(
-      context: _host.context,
-      builder: (context) => HerdrResizePaneDialog(
+    final result = await showMuxSheet<ResizeResult>(
+      _host.context,
+      builder: (context, _) => HerdrResizePaneDialog(
         targetPaneId: pane.id,
         panes: panes,
         currentCols: pane.width,
@@ -128,8 +129,10 @@ class HerdrResizeFlow {
     if (bridge == null) {
       if (_host.isMounted && !_host.isDisposed) {
         // ignore: use_build_context_synchronously
-        ScaffoldMessenger.of(_host.context).showSnackBar(
-          SnackBar(content: Text(_host.context.l10n.termSshNotAvailable)),
+        showMuxToast(
+          _host.context,
+          message: _host.context.l10n.termSshNotAvailable,
+          tone: MuxTone.warn,
         );
       }
       return;
@@ -141,10 +144,10 @@ class HerdrResizeFlow {
     final current = await bridge.currentPtySize();
     if (!_host.isMounted || _host.isDisposed) return;
 
-    final result = await showDialog<ResizeResult>(
+    final result = await showMuxSheet<ResizeResult>(
       // ignore: use_build_context_synchronously
-      context: _host.context,
-      builder: (context) => HerdrResizeTerminalDialog(
+      _host.context,
+      builder: (context, _) => HerdrResizeTerminalDialog(
         currentCols: current.cols,
         currentRows: current.rows,
         screenWidth: displayState.screenWidth,
@@ -161,9 +164,11 @@ class HerdrResizeFlow {
       final ok = await bridge.resize(result.cols, result.rows);
       if (!ok) {
         if (_host.isMounted && !_host.isDisposed) {
-          // ignore: use_build_context_synchronously
-          ScaffoldMessenger.of(_host.context).showSnackBar(
-            SnackBar(content: Text(_host.context.l10n.termResizeFailedHerdr)),
+          showMuxToast(
+            // ignore: use_build_context_synchronously
+            _host.context,
+            message: _host.context.l10n.termResizeFailedHerdr,
+            tone: MuxTone.bad,
           );
         }
         return;

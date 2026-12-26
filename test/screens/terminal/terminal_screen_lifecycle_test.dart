@@ -7,6 +7,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_muxpod/providers/ssh_provider.dart';
 import 'package:flutter_muxpod/services/ssh/ssh_client.dart';
 import 'package:flutter_muxpod/screens/terminal/widgets/ansi_text_view.dart';
+import 'package:wakelock_plus/wakelock_plus.dart';
 // ignore: depend_on_referenced_packages
 import 'package:wakelock_plus_platform_interface/wakelock_plus_platform_interface.dart';
 
@@ -48,6 +49,96 @@ void main() {
       await container.read(settingsProvider.notifier).setKeepScreenOn(false);
       await tester.pump();
       expect(wakelock.toggles.last, isFalse);
+    });
+
+    testWidgets(
+      'opaque route pauses polling, tree refresh and keep-screen-on until popped',
+      (tester) async {
+        final previous = WakelockPlusPlatformInterface.instance;
+        final previousPlatform = wakelockPlusPlatformInstance;
+        final wakelock = _RecordingWakelockPlatform();
+        WakelockPlusPlatformInterface.instance = wakelock;
+        wakelockPlusPlatformInstance = wakelock;
+        addTearDown(() {
+          WakelockPlusPlatformInterface.instance = previous;
+          wakelockPlusPlatformInstance = previousPlatform;
+        });
+
+        final client = await TerminalTestScaffold.pumpTerminalScreen(
+          tester,
+          settings: const AppSettings(keepScreenOn: true),
+        );
+        final navigator = Navigator.of(
+          tester.element(find.byType(TerminalScreen)),
+        );
+        navigator.push(
+          MaterialPageRoute<void>(
+            builder: (_) => const Scaffold(body: Text('covered')),
+          ),
+        );
+        await tester.pump();
+        await tester.pump(const Duration(milliseconds: 500));
+        await tester.pump();
+        expect(find.text('covered'), findsOneWidget);
+        final coveredContext = tester.element(
+          find.byType(TerminalScreen, skipOffstage: false),
+        );
+        expect(TickerMode.valuesOf(coveredContext).enabled, isFalse);
+        client.execCommands.clear();
+
+        await tester.pump(const Duration(seconds: 11));
+        expect(
+          client.execCommands,
+          isEmpty,
+          reason: 'hidden terminal must not poll or refresh the tmux tree',
+        );
+        expect(wakelock.toggles.last, isFalse);
+
+        tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.paused);
+        await tester.pump();
+        tester.binding.handleAppLifecycleStateChanged(
+          AppLifecycleState.resumed,
+        );
+        await tester.pump();
+        client.execCommands.clear();
+        await tester.pump(const Duration(seconds: 3));
+        expect(
+          client.execCommands,
+          isEmpty,
+          reason: 'app resume while route remains covered must stay paused',
+        );
+        expect(wakelock.toggles.last, isFalse);
+
+        navigator.pop();
+        await tester.pump();
+        await tester.pump(const Duration(milliseconds: 500));
+        await tester.pump();
+        await tester.pump(const Duration(milliseconds: 2100));
+        expect(
+          client.execCommands.any((c) => c.contains('capture-pane')),
+          isTrue,
+        );
+        expect(wakelock.toggles.last, isTrue);
+      },
+    );
+
+    testWidgets('non-opaque dialog keeps terminal polling active', (
+      tester,
+    ) async {
+      final client = await TerminalTestScaffold.pumpTerminalScreen(tester);
+      showDialog<void>(
+        context: tester.element(find.byType(TerminalScreen)),
+        builder: (_) => const AlertDialog(content: Text('dialog')),
+      );
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 400));
+      client.execCommands.clear();
+
+      await tester.pump(const Duration(milliseconds: 2500));
+      expect(
+        client.execCommands.any((c) => c.contains('capture-pane')),
+        isTrue,
+      );
     });
 
     testWidgets('TERM-LIFE-003 metrics changes debounce auto-resize', (

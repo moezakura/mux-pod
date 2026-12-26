@@ -7,7 +7,10 @@ import '../../services/tmux/commands/layout.dart';
 import '../../services/tmux/tmux_to_domain.dart';
 import '../../services/tmux/tmux_models.dart';
 import '../../widgets/dialogs/pane_chooser_dialog.dart';
+import '../../theme/mux_tokens.dart';
 import '../../widgets/multiplexer_tiles.dart';
+import '../../widgets/mux_button.dart';
+import '../../widgets/mux_sheet.dart';
 import '../../l10n/l10n_ext.dart';
 import 'pane_layout_painter.dart';
 import 'pane_layout_visualizer.dart';
@@ -124,29 +127,22 @@ Future<void> showMultiplexerSheet({
   VoidCallback? retry,
   VoidCallback? onSheetClosed,
 }) async {
-  await showModalBottomSheet<void>(
-    context: context,
-    isScrollControlled: true,
-    isDismissible: true,
-    enableDrag: true,
-    shape: const RoundedRectangleBorder(
-      borderRadius: BorderRadius.vertical(top: Radius.circular(16)),
-    ),
-    builder: (sheetContext) {
-      return SafeArea(
-        child: MultiplexerSelectorSheet(
-          title: title,
-          icon: icon,
-          top: top,
-          topExpected: topExpected,
-          headerActions: headerActions,
-          asyncContent: asyncContent,
-          retry: retry,
-          children: children,
-        ),
+  await showMuxSheet<void>(
+    context,
+    builder: (sheetContext, controller) {
+      return MultiplexerSelectorSheet(
+        title: title,
+        icon: icon,
+        top: top,
+        topExpected: topExpected,
+        headerActions: headerActions,
+        asyncContent: asyncContent,
+        retry: retry,
+        children: children,
       );
     },
-  ).then((_) => onSheetClosed?.call());
+  );
+  onSheetClosed?.call();
 }
 
 /// セレクタシートを閉じてから mutation アクションを起動する。
@@ -251,7 +247,7 @@ void showWindowSelectorTap(
   if (session == null) return;
   final domainSession = session.toDomain();
   final current = actions.contextOf();
-  final primary = Theme.of(context).colorScheme.primary;
+  final accent = context.mux.accent;
   showMultiplexerSheet(
     context: context,
     title: context.l10n.termSelectWindow,
@@ -259,8 +255,9 @@ void showWindowSelectorTap(
     onSheetClosed: actions.onSheetClosed,
     headerActions: [
       if (actions.canResize)
-        IconButton(
-          icon: Icon(Icons.open_in_full, color: primary),
+        MuxIconButton(
+          icon: Icons.open_in_full,
+          color: accent,
           tooltip: context.l10n.termResizeWindow,
           onPressed: () => closeSelectorThen(
             context,
@@ -269,8 +266,9 @@ void showWindowSelectorTap(
           ),
         ),
       if (actions.canTabCrud)
-        IconButton(
-          icon: Icon(Icons.add, color: primary),
+        MuxIconButton(
+          icon: Icons.add,
+          color: accent,
           tooltip: context.l10n.termNewWindow,
           onPressed: () => closeSelectorThen(
             context,
@@ -339,7 +337,7 @@ void showPaneSelectorTap(
   if (session == null || window == null) return;
   final domainWindow = window.toDomain();
   final current = actions.contextOf();
-  final primary = Theme.of(context).colorScheme.primary;
+  final accent = context.mux.accent;
   showMultiplexerSheet(
     context: context,
     title: context.l10n.termSelectPane,
@@ -361,8 +359,9 @@ void showPaneSelectorTap(
     ),
     headerActions: [
       if (actions.canResize)
-        IconButton(
-          icon: Icon(Icons.open_in_full, color: primary),
+        MuxIconButton(
+          icon: Icons.open_in_full,
+          color: accent,
           tooltip: context.l10n.termResizePane,
           onPressed: () =>
               closeSelectorThen(context, actions.isSafe, showResizePaneChooser),
@@ -431,21 +430,24 @@ void showResizePaneChooserTap(
   final window = tmuxState.activeWindow;
   if (window == null || window.panes.isEmpty) return;
 
-  showDialog(
-    context: context,
-    builder: (dialogContext) {
+  showMuxSheet<void>(
+    context,
+    builder: (dialogContext, controller) {
       return PaneChooserDialog(
         panes: window.panes.map((p) => p.toDomain()).toList(),
         initialPaneId: tmuxState.activePaneId,
         onResize: (paneId) {
-          Navigator.pop(dialogContext);
+          controller.close();
+          if (!actions.isSafe()) return;
           // inventory: TERM-RESIZE-004
           final pane = window.panes.where((p) => p.id == paneId).firstOrNull;
           if (pane != null) actions.onResizePane(pane);
         },
       );
     },
-  ).then((_) => actions.onSheetClosed());
+  ).then((_) {
+    if (actions.isSafe()) actions.onSheetClosed();
+  });
 }
 
 /// リサイズ対象のウィンドウをグラフィカルに選択するダイアログ。
@@ -457,17 +459,19 @@ void showResizeWindowChooserTap(
   final session = tmuxState.activeSession;
   if (session == null || session.windows.isEmpty) return;
 
-  showDialog(
-    context: context,
-    builder: (dialogContext) {
+  showMuxSheet<void>(
+    context,
+    builder: (dialogContext, controller) {
       return ResizeWindowChooserDialog(
         windows: session.windows,
         activeWindowIndex: tmuxState.activeWindowIndex,
         onResize: (selectedWindow) {
-          Navigator.pop(dialogContext);
-          actions.onResizeWindow(selectedWindow);
+          controller.close();
+          if (actions.isSafe()) actions.onResizeWindow(selectedWindow);
         },
       );
     },
-  ).then((_) => actions.onSheetClosed());
+  ).then((_) {
+    if (actions.isSafe()) actions.onSheetClosed();
+  });
 }

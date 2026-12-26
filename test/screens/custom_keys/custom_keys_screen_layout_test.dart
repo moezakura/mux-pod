@@ -4,6 +4,8 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:flutter_muxpod/providers/custom_keys_provider.dart';
 import 'package:flutter_muxpod/services/custom_keys/custom_key_button.dart';
+import 'package:flutter_muxpod/widgets/mux_button.dart';
+import 'package:flutter_muxpod/widgets/mux_row.dart';
 import 'helpers/custom_keys_screen_pump.dart';
 
 void main() {
@@ -181,10 +183,9 @@ void main() {
         200,
         scrollable: find.byType(Scrollable).first,
       );
-      final button = tester.widget<TextButton>(
-        find.byKey(const Key('add-row')),
-      );
-      expect(button.onPressed, isNull);
+      final row = tester.widget<MuxRow>(find.byKey(const Key('add-row')));
+      expect(row.enabled, isFalse);
+      expect(row.onTap, isNull);
     });
 
     // Defends the delete-row contract: the strip goes, the chips come back as
@@ -245,9 +246,9 @@ void main() {
 
       await tester.tap(find.byKey(const Key('row-3-add')));
       await tester.pumpAndSettle();
-      await tester.enterText(find.byKey(const Key('label-field')), 'InRow4');
-      await tester.enterText(find.byKey(const Key('step-value-0')), 'x');
-      await tester.tap(find.text('Save'));
+      await enterField(tester, const Key('label-field'), 'InRow4');
+      await enterField(tester, const Key('step-value-0'), 'x');
+      await tester.tap(find.widgetWithText(MuxButton, 'Save'));
       await tester.pumpAndSettle();
 
       final s = container.read(customKeysProvider);
@@ -273,6 +274,53 @@ void main() {
         tokenOf(container, 'TopTwo'),
         tokenOf(container, 'TopOne'),
       ]);
+    });
+
+    testWidgets('narrow viewport truncates long labels without overflow', (
+      tester,
+    ) async {
+      SharedPreferences.setMockInitialValues({});
+      final container = ProviderContainer();
+      addTearDown(container.dispose);
+      await pumpScreen(tester, container, size: const Size(320, 900));
+
+      const label = 'A very long custom button label that must not overflow';
+      await addButton(tester, label, 'x');
+      final token = tokenOf(container, label);
+      final chip = find.byKey(Key('chip-0-$token'));
+
+      expect(chip, findsOneWidget);
+      expect(tester.getSize(chip).height, greaterThanOrEqualTo(44));
+      expect(tester.takeException(), isNull);
+    });
+
+    testWidgets('wide viewport caps the editor column width', (tester) async {
+      SharedPreferences.setMockInitialValues({});
+      final container = ProviderContainer();
+      addTearDown(container.dispose);
+      await pumpScreen(tester, container);
+
+      expect(
+        tester.getSize(find.byType(ListView)).width,
+        lessThanOrEqualTo(720),
+      );
+    });
+
+    testWidgets('large text keeps the narrow editor usable', (tester) async {
+      SharedPreferences.setMockInitialValues({});
+      final container = ProviderContainer();
+      addTearDown(container.dispose);
+      await pumpScreen(
+        tester,
+        container,
+        size: const Size(320, 900),
+        textScaler: const TextScaler.linear(1.6),
+      );
+
+      await addButton(tester, 'Wide Text', 'x');
+
+      expect(find.text('Wide Text'), findsNWidgets(2));
+      expect(tester.takeException(), isNull);
     });
   });
 }

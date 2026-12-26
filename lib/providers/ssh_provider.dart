@@ -25,7 +25,7 @@ class SshNotifier extends Notifier<SshState> {
       SshConnectionOrchestrator(
         getState: () => state,
         updateState: (transform) {
-          state = transform(state);
+          if (ref.mounted) state = transform(state);
         },
         requestReconnect: () => _reconnectPolicy.reconnect(),
         shouldScheduleNextAttempt: () =>
@@ -44,11 +44,20 @@ class SshNotifier extends Notifier<SshState> {
 
   /// 再接続ポリシー（バックオフ・ネットワーク監視）
   late final SshReconnectPolicy _reconnectPolicy = SshReconnectPolicy(
-    reconnectAction: () => _orchestrator.reconnectConnection(),
+    reconnectAction: () async {
+      final connected = await _orchestrator.reconnectConnection();
+      if (connected) _reconnectPolicy.notifyReconnectSucceeded();
+      return connected;
+    },
+    forceReconnectAction: () async {
+      final connected = await _orchestrator.reconnectConnection(force: true);
+      if (connected) _reconnectPolicy.notifyReconnectSucceeded();
+      return connected;
+    },
     hasLastConnection: () => _orchestrator.hasCachedConnection,
     getState: () => state,
     updateState: (transform) {
-      state = transform(state);
+      if (ref.mounted) state = transform(state);
     },
   );
 
@@ -80,6 +89,7 @@ class SshNotifier extends Notifier<SshState> {
 
   /// SSHクライアントを取得
   SshClient? get client => _orchestrator.client;
+  Connection? get activeConnection => _orchestrator.activeConnection;
 
   /// 最後の接続情報
   Connection? get lastConnection => _orchestrator.lastConnection;
@@ -108,8 +118,8 @@ class SshNotifier extends Notifier<SshState> {
   /// 今すぐ再接続を試みる（ユーザー操作用）
   Future<bool> reconnectNow() => _reconnectPolicy.reconnectNow();
 
-  void setMaintenanceEnabled(bool enabled) {
-    _orchestrator.setMaintenanceEnabled(enabled);
+  void setMaintenanceEnabled(bool enabled, {bool probe = true}) {
+    _orchestrator.setMaintenanceEnabled(enabled && probe);
     _reconnectPolicy.setEnabled(enabled);
   }
 
@@ -121,7 +131,8 @@ class SshNotifier extends Notifier<SshState> {
     if (!ref.mounted ||
         current != client ||
         state.isConnecting ||
-        state.isReconnecting) {
+        state.isReconnecting ||
+        !_orchestrator.hasCachedConnection) {
       return;
     }
     await _reconnectPolicy.reconnectNow();

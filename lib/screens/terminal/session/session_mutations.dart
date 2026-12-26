@@ -15,6 +15,9 @@ import '../../../../services/tmux/commands/layout.dart' show SplitDirection;
 import '../../../../services/tmux/tmux_models.dart';
 import '../../../../services/tmux/ssh_tmux_command_executor.dart';
 import '../../../../widgets/dialogs/new_window_dialog.dart';
+import '../../../../widgets/mux_badge.dart';
+import '../../../../widgets/mux_sheet.dart';
+import '../../../../widgets/mux_toast.dart';
 import '../../../l10n/l10n_ext.dart';
 import 'session_env.dart';
 import 'session_runtime.dart';
@@ -119,6 +122,8 @@ class TmuxSessionMutations {
         content: '',
       );
       runtime.hasInitialScrolled = false;
+      // Selecting the same pane clears the view without producing %output.
+      runtime.boostPolling();
 
       if (env.ref.read(settingsProvider).isAutoResize) {
         final fn = runtime.executeAutoResize;
@@ -151,9 +156,9 @@ class TmuxSessionMutations {
   void showCreateWindowDialog(Object session) {
     final s = session as TmuxSession;
     final existingNames = s.windows.map((w) => w.name).toList();
-    showDialog<NewWindowRequest>(
-      context: env.host.context,
-      builder: (dialogContext) =>
+    showMuxSheet<NewWindowRequest>(
+      env.host.context,
+      builder: (dialogContext, controller) =>
           NewWindowDialog(existingWindowNames: existingNames),
     ).then((request) {
       if (request != null) {
@@ -170,9 +175,14 @@ class TmuxSessionMutations {
       final sshClient = env.ref.read(sshProvider.notifier).client;
       if (sshClient == null || !sshClient.isConnected) {
         if (env.host.isMounted) {
-          ScaffoldMessenger.of(env.host.context).showSnackBar(
-            SnackBar(content: Text(env.host.context.l10n.termSshNotAvailable)),
-          );
+          final context = env.host.context;
+          if (context.mounted) {
+            showMuxToast(
+              context,
+              message: context.l10n.termSshNotAvailable,
+              tone: MuxTone.warn,
+            );
+          }
         }
         return;
       }
@@ -184,7 +194,7 @@ class TmuxSessionMutations {
         sessionName: session.name,
         windowName: request.name,
       );
-      await runtime.refreshSessionTree?.call();
+      await runtime.refreshSessionTree();
       if (!env.host.isMounted) return;
 
       final command = request.command;
@@ -211,26 +221,26 @@ class TmuxSessionMutations {
         }
       }
       if (command != null && !commandDispatched && env.host.isMounted) {
-        // ignore: use_build_context_synchronously
-        ScaffoldMessenger.of(env.host.context).showSnackBar(
-          SnackBar(
-            content: Text(
-              env.host.context.l10n.termWindowCreatedCommandNotSent,
-            ),
-          ),
-        );
+        final context = env.host.context;
+        if (context.mounted) {
+          showMuxToast(
+            context,
+            message: context.l10n.termWindowCreatedCommandNotSent,
+            tone: MuxTone.warn,
+          );
+        }
       }
       runtime.boostPolling();
     } catch (e) {
       if (env.host.isMounted) {
-        // ignore: use_build_context_synchronously
-        ScaffoldMessenger.of(env.host.context).showSnackBar(
-          SnackBar(
-            content: Text(
-              env.host.context.l10n.termFailedToCreateWindow(e.toString()),
-            ),
-          ),
-        );
+        final context = env.host.context;
+        if (context.mounted) {
+          showMuxToast(
+            context,
+            message: context.l10n.termFailedToCreateWindow(e.toString()),
+            tone: MuxTone.bad,
+          );
+        }
       }
     } finally {
       runtime.isCreatingWindow = false;
@@ -246,16 +256,14 @@ class TmuxSessionMutations {
       await writer.sendKey(paneId, 'Enter');
     } catch (e) {
       if (env.host.isMounted) {
-        // ignore: use_build_context_synchronously
-        ScaffoldMessenger.of(env.host.context).showSnackBar(
-          SnackBar(
-            content: Text(
-              env.host.context.l10n.termWindowCreatedCommandFailed(
-                e.toString(),
-              ),
-            ),
-          ),
-        );
+        final context = env.host.context;
+        if (context.mounted) {
+          showMuxToast(
+            context,
+            message: context.l10n.termWindowCreatedCommandFailed(e.toString()),
+            tone: MuxTone.bad,
+          );
+        }
       }
     }
   }
@@ -270,9 +278,14 @@ class TmuxSessionMutations {
     final sshClient = env.ref.read(sshProvider.notifier).client;
     if (sshClient == null || !sshClient.isConnected) {
       if (env.host.isMounted) {
-        ScaffoldMessenger.of(env.host.context).showSnackBar(
-          SnackBar(content: Text(env.host.context.l10n.termSshNotAvailable)),
-        );
+        final context = env.host.context;
+        if (context.mounted) {
+          showMuxToast(
+            context,
+            message: context.l10n.termSshNotAvailable,
+            tone: MuxTone.warn,
+          );
+        }
       }
       return;
     }
@@ -289,20 +302,20 @@ class TmuxSessionMutations {
       if (runtime.backendKind == MultiplexerBackendKind.herdr) {
         await env.herdr.syncAfterHerdrMutation(eventLabel: 'split pane sync');
       } else {
-        await runtime.refreshSessionTree?.call();
+        await runtime.refreshSessionTree();
       }
     } catch (e) {
       if (runtime.backendKind == MultiplexerBackendKind.herdr) {
         await env.herdr.handleHerdrMutationError(e, operationLabel: 'split');
       } else if (env.host.isMounted) {
-        // ignore: use_build_context_synchronously
-        ScaffoldMessenger.of(env.host.context).showSnackBar(
-          SnackBar(
-            content: Text(
-              env.host.context.l10n.termFailedToSplitPane(e.toString()),
-            ),
-          ),
-        );
+        final context = env.host.context;
+        if (context.mounted) {
+          showMuxToast(
+            context,
+            message: context.l10n.termFailedToSplitPane(e.toString()),
+            tone: MuxTone.bad,
+          );
+        }
       }
     }
   }

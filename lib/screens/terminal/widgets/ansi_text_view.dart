@@ -125,6 +125,9 @@ class AnsiTextView extends ConsumerStatefulWidget {
   /// ターミナル領域タップ時のコールバック
   final VoidCallback? onTap;
 
+  /// 通常モードの空白長押し（スワイプなし）で呼ばれる。
+  final VoidCallback? onBlankLongPress;
+
   /// OSC 8 リンクタップ時のコールバック（起動コーディネータへ伝搬・#12）。
   ///
   /// 行ウィジェットの recognizer / プローブ（Phase 5 #14・#15）が呼び出す。
@@ -137,8 +140,8 @@ class AnsiTextView extends ConsumerStatefulWidget {
     required this.paneWidth,
     required this.paneHeight,
     this.onKeyInput,
-    this.backgroundColor = const Color(0xFF1E1E1E),
-    this.foregroundColor = const Color(0xFFD4D4D4),
+    this.backgroundColor = const Color.fromARGB(255, 30, 30, 30),
+    this.foregroundColor = const Color.fromARGB(255, 212, 212, 212),
     this.mode = TerminalMode.normal,
     this.zoomEnabled = true,
     this.onZoomChanged,
@@ -153,6 +156,7 @@ class AnsiTextView extends ConsumerStatefulWidget {
     this.onTwoFingerSwipe,
     this.navigableDirections,
     this.onTap,
+    this.onBlankLongPress,
     this.onLinkTap,
     this.onScrollSendTicks,
   });
@@ -248,10 +252,14 @@ class AnsiTextViewState extends ConsumerState<AnsiTextView>
     _scrollDriver.attach();
   }
 
-  @override
-  void didChangeDependencies() {
-    super.didChangeDependencies();
-    _caretVisible.setVisible(TickerMode.valuesOf(context).enabled);
+  void onTerminalInput() => _caretVisible.onInput();
+
+  void _syncBlink(bool enabled) {
+    _caretVisible.setVisible(
+      enabled &&
+          TickerMode.valuesOf(context).enabled &&
+          !MediaQuery.disableAnimationsOf(context),
+    );
   }
 
   @override
@@ -394,6 +402,9 @@ class AnsiTextViewState extends ConsumerState<AnsiTextView>
   void Function(String direction)? get onArrowSwipe => widget.onArrowSwipe;
 
   @override
+  VoidCallback? get onBlankLongPress => widget.onBlankLongPress;
+
+  @override
   void Function(int ticks)? get onScrollSendTicks => widget.onScrollSendTicks;
 
   @override
@@ -440,6 +451,11 @@ class AnsiTextViewState extends ConsumerState<AnsiTextView>
     // select 専用（4 経路分離・D12）: テキスト選択は選択モードのみ。
     // scrollSend はここに含まれない（SelectionArea 非配置）。
     final isSelectMode = widget.mode == TerminalMode.select;
+    _syncBlink(
+      settings.showTerminalCursor &&
+          widget.mode == TerminalMode.normal &&
+          _resolvedCaret.draw,
+    );
 
     return LayoutBuilder(
       builder: (context, constraints) {

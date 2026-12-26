@@ -1,6 +1,11 @@
 import 'package:flutter/material.dart';
 
 import '../../../l10n/l10n_ext.dart';
+import '../../../theme/mux_tokens.dart';
+import '../../../widgets/mux_badge.dart';
+import '../../../widgets/mux_press.dart';
+import '../../../widgets/mux_row.dart';
+import '../../../widgets/mux_sheet.dart';
 
 /// 接続一覧のタイルWidget
 class ConnectionTile extends StatelessWidget {
@@ -27,56 +32,67 @@ class ConnectionTile extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return ListTile(
-      leading: CircleAvatar(
-        backgroundColor: isConnected
-            ? Colors.green
-            : Theme.of(context).colorScheme.surfaceContainerHighest,
-        child: Icon(
-          Icons.computer,
-          color: isConnected
-              ? Colors.white
-              : Theme.of(context).colorScheme.onSurfaceVariant,
-        ),
-      ),
-      title: Text(name),
-      subtitle: Text('$username@$host:$port'),
-      trailing: PopupMenuButton<String>(
-        onSelected: (value) {
-          switch (value) {
-            case 'edit':
-              onEdit?.call();
-            case 'delete':
-              onDelete?.call();
-          }
-        },
-        itemBuilder: (context) => [
-          PopupMenuItem(
-            value: 'edit',
-            child: Row(
-              children: [
-                const Icon(Icons.edit),
-                const SizedBox(width: 8),
-                Text(context.l10n.connEdit),
-              ],
-            ),
-          ),
-          PopupMenuItem(
-            value: 'delete',
-            child: Row(
-              children: [
-                const Icon(Icons.delete, color: Colors.red),
-                const SizedBox(width: 8),
-                Text(
-                  context.l10n.connDelete,
-                  style: const TextStyle(color: Colors.red),
-                ),
-              ],
+    final tokens = context.mux;
+    return MuxRow(
+      leading: const Icon(Icons.computer),
+      title: name,
+      subtitle: '$username@$host:$port',
+      onTap: onTap,
+      trailing: Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          MuxStatusDot(tone: isConnected ? MuxTone.ok : MuxTone.muted),
+          const SizedBox(width: MuxSpacing.gapSm),
+          SizedBox(
+            width: MuxSizes.ctlH,
+            height: MuxSizes.ctlH,
+            child: Center(
+              child: MuxPress(
+                borderRadius: MuxRadii.rCtl,
+                semanticLabel: MaterialLocalizations.of(
+                  context,
+                ).showMenuTooltip,
+                onTap: () => _showActions(context),
+                child: Icon(Icons.more_vert, size: 19, color: tokens.t2),
+              ),
             ),
           ),
         ],
       ),
-      onTap: onTap,
     );
+  }
+
+  Future<void> _showActions(BuildContext context) async {
+    final l10n = context.l10n;
+    final action = await showMuxSheet<String>(
+      context,
+      builder: (sheetContext, controller) => MuxSheet(
+        padding: EdgeInsets.zero,
+        child: SafeArea(
+          top: false,
+          child: MuxSection(
+            children: [
+              MuxRow(
+                leading: const Icon(Icons.edit),
+                title: l10n.connEdit,
+                onTap: () => controller.close('edit'),
+              ),
+              MuxRow(
+                leading: const Icon(Icons.delete),
+                title: l10n.connDelete,
+                destructive: true,
+                onTap: () => controller.close('delete'),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+    switch (action) {
+      case 'edit':
+        onEdit?.call();
+      case 'delete':
+        onDelete?.call();
+    }
   }
 }

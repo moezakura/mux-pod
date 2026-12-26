@@ -5,6 +5,7 @@ import 'package:flutter_muxpod/screens/terminal/terminal_screen.dart';
 import 'package:flutter_muxpod/screens/terminal/widgets/ansi_text_view.dart';
 
 import '../../helpers/terminal_test_scaffold.dart';
+import 'helpers/terminal_mux_sheet_pumps.dart';
 
 void main() {
   group('TerminalScreen public contracts', () {
@@ -89,11 +90,10 @@ void main() {
     ) async {
       await TerminalTestScaffold.pumpTerminalScreen(tester);
 
-      await tester.tap(find.text('mysession'));
-      await tester.pumpAndSettle();
+      await openSessionSelectorViaPaneTabSheet(tester);
       expect(find.text('Select Session'), findsOneWidget);
       await tester.tapAt(const Offset(20, 100));
-      await tester.pumpAndSettle();
+      await pumpMuxSheetClosed(tester);
 
       await tester.tap(find.text('shell'));
       await tester.pumpAndSettle();

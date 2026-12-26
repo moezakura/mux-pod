@@ -103,6 +103,9 @@ class HerdrDisplayData {
 }
 
 /// pane indicator（右上ミニマップ）の描画データ。
+///
+/// [MultiplexerPane.==] は id のみ比較するため、値等価性は描画入力
+/// （active pane と各 pane の id・矩形）で明示的に判定する。
 class HerdrPaneIndicatorData {
   /// 描画する pane 一覧（共通 domain 型）。
   final List<MultiplexerPane> panes;
@@ -111,6 +114,36 @@ class HerdrPaneIndicatorData {
   final String? activePaneId;
 
   const HerdrPaneIndicatorData({required this.panes, this.activePaneId});
+
+  @override
+  bool operator ==(Object other) {
+    if (identical(this, other)) return true;
+    if (other is! HerdrPaneIndicatorData ||
+        other.activePaneId != activePaneId ||
+        other.panes.length != panes.length) {
+      return false;
+    }
+    for (var i = 0; i < panes.length; i++) {
+      final a = panes[i];
+      final b = other.panes[i];
+      if (a.id != b.id ||
+          a.left != b.left ||
+          a.top != b.top ||
+          a.width != b.width ||
+          a.height != b.height) {
+        return false;
+      }
+    }
+    return true;
+  }
+
+  @override
+  int get hashCode => Object.hash(
+    activePaneId,
+    Object.hashAll(
+      panes.map((p) => Object.hash(p.id, p.left, p.top, p.width, p.height)),
+    ),
+  );
 }
 
 /// スナップショット解決の結果（表示対象 pane + 属する workspace/tab の実値）。

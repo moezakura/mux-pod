@@ -2,7 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:highlight/highlight.dart';
 import 'package:highlight/languages/all.dart';
 
-import 'design_colors.dart';
+import 'mux_tokens.dart';
 
 /// Markdown コードブロックのシンタックスハイライトを担うテーマ部品。
 ///
@@ -20,8 +20,7 @@ import 'design_colors.dart';
 /// 割り切る（UI ジャンク / ANR 回避）。
 ///
 /// ## 色（Pattern Map）
-/// 色は DesignColors のみを使用する（インライン HEX 禁止）。ライトテーマは
-/// 配色を黒方向へ暗色化（[Color.lerp]）してコントラストを確保する。
+/// 配色は [MuxTokens] のライト／ダーク定義から取得する。
 class MarkdownHighlighter {
   MarkdownHighlighter({required this.isDark});
 
@@ -115,39 +114,36 @@ class MarkdownHighlighter {
     return map[className];
   }
 
-  /// ダークテーマの配色（DesignColors ベース）。
-  static const Map<String, Color> _darkColors = {
-    'comment': DesignColors.textMuted,
-    'keyword': DesignColors.terminalMagenta,
-    'selector-tag': DesignColors.terminalMagenta,
-    'doctag': DesignColors.terminalMagenta,
-    'string': DesignColors.terminalGreen,
-    'regexp': DesignColors.terminalGreen,
-    'meta': DesignColors.terminalGreen,
-    'symbol': DesignColors.terminalGreen,
-    'bullet': DesignColors.terminalGreen,
-    'template-tag': DesignColors.terminalGreen,
-    'template-variable': DesignColors.terminalGreen,
-    'number': DesignColors.terminalYellow,
-    'literal': DesignColors.terminalYellow,
-    'title': DesignColors.terminalBlue,
-    'function': DesignColors.terminalBlue,
-    'section': DesignColors.terminalBlue,
-    'name': DesignColors.terminalBlue,
-    'type': DesignColors.terminalCyan,
-    'built_in': DesignColors.terminalCyan,
-    'params': DesignColors.terminalCyan,
-    'attr': DesignColors.warning,
-    'attribute': DesignColors.warning,
-    'variable': DesignColors.warning,
-    'property': DesignColors.warning,
-    'addition': DesignColors.success,
-    'deletion': DesignColors.error,
-  };
+  static final Map<String, Color> _darkColors = _buildPalette(MuxTokens.dark);
 
-  /// ライトテーマの配色（ダーク配色を暗色化してコントラスト確保）。
-  static final Map<String, Color> _lightColors = {
-    for (final entry in _darkColors.entries)
-      entry.key: Color.lerp(entry.value, Colors.black, 0.25)!,
+  static final Map<String, Color> _lightColors = _buildPalette(MuxTokens.light);
+
+  static Map<String, Color> _buildPalette(MuxTokens tokens) => {
+    'comment': tokens.t2,
+    'keyword': tokens.liveInk,
+    'selector-tag': tokens.liveInk,
+    'doctag': tokens.liveInk,
+    'string': tokens.okInk,
+    'regexp': tokens.okInk,
+    'meta': tokens.okInk,
+    'symbol': tokens.okInk,
+    'bullet': tokens.okInk,
+    'template-tag': tokens.okInk,
+    'template-variable': tokens.okInk,
+    'number': tokens.warnInk,
+    'literal': tokens.warnInk,
+    'title': tokens.accentInk,
+    'function': tokens.accentInk,
+    'section': tokens.accentInk,
+    'name': tokens.accentInk,
+    'type': tokens.accentInk,
+    'built_in': tokens.accentInk,
+    'params': tokens.accentInk,
+    'attr': tokens.warnInk,
+    'attribute': tokens.warnInk,
+    'variable': tokens.warnInk,
+    'property': tokens.warnInk,
+    'addition': tokens.okInk,
+    'deletion': tokens.badInk,
   };
 }

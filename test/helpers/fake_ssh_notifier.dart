@@ -14,7 +14,9 @@ class FakeSshNotifier extends SshNotifier {
 
   Connection? lastConnectConnection;
   SshConnectOptions? lastConnectOptions;
+  int connectWithoutShellCalls = 0;
   int reconnectCalls = 0;
+  int verifyOrReconnectCalls = 0;
   bool reconnectResult = false;
 
   @override
@@ -46,6 +48,7 @@ class FakeSshNotifier extends SshNotifier {
     Connection connection,
     SshConnectOptions options,
   ) async {
+    connectWithoutShellCalls++;
     lastConnectConnection = connection;
     lastConnectOptions = options;
     client ??= FakeSshClient();
@@ -79,7 +82,9 @@ class FakeSshNotifier extends SshNotifier {
   Future<void> disconnect() async {
     await client?.dispose();
     client = null;
-    state = state.copyWith(connectionState: SshConnectionState.disconnected);
+    if (ref.mounted) {
+      state = state.copyWith(connectionState: SshConnectionState.disconnected);
+    }
   }
 
   @override
@@ -91,4 +96,9 @@ class FakeSshNotifier extends SshNotifier {
 
   @override
   Future<bool> reconnectNow() async => false;
+
+  @override
+  Future<void> verifyOrReconnect() async {
+    verifyOrReconnectCalls++;
+  }
 }

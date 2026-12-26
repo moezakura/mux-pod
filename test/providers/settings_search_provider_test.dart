@@ -13,6 +13,7 @@
 // - 空クエリ空リスト / ゲート項目（Overlay Position）ヒット
 library;
 
+import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -21,6 +22,7 @@ import 'package:flutter_muxpod/l10n/l10n_lookup.dart';
 import 'package:flutter_muxpod/providers/settings_provider.dart';
 import 'package:flutter_muxpod/screens/settings/search/settings_search_provider.dart';
 import 'package:flutter_muxpod/screens/settings/settings_category.dart';
+import 'package:flutter_muxpod/screens/settings/settings_row_keys.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 void main() {
@@ -29,6 +31,7 @@ void main() {
   late ProviderContainer container;
 
   setUp(() async {
+    debugDefaultTargetPlatformOverride = TargetPlatform.android;
     SharedPreferences.setMockInitialValues({});
     // settingsProvider.build()/_loadSettings() の SystemChrome 呼び出しを no-op 化
     TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
@@ -43,6 +46,7 @@ void main() {
 
   tearDown(() {
     container.dispose();
+    debugDefaultTargetPlatformOverride = null;
     TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
         .setMockMethodCallHandler(SystemChannels.platform, null);
     // l10n 言語キャッシュが他テストへ波及しないようリセットする。
@@ -119,7 +123,7 @@ void main() {
       expect(
         systemIndex.items.length,
         45,
-      ); // Display13+Behavior13+Connection16+About3
+      ); // Display13+Behavior12+Connection17+About3
       expect(systemIndex.current, isNotNull);
       expect(systemIndex.other, isNotNull);
 
@@ -162,9 +166,14 @@ void main() {
     test('カテゴリ名マッチ: "Behavior" で Behavior カテゴリ全項目がヒット', () async {
       await setQuery('behavior');
       final ids = hitIds();
-      expect(ids.length, 13); // Behavior は3グループ+フラット1の13項目
+      expect(ids.length, 12); // Behavior は3グループ+フラット1の12項目（cjkMode は iOS のみ）
       expect(ids, contains('customButtons'));
       expect(ids, contains('invertPaneNavigation'));
+    });
+
+    test('値ラベル: "amoled" で theme がヒット', () async {
+      await setQuery('amoled');
+      expect(hitIds(), contains('theme'));
     });
 
     test('値ラベル: "auto fit" で adjustMode がヒット', () async {
@@ -175,6 +184,16 @@ void main() {
     test('値ラベル: "120" で maxRefreshRate がヒット', () async {
       await setQuery('120');
       expect(hitIds(), contains('maxRefreshRate'));
+    });
+
+    test('値ラベル: "dimming" で theme がヒット', () async {
+      await setQuery('dimming');
+      expect(hitIds(), contains('theme'));
+    });
+
+    test('値ラベル: "keepalive" で keepAliveTimeout がヒット', () async {
+      await setQuery('keepalive');
+      expect(hitIds(), contains('keepAliveTimeout'));
     });
 
     test('値ラベル: "jpeg" で imageOutputFormat がヒット', () async {
@@ -346,7 +365,60 @@ void main() {
     });
   });
 
-  group('検索対象の完全性（全45項目）', () {
+  group('CJK Mode のプラットフォーム対応', () {
+    test('Android ではインデックスに cjkMode を含めない', () {
+      final index = container.read(settingsSearchIndexProvider);
+      expect(index.items.map((e) => e.id), isNot(contains('cjkMode')));
+      expect(index.items.length, 45);
+    });
+
+    test('iOS ではインデックスに cjkMode を含める', () {
+      debugDefaultTargetPlatformOverride = TargetPlatform.iOS;
+      final index = container.read(settingsSearchIndexProvider);
+      expect(index.items.map((e) => e.id), contains('cjkMode'));
+      expect(index.items.length, 46);
+    });
+
+    test('Android では "cjk" 検索で cjkMode がヒットしない', () async {
+      await setQuery('cjk');
+      expect(hitIds(), isNot(contains('cjkMode')));
+    });
+
+    test('iOS では "cjk" 検索で cjkMode がヒットする', () async {
+      debugDefaultTargetPlatformOverride = TargetPlatform.iOS;
+      await setQuery('cjk');
+      expect(hitIds(), contains('cjkMode'));
+    });
+  });
+
+  group('隠れた従属行のリビール先（settingsRevealRowId）', () {
+    test(
+      'JPEG quality / custom dimensions / overlay controls は操作行へフォールバック',
+      () {
+        expect(settingsRevealRowId('imageJpegQuality'), 'imageOutputFormat');
+        expect(settingsRevealRowId('imageMaxWidth'), 'imageResize');
+        expect(settingsRevealRowId('imageMaxHeight'), 'imageResize');
+        for (final id in [
+          'modifierKeys',
+          'specialKeys',
+          'arrowKeys',
+          'shortcutKeys',
+          'overlayPosition',
+        ]) {
+          expect(settingsRevealRowId(id), 'keyOverlay', reason: id);
+        }
+      },
+    );
+
+    test('常時表示の行は自身のまま', () {
+      expect(settingsRevealRowId('imageOutputFormat'), 'imageOutputFormat');
+      expect(settingsRevealRowId('imageResize'), 'imageResize');
+      expect(settingsRevealRowId('keyOverlay'), 'keyOverlay');
+      expect(settingsRevealRowId('clearHostKeys'), 'clearHostKeys');
+    });
+  });
+
+  group('検索対象の完全性（全45項目・Android）', () {
     test('45項目すべてが descriptor に存在しカテゴリと order が一意', () {
       final index = container.read(settingsSearchIndexProvider);
       final ids = index.items.map((e) => e.id).toList();
@@ -356,6 +428,7 @@ void main() {
         containsAll([
           'openLinksDirectly',
           'experimentalHerdrHyperlinks',
+          'keepAliveTimeout',
           'background-mobile',
           'background-wifi',
           'background-unknown',
@@ -367,7 +440,8 @@ void main() {
             index.items.where((e) => e.category == category).toList()
               ..sort((a, b) => a.orderInCategory.compareTo(b.orderInCategory));
         final orders = perCategory.map((e) => e.orderInCategory).toList();
-        expect(orders, List.generate(orders.length, (i) => i));
+        expect(orders.toSet().length, orders.length);
+        expect(orders, List.of(orders)..sort());
       }
       expect(
         index.items.where((e) => e.category == SettingsCategory.display).length,
@@ -377,13 +451,13 @@ void main() {
         index.items
             .where((e) => e.category == SettingsCategory.behavior)
             .length,
-        13,
+        12,
       );
       expect(
         index.items
             .where((e) => e.category == SettingsCategory.connection)
             .length,
-        16,
+        17,
       );
       expect(
         index.items.where((e) => e.category == SettingsCategory.about).length,

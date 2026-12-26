@@ -11,9 +11,10 @@ void main() {
   });
 
   group('SettingsPersistence キー互換', () {
-    test('45 キーの文字列が既存定義と完全互換である', () {
+    test('46 キーの文字列が既存定義と完全互換である', () {
       // テストはキー文字列直書きで検証するため、ここで互換を固定する。
       expect(SettingsPersistence.darkModeKey, 'settings_dark_mode');
+      expect(SettingsPersistence.amoledModeKey, 'settings_amoled_mode');
       expect(SettingsPersistence.fontSizeKey, 'settings_font_size');
       expect(SettingsPersistence.fontFamilyKey, 'settings_font_family');
       expect(SettingsPersistence.biometricKey, 'settings_biometric_auth');
@@ -144,6 +145,8 @@ void main() {
 
       // 代表フィールドのデフォルト値（AppSettings は == 非実装のため個別比較）。
       expect(settings.darkMode, true);
+      expect(settings.amoledMode, false);
+      expect(settings.themeMode, AppThemeMode.dark);
       expect(settings.fontSize, 14.0);
       expect(settings.language, 'system');
       expect(settings.scrollbackLines, 10000);
@@ -173,6 +176,33 @@ void main() {
       expect(settings.scrollbackLines, 5000);
       expect(settings.language, 'ja');
       expect(settings.uploadConflictPolicy, TransferConflictPolicy.autoRename);
+    });
+
+    test('AMOLED 保存時は dark と amoled を復元する', () async {
+      SharedPreferences.setMockInitialValues({
+        'settings_dark_mode': true,
+        'settings_amoled_mode': true,
+      });
+      final persistence = SettingsPersistence();
+
+      final settings = await persistence.load();
+
+      expect(settings.darkMode, isTrue);
+      expect(settings.amoledMode, isTrue);
+      expect(settings.themeMode, AppThemeMode.amoled);
+    });
+
+    test('AMOLED フラグが残っていても light 設定を優先する', () async {
+      SharedPreferences.setMockInitialValues({
+        'settings_dark_mode': false,
+        'settings_amoled_mode': true,
+      });
+      final persistence = SettingsPersistence();
+
+      final settings = await persistence.load();
+
+      expect(settings.amoledMode, isFalse);
+      expect(settings.themeMode, AppThemeMode.light);
     });
 
     test('uploadConflictPolicy の不正値は prompt にフォールバックする', () async {

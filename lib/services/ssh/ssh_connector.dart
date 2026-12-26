@@ -8,6 +8,7 @@ import '../connection_error.dart';
 import '../connection/proxy_config.dart';
 import '../keychain/secure_storage.dart';
 import 'ssh_authentication_error.dart';
+import 'ssh_close.dart';
 import 'ssh_models.dart';
 import 'ssh_proxy_tunneler.dart';
 
@@ -248,10 +249,10 @@ class SshConnector {
       // を後ろから close、非 proxy 経路なら socket を close して rethrow
       // （既存の socket リーク欠陥も同窓のため一緒に塞ぐ）。
       for (final jump in jumpClients.reversed) {
-        jump.close();
+        closeClientQuietly(jump);
       }
       if (jumpClients.isEmpty) {
-        socket.close();
+        closeSocketQuietly(socket);
       }
       rethrow;
     }

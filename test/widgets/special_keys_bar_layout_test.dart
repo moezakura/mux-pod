@@ -16,7 +16,7 @@ void main() {
         await tester.pump();
 
         expect(tester.takeException(), isNull);
-        expect(find.byType(SingleChildScrollView), findsOneWidget);
+        expect(horizontalScroller(), findsNWidgets(2));
         expect(find.text('PgUp'), findsOneWidget);
         expect(find.text('4'), findsOneWidget);
       },
@@ -45,18 +45,18 @@ void main() {
       await tester.pumpWidget(harness(directInput: true));
       await tester.pump();
 
-      expect(horizontalScroller(), findsOneWidget);
+      expect(horizontalScroller(), findsNWidgets(2));
       expect(find.text('1'), findsOneWidget);
       expect(find.text('4'), findsOneWidget);
     });
 
     testWidgets(
-      'default arrow row keeps the expanded Input button, no scroller',
+      'default arrow row keeps the Cmd input inside scrollable rows',
       (tester) async {
         await tester.pumpWidget(harness(directInput: false));
         await tester.pump();
 
-        expect(horizontalScroller(), findsNothing);
+        expect(horizontalScroller(), findsNWidgets(2));
         expect(find.text('Cmd'), findsOneWidget);
       },
     );

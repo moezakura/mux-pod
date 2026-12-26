@@ -28,7 +28,13 @@ class SessionPollEngine {
 
   /// `_pollPaneContent` の移設（C1/C7 は port 呼出）。
   Future<void> pollPaneContent() async {
-    if (!runtime.canPoll || runtime.isPolling || env.host.isDisposed) return;
+    // Route visibility can resume the timer before full SSH setup finishes.
+    if (!runtime.canPoll ||
+        runtime.isConnecting ||
+        runtime.isPolling ||
+        env.host.isDisposed) {
+      return;
+    }
     runtime.isPolling = true;
 
     try {
@@ -68,6 +74,11 @@ class SessionPollEngine {
       if (!env.host.isMounted || env.host.isDisposed) return;
 
       if (!env.herdr.isCurrentTargetIdentity(herdrIdentity)) return;
+      if (runtime.backendKind == MultiplexerBackendKind.tmux &&
+          runtime.targetSource?.currentPaneId != paneId) {
+        runtime.boostPolling();
+        return;
+      }
 
       // ポーリング契機の pane indicator 再設定（🤝#3）
       await env.herdr.refreshPaneIndicatorFromCache();
@@ -168,6 +179,9 @@ class SessionPollEngine {
       // 冒頭の接続確認）へ集約したため、ここでは再接続を試みない（#125）。
       if (runtime.backendKind == MultiplexerBackendKind.herdr) {
         await env.herdr.handlePollError(e);
+      } else {
+        // The last output in a burst may have no later event to retry it.
+        runtime.captureFailed = true;
       }
     } finally {
       runtime.isPolling = false;

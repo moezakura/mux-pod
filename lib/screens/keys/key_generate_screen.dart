@@ -5,6 +5,13 @@ import 'package:uuid/uuid.dart';
 import '../../l10n/l10n_ext.dart';
 import '../../providers/key_provider.dart';
 import '../../services/keychain/ssh_key_service.dart';
+import '../../theme/mux_tokens.dart';
+import '../../widgets/mux_badge.dart';
+import '../../widgets/mux_button.dart';
+import '../../widgets/mux_segmented_control.dart';
+import '../../widgets/mux_text_field.dart';
+import '../../widgets/mux_toast.dart';
+import '../../widgets/mux_top_bar.dart';
 
 /// SSH鍵生成画面
 class KeyGenerateScreen extends ConsumerStatefulWidget {
@@ -30,87 +37,134 @@ class _KeyGenerateScreenState extends ConsumerState<KeyGenerateScreen> {
 
   @override
   Widget build(BuildContext context) {
+    final tokens = context.mux;
+    final l10n = context.l10n;
+
     return Scaffold(
-      appBar: AppBar(title: Text(context.l10n.keyMgmtGenerateTitle)),
-      body: Form(
-        key: _formKey,
-        child: ListView(
-          padding: const EdgeInsets.all(16),
-          children: [
-            TextFormField(
-              controller: _nameController,
-              decoration: InputDecoration(
-                labelText: context.l10n.keyMgmtKeyName,
-                hintText: context.l10n.keyMgmtKeyNameHint,
-              ),
-              validator: (value) {
-                if (value == null || value.isEmpty) {
-                  return context.l10n.keyMgmtNameRequired;
-                }
-                return null;
-              },
-            ),
-            const SizedBox(height: 24),
-            Text(context.l10n.keyMgmtKeyType),
-            const SizedBox(height: 8),
-            SegmentedButton<String>(
-              segments: const [
-                ButtonSegment(value: 'ed25519', label: Text('Ed25519')),
-                ButtonSegment(value: 'rsa', label: Text('RSA')),
-              ],
-              selected: {_keyType},
-              onSelectionChanged: (selected) {
-                setState(() {
-                  _keyType = selected.first;
-                });
-              },
-            ),
-            if (_keyType == 'rsa') ...[
-              const SizedBox(height: 16),
-              Text(context.l10n.keyMgmtRsaKeySize),
-              Slider(
-                value: _rsaBits.toDouble(),
-                min: 2048,
-                max: 4096,
-                divisions: 2,
-                label: context.l10n.keyMgmtBits(_rsaBits),
-                onChanged: (value) {
-                  setState(() {
-                    _rsaBits = value.toInt();
-                  });
-                },
-              ),
-              Center(child: Text(context.l10n.keyMgmtBits(_rsaBits))),
-            ],
-            const SizedBox(height: 32),
-            FilledButton(
-              onPressed: _isGenerating ? null : _generate,
-              child: _isGenerating
-                  ? Row(
-                      mainAxisSize: MainAxisSize.min,
-                      children: [
-                        const SizedBox(
-                          width: 20,
-                          height: 20,
-                          child: CircularProgressIndicator(strokeWidth: 2),
+      appBar: MuxTopBar(
+        title: l10n.keyMgmtGenerateTitle,
+        leading: const MuxTopBarBackButton(),
+      ),
+      body: Column(
+        children: [
+          Expanded(
+            child: Form(
+              key: _formKey,
+              child: ListView(
+                padding: const EdgeInsets.fromLTRB(
+                  MuxSpacing.pagePad,
+                  MuxSpacing.pagePad,
+                  MuxSpacing.pagePad,
+                  24,
+                ),
+                children: [
+                  FormField<String>(
+                    autovalidateMode: AutovalidateMode.onUserInteraction,
+                    validator: (_) {
+                      if (_nameController.text.trim().isEmpty) {
+                        return l10n.keyMgmtNameRequired;
+                      }
+                      return null;
+                    },
+                    builder: (field) {
+                      return MuxTextField(
+                        controller: _nameController,
+                        label: l10n.keyMgmtKeyName,
+                        hintText: l10n.keyMgmtKeyNameHint,
+                        errorText: field.errorText,
+                        onChanged: field.didChange,
+                      );
+                    },
+                  ),
+                  const SizedBox(height: 24),
+                  Text(l10n.keyMgmtKeyType, style: tokens.textSection),
+                  const SizedBox(height: 8),
+                  MuxSegmentedControl(
+                    segments: [
+                      for (final type in const {
+                        'ed25519': 'Ed25519',
+                        'rsa': 'RSA',
+                      }.entries)
+                        MuxSegment(
+                          label: type.value,
+                          selected: _keyType == type.key,
+                          onTap: () => setState(() => _keyType = type.key),
                         ),
-                        if (_statusMessage != null) ...[
-                          const SizedBox(width: 12),
-                          Text(_statusMessage!),
-                        ],
+                    ],
+                  ),
+                  if (_keyType == 'rsa') ...[
+                    const SizedBox(height: 20),
+                    Text(l10n.keyMgmtRsaKeySize, style: tokens.textSection),
+                    const SizedBox(height: 8),
+                    MuxSegmentedControl(
+                      segments: [
+                        for (final bits in const [2048, 3072, 4096])
+                          MuxSegment(
+                            label: l10n.keyMgmtBits(bits),
+                            selected: _rsaBits == bits,
+                            onTap: () => setState(() => _rsaBits = bits),
+                          ),
                       ],
-                    )
-                  : Text(context.l10n.keyMgmtGenerate),
+                    ),
+                    const SizedBox(height: 10),
+                    Text(
+                      l10n.keyMgmtRsaGenerationNote,
+                      style: tokens.textMeta,
+                      textAlign: TextAlign.center,
+                    ),
+                  ],
+                ],
+              ),
             ),
-            if (_keyType == 'rsa') ...[
-              const SizedBox(height: 8),
-              Text(
-                context.l10n.keyMgmtRsaGenerationNote,
-                style: Theme.of(context).textTheme.bodySmall,
-                textAlign: TextAlign.center,
+          ),
+          _buildFoot(context),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildFoot(BuildContext context) {
+    final tokens = context.mux;
+    final l10n = context.l10n;
+    final keyboardVisible = MediaQuery.viewInsetsOf(context).bottom > 0;
+    return DecoratedBox(
+      decoration: BoxDecoration(
+        color: tokens.bg3,
+        border: Border(top: BorderSide(color: tokens.l1)),
+      ),
+      child: SafeArea(
+        top: false,
+        bottom: !keyboardVisible,
+        child: Padding(
+          padding: const EdgeInsets.fromLTRB(
+            MuxSpacing.pagePad,
+            12,
+            MuxSpacing.pagePad,
+            12,
+          ),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              if (_isGenerating && _statusMessage != null) ...[
+                Padding(
+                  padding: const EdgeInsets.only(bottom: 8),
+                  child: Text(
+                    _statusMessage!,
+                    textAlign: TextAlign.center,
+                    style: tokens.textMeta,
+                  ),
+                ),
+              ],
+              MuxButton(
+                label: l10n.keyMgmtGenerate,
+                variant: MuxButtonVariant.primary,
+                expanded: true,
+                minHeight: 50,
+                busy: _isGenerating,
+                onPressed: _generate,
               ),
             ],
-          ],
+          ),
         ),
       ),
     );
@@ -118,6 +172,7 @@ class _KeyGenerateScreenState extends ConsumerState<KeyGenerateScreen> {
 
   Future<void> _generate() async {
     if (!_formKey.currentState!.validate()) return;
+    FocusManager.instance.primaryFocus?.unfocus();
 
     setState(() {
       _isGenerating = true;
@@ -169,17 +224,18 @@ class _KeyGenerateScreenState extends ConsumerState<KeyGenerateScreen> {
 
       if (mounted) {
         Navigator.pop(context);
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text(context.l10n.keyMgmtGeneratedSuccess(name))),
+        showMuxToast(
+          context,
+          message: context.l10n.keyMgmtGeneratedSuccess(name),
+          tone: MuxTone.ok,
         );
       }
     } catch (e) {
       if (mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(
-            content: Text(context.l10n.keyMgmtGenerateFailed('$e')),
-            backgroundColor: Theme.of(context).colorScheme.error,
-          ),
+        showMuxToast(
+          context,
+          message: context.l10n.keyMgmtGenerateFailed('$e'),
+          tone: MuxTone.bad,
         );
       }
     } finally {

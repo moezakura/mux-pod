@@ -34,35 +34,41 @@ class TerminalPaneIndicatorArea extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
+    if (backendKind == MultiplexerBackendKind.herdr) {
+      return Positioned(
+        top: 8,
+        right: 8,
+        child: ValueListenableBuilder<HerdrPaneIndicatorData?>(
+          valueListenable: herdrPaneIndicatorNotifier,
+          builder: (context, data, _) {
+            if (data == null) return const SizedBox.shrink();
+            return PaneIndicatorShell(
+              panes: data.panes,
+              activePaneId: data.activePaneId,
+              onTap: onHerdrPaneIndicatorTap ?? () {},
+            );
+          },
+        ),
+      );
+    }
+    final tmuxState = ref.watch(tmuxProvider);
     return Positioned(
       top: 8,
       right: 8,
-      child: backendKind == MultiplexerBackendKind.herdr
-          ? ValueListenableBuilder<HerdrPaneIndicatorData?>(
-              valueListenable: herdrPaneIndicatorNotifier,
-              builder: (context, data, _) {
-                if (data == null) return const SizedBox.shrink();
-                return PaneIndicatorShell(
-                  panes: data.panes,
-                  activePaneId: data.activePaneId,
-                  onTap: onHerdrPaneIndicatorTap ?? () {},
-                );
-              },
-            )
-          : buildTmuxPaneIndicator(
-              tmuxActions,
-              ref.watch(tmuxProvider),
-              onTap: () => showPaneSelectorTap(
-                context,
-                tmuxActions,
-                ref.watch(tmuxProvider),
-                showResizePaneChooser: () => showResizePaneChooserTap(
-                  context,
-                  tmuxActions,
-                  ref.watch(tmuxProvider),
-                ),
-              ),
-            ),
+      child: buildTmuxPaneIndicator(
+        tmuxActions,
+        tmuxState,
+        onTap: () => showPaneSelectorTap(
+          context,
+          tmuxActions,
+          ref.read(tmuxProvider),
+          showResizePaneChooser: () => showResizePaneChooserTap(
+            context,
+            tmuxActions,
+            ref.read(tmuxProvider),
+          ),
+        ),
+      ),
     );
   }
 }
@@ -77,6 +83,7 @@ class TerminalSpecialKeysArea extends ConsumerWidget {
   final VoidCallback? onImagePickRequested;
   final void Function(CustomKeyButton)? onCustomButtonEdit;
   final VoidCallback? onManageCustomKeys;
+  final VoidCallback? onHistory;
 
   const TerminalSpecialKeysArea({
     super.key,
@@ -88,6 +95,7 @@ class TerminalSpecialKeysArea extends ConsumerWidget {
     this.onImagePickRequested,
     this.onCustomButtonEdit,
     this.onManageCustomKeys,
+    this.onHistory,
   });
 
   @override
@@ -115,6 +123,7 @@ class TerminalSpecialKeysArea extends ConsumerWidget {
       rows: customKeys.rows,
       onCustomButtonEdit: onCustomButtonEdit,
       onManageButtons: onManageCustomKeys,
+      onHistory: onHistory,
     );
   }
 }

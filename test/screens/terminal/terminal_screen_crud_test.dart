@@ -4,9 +4,12 @@ import 'package:flutter/material.dart';
 import 'package:flutter_muxpod/providers/ssh_provider.dart';
 import 'package:flutter_muxpod/providers/tmux_provider.dart';
 import 'package:flutter_muxpod/screens/terminal/terminal_screen.dart';
+import 'package:flutter_muxpod/widgets/mux_sheet.dart';
+import 'package:flutter_muxpod/widgets/mux_text_field.dart';
 
 import '../../helpers/fake_ssh_notifier.dart';
 import '../../helpers/terminal_test_scaffold.dart';
+import 'helpers/terminal_mux_sheet_pumps.dart';
 
 void main() {
   group('TerminalScreen CRUD (G1-7c)', () {
@@ -36,14 +39,24 @@ void main() {
         final client = await TerminalTestScaffold.pumpTerminalScreen(tester);
 
         await tester.tap(find.text('shell'));
-        await tester.pumpAndSettle();
-        await tester.tap(find.byTooltip('New Window'));
-        await tester.pump(const Duration(milliseconds: 250));
-        await tester.pumpAndSettle();
+        await pumpMuxSheetOpen(tester);
+        await tester.tap(
+          find.descendant(
+            of: find.byType(MuxSheet),
+            matching: find.byTooltip('New Window'),
+          ),
+        );
+        await pumpCloseThenOpen(tester);
         // .at(0)=Window Name, .at(1)=Command
-        await tester.enterText(find.byType(TextFormField).at(0), 'build');
+        await tester.enterText(
+          find.descendant(
+            of: find.byType(MuxTextField).at(0),
+            matching: find.byType(TextField),
+          ),
+          'build',
+        );
         await tester.tap(find.text('Create'));
-        await tester.pumpAndSettle();
+        await pumpMuxSheetClosed(tester);
 
         final create = client.execCommands.indexWhere(
           (c) => c.contains('new-window') && c.contains('build'),
@@ -64,15 +77,31 @@ void main() {
       final client = await TerminalTestScaffold.pumpTerminalScreen(tester);
 
       await tester.tap(find.text('shell'));
-      await tester.pumpAndSettle();
-      await tester.tap(find.byTooltip('New Window'));
-      await tester.pump(const Duration(milliseconds: 250));
-      await tester.pumpAndSettle();
+      await pumpMuxSheetOpen(tester);
+      await tester.tap(
+        find.descendant(
+          of: find.byType(MuxSheet),
+          matching: find.byTooltip('New Window'),
+        ),
+      );
+      await pumpCloseThenOpen(tester);
       // .at(0)=Window Name, .at(1)=Command
-      await tester.enterText(find.byType(TextFormField).at(0), 'deploy');
-      await tester.enterText(find.byType(TextFormField).at(1), 'make deploy');
+      await tester.enterText(
+        find.descendant(
+          of: find.byType(MuxTextField).at(0),
+          matching: find.byType(TextField),
+        ),
+        'deploy',
+      );
+      await tester.enterText(
+        find.descendant(
+          of: find.byType(MuxTextField).at(1),
+          matching: find.byType(TextField),
+        ),
+        'make deploy',
+      );
       await tester.tap(find.text('Create'));
-      await tester.pumpAndSettle();
+      await pumpMuxSheetClosed(tester);
 
       final create = client.execCommands.indexWhere(
         (c) => c.contains('new-window') && c.contains('deploy'),
@@ -99,9 +128,9 @@ void main() {
       final client = await TerminalTestScaffold.pumpTerminalScreen(tester);
 
       await tester.tap(find.text('Pane 0'));
-      await tester.pumpAndSettle();
+      await pumpMuxSheetOpen(tester);
       await tester.tap(find.text('vim').last);
-      await tester.pumpAndSettle();
+      await pumpMuxSheetClosed(tester);
 
       expect(
         client.execCommands.any(
@@ -121,13 +150,13 @@ void main() {
       final client = await TerminalTestScaffold.pumpTerminalScreen(tester);
 
       await tester.tap(find.text('Pane 0'));
-      await tester.pumpAndSettle();
+      await pumpMuxSheetOpen(tester);
       await tester.longPress(find.text('vim').last);
-      await tester.pumpAndSettle();
+      await pumpCloseThenOpen(tester);
       expect(find.text('Close Pane?'), findsOneWidget);
       expect(client.execCommands.any((c) => c.contains('kill-pane')), isFalse);
       await tester.tap(find.text('Close'));
-      await tester.pumpAndSettle();
+      await pumpMuxSheetClosed(tester);
 
       expect(
         client.execCommands.any(
@@ -142,14 +171,20 @@ void main() {
     ) async {
       final client = await TerminalTestScaffold.pumpTerminalScreen(tester);
       await tester.tap(find.text('shell'));
-      await tester.pumpAndSettle();
-      await tester.tap(find.byType(PopupMenuButton<String>));
-      await tester.pumpAndSettle();
+      await pumpMuxSheetOpen(tester);
+      await tester.tap(find.byIcon(Icons.more_vert));
+      await pumpMuxSheetOpen(tester);
       await tester.tap(find.text('Rename Window'));
-      await tester.pumpAndSettle();
-      await tester.enterText(find.byType(TextFormField), 'renamed');
+      await pumpCloseThenOpen(tester);
+      await tester.enterText(
+        find.descendant(
+          of: find.byType(MuxTextField),
+          matching: find.byType(TextField),
+        ),
+        'renamed',
+      );
       await tester.tap(find.text('Rename'));
-      await tester.pumpAndSettle();
+      await pumpMuxSheetClosed(tester);
       expect(
         client.execCommands.any(
           (c) => c.contains('rename-window') && c.contains('renamed'),
@@ -163,18 +198,18 @@ void main() {
     ) async {
       final client = await TerminalTestScaffold.pumpTerminalScreen(tester);
       await tester.tap(find.text('shell'));
-      await tester.pumpAndSettle();
-      await tester.tap(find.byType(PopupMenuButton<String>));
-      await tester.pumpAndSettle();
+      await pumpMuxSheetOpen(tester);
+      await tester.tap(find.byIcon(Icons.more_vert));
+      await pumpMuxSheetOpen(tester);
       await tester.tap(find.text('Close Window'));
-      await tester.pumpAndSettle();
+      await pumpCloseThenOpen(tester);
       expect(find.text('Close Window?'), findsOneWidget);
       expect(
         client.execCommands.any((c) => c.contains('kill-window')),
         isFalse,
       );
       await tester.tap(find.text('Close'));
-      await tester.pumpAndSettle();
+      await pumpMuxSheetClosed(tester);
       expect(client.execCommands.any((c) => c.contains('kill-window')), isTrue);
     });
 
@@ -183,12 +218,10 @@ void main() {
     ) async {
       final client = await TerminalTestScaffold.pumpTerminalScreen(tester);
 
-      // Open the session selector by tapping the active session name.
-      await tester.tap(find.text('mysession'));
-      await tester.pumpAndSettle();
+      await openSessionSelectorViaPaneTabSheet(tester);
 
       await tester.tap(find.text('other'));
-      await tester.pumpAndSettle();
+      await pumpMuxSheetClosed(tester);
 
       expect(client.execCommands.any((c) => c.contains('select-pane')), isTrue);
 
@@ -209,12 +242,11 @@ void main() {
       final notifier = container.read(sshProvider.notifier) as FakeSshNotifier;
       await notifier.disconnect();
 
-      await tester.tap(find.text('mysession'));
-      await tester.pumpAndSettle();
+      await openSessionSelectorViaPaneTabSheet(tester);
 
       // The bottom sheet still opens, so 'other' is present.
       await tester.tap(find.text('other'));
-      await tester.pumpAndSettle();
+      await pumpMuxSheetClosed(tester);
 
       expect(
         client.execCommands.any((c) => c.contains('select-pane')),

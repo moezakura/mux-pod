@@ -30,7 +30,7 @@ void main() {
       expect(
         _hasColoredTextSpan(rich.text),
         isTrue,
-        reason: 'keyword/number/string 等に DesignColors 由来の色が付く',
+        reason: 'keyword/number/string 等に MuxTokens 由来の色が付く',
       );
       // コード内容が表示される
       expect(find.textContaining('void main'), findsOneWidget);

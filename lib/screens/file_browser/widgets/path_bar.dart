@@ -1,11 +1,11 @@
 import 'package:flutter/material.dart';
 
-import '../../../theme/design_colors.dart';
+import '../../../l10n/l10n_ext.dart';
+import '../../../theme/mux_tokens.dart';
+import '../../../widgets/mux_button.dart';
+import '../../../widgets/mux_press.dart';
+import '../../../widgets/mux_text_field.dart';
 
-/// パスバー（Breadcrumb）
-///
-/// 現在のパスをセグメントとして表示し、各セグメントをタップして
-/// そのディレクトリにジャンプできる。長押しで直接パス入力モード。
 class PathBar extends StatefulWidget {
   final String currentPath;
   final ValueChanged<String> onPathSelected;
@@ -38,6 +38,28 @@ class _PathBarState extends State<PathBar> {
     }
   }
 
+  void _startEditing() {
+    _controller.text = widget.currentPath;
+    _controller.selection = TextSelection.collapsed(
+      offset: _controller.text.length,
+    );
+    setState(() => _isEditing = true);
+  }
+
+  void _cancelEditing() {
+    setState(() => _isEditing = false);
+    _controller.text = widget.currentPath;
+  }
+
+  void _submitPath() {
+    final value = _controller.text;
+    setState(() => _isEditing = false);
+    _controller.text = widget.currentPath;
+    if (value.trim().isNotEmpty && value != widget.currentPath) {
+      widget.onPathSelected(value);
+    }
+  }
+
   @override
   void dispose() {
     _controller.dispose();
@@ -46,119 +68,126 @@ class _PathBarState extends State<PathBar> {
 
   @override
   Widget build(BuildContext context) {
-    final isDark = Theme.of(context).brightness == Brightness.dark;
-    final bgColor = isDark ? DesignColors.canvasDark : DesignColors.canvasLight;
-
+    final tokens = context.mux;
     return Container(
       width: double.infinity,
-      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
-      color: bgColor,
-      child: _isEditing
-          ? _buildEditMode(context, isDark)
-          : _buildBreadcrumb(isDark),
-    );
-  }
-
-  Widget _buildBreadcrumb(bool isDark) {
-    final segments = _pathSegments(widget.currentPath);
-    final textColor = isDark
-        ? DesignColors.textSecondary
-        : DesignColors.textSecondaryLight;
-    final activeColor = isDark
-        ? DesignColors.textPrimary
-        : DesignColors.textPrimaryLight;
-
-    return GestureDetector(
-      onLongPress: () => setState(() => _isEditing = true),
-      child: SingleChildScrollView(
-        scrollDirection: Axis.horizontal,
-        reverse: true,
-        child: Row(
-          children: [
-            for (var i = 0; i < segments.length; i++) ...[
-              if (i > 0)
-                Padding(
-                  padding: const EdgeInsets.symmetric(horizontal: 2),
-                  child: Icon(Icons.chevron_right, size: 16, color: textColor),
-                ),
-              InkWell(
-                onTap: () => widget.onPathSelected(segments[i].path),
-                borderRadius: BorderRadius.circular(4),
-                child: Padding(
-                  padding: const EdgeInsets.symmetric(
-                    horizontal: 4,
-                    vertical: 2,
-                  ),
-                  child: Text(
-                    segments[i].label,
-                    style: TextStyle(
-                      fontSize: 13,
-                      color: i == segments.length - 1 ? activeColor : textColor,
-                      fontWeight: i == segments.length - 1
-                          ? FontWeight.w600
-                          : FontWeight.w400,
-                    ),
-                  ),
-                ),
-              ),
-            ],
-          ],
-        ),
+      constraints: const BoxConstraints(minHeight: MuxSizes.ctlH),
+      decoration: BoxDecoration(
+        color: tokens.bg3,
+        border: Border(bottom: BorderSide(color: tokens.l1)),
       ),
+      child: _isEditing ? _buildEditMode(context) : _buildBreadcrumb(context),
     );
   }
 
-  Widget _buildEditMode(BuildContext context, bool isDark) {
-    final borderColor = isDark
-        ? DesignColors.borderDark
-        : DesignColors.borderLight;
+  Widget _buildBreadcrumb(BuildContext context) {
+    final tokens = context.mux;
+    final l10n = context.l10n;
+    final segments = _pathSegments(widget.currentPath);
+    final lastIndex = segments.length - 1;
 
     return Row(
       children: [
         Expanded(
-          child: TextField(
-            controller: _controller,
-            autofocus: true,
-            style: TextStyle(
-              fontSize: 13,
-              color: isDark
-                  ? DesignColors.textPrimary
-                  : DesignColors.textPrimaryLight,
+          child: GestureDetector(
+            behavior: HitTestBehavior.opaque,
+            onLongPress: _startEditing,
+            child: SingleChildScrollView(
+              scrollDirection: Axis.horizontal,
+              reverse: true,
+              child: Row(
+                children: [
+                  for (var i = 0; i < segments.length; i++) ...[
+                    if (i > 0)
+                      Padding(
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: MuxSpacing.gapXs,
+                        ),
+                        child: Icon(
+                          Icons.chevron_right_rounded,
+                          size: 16,
+                          color: tokens.t4,
+                        ),
+                      ),
+                    MuxPress(
+                      borderRadius: MuxRadii.rChip,
+                      semanticLabel: segments[i].label,
+                      onTap: () => widget.onPathSelected(segments[i].path),
+                      child: ConstrainedBox(
+                        constraints: const BoxConstraints(
+                          minWidth: MuxSizes.ctlH,
+                          minHeight: MuxSizes.ctlH,
+                        ),
+                        child: Padding(
+                          padding: const EdgeInsets.symmetric(
+                            horizontal: MuxSpacing.gapSm,
+                          ),
+                          child: Center(
+                            child: Text(
+                              segments[i].label,
+                              maxLines: 1,
+                              style: tokens.textSub.copyWith(
+                                color: i == lastIndex ? tokens.t1 : tokens.t3,
+                                fontWeight: i == lastIndex
+                                    ? FontWeight.w600
+                                    : FontWeight.w400,
+                              ),
+                            ),
+                          ),
+                        ),
+                      ),
+                    ),
+                  ],
+                ],
+              ),
             ),
-            decoration: InputDecoration(
-              isDense: true,
-              contentPadding: const EdgeInsets.symmetric(
-                horizontal: 8,
-                vertical: 8,
-              ),
-              border: OutlineInputBorder(
-                borderRadius: BorderRadius.circular(8),
-                borderSide: BorderSide(color: borderColor),
-              ),
-              focusedBorder: OutlineInputBorder(
-                borderRadius: BorderRadius.circular(8),
-                borderSide: const BorderSide(color: DesignColors.primary),
-              ),
-            ),
-            onSubmitted: (value) {
-              setState(() => _isEditing = false);
-              if (value.isNotEmpty) {
-                widget.onPathSelected(value);
-              }
-            },
           ),
         ),
-        const SizedBox(width: 8),
-        IconButton(
-          icon: const Icon(Icons.close, size: 20),
-          onPressed: () {
-            setState(() => _isEditing = false);
-            _controller.text = widget.currentPath;
-          },
-          constraints: const BoxConstraints(minWidth: 32, minHeight: 32),
-          padding: EdgeInsets.zero,
+        MuxIconButton(
+          icon: Icons.edit_outlined,
+          tooltip: l10n.fileEditPath,
+          iconSize: 19,
+          onPressed: _startEditing,
         ),
       ],
+    );
+  }
+
+  Widget _buildEditMode(BuildContext context) {
+    final l10n = context.l10n;
+    return Padding(
+      padding: const EdgeInsets.symmetric(horizontal: 8),
+      child: Row(
+        children: [
+          Expanded(
+            child: MuxTextField(
+              controller: _controller,
+              autofocus: true,
+              autocorrect: false,
+              enableSuggestions: false,
+              textInputAction: TextInputAction.done,
+              contentPadding: const EdgeInsets.symmetric(
+                horizontal: MuxSpacing.gapMd,
+                vertical: MuxSpacing.gapMd,
+              ),
+              onSubmitted: (_) => _submitPath(),
+            ),
+          ),
+          const SizedBox(width: MuxSpacing.gapXs),
+          MuxIconButton(
+            icon: Icons.check,
+            tooltip: l10n.fileOpen,
+            iconSize: 20,
+            onPressed: _submitPath,
+          ),
+          MuxIconButton(
+            icon: Icons.close,
+            tooltip: l10n.appCancel,
+            iconSize: 20,
+            onPressed: _cancelEditing,
+          ),
+        ],
+      ),
     );
   }
 

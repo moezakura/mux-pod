@@ -3,6 +3,8 @@ import 'package:flutter_muxpod/l10n/app_localizations.dart';
 import 'package:flutter_muxpod/services/backend/domain/multiplexer_pane.dart';
 import 'package:flutter_muxpod/services/terminal/font_calculator.dart';
 import 'package:flutter_muxpod/widgets/dialogs/resize_dialog.dart';
+import 'package:flutter_muxpod/widgets/mux_button.dart';
+import 'package:flutter_muxpod/widgets/mux_sheet.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 // C4: HerdrResizePaneDialog（tmux と同構造の絶対値 UI）のウィジェットテスト。
@@ -63,9 +65,10 @@ void main() {
           body: Builder(
             builder: (context) => ElevatedButton(
               onPressed: () async {
-                harness.result = await showDialog<ResizeResult>(
-                  context: context,
-                  builder: (_) => HerdrResizePaneDialog(
+                harness.result = await showMuxSheet<ResizeResult>(
+                  context,
+                  initialDetent: MuxSheetDetent.large,
+                  builder: (_, _) => HerdrResizePaneDialog(
                     targetPaneId: 'w1:p1',
                     panes: panes,
                     currentCols: currentCols,
@@ -89,8 +92,12 @@ void main() {
     return harness;
   }
 
+  Finder muxButton(String label) => find.byWidgetPredicate(
+    (widget) => widget is MuxButton && widget.label == label,
+  );
+
   Future<void> tapResize(WidgetTester tester) async {
-    await tester.tap(find.widgetWithText(FilledButton, 'Resize'));
+    await tester.tap(muxButton('Resize'));
     await tester.pumpAndSettle();
   }
 
@@ -251,7 +258,7 @@ void main() {
     testWidgets('Cancel で null を返して閉じる', (tester) async {
       final harness = await openDialog(tester, panes: [p1, p2]);
 
-      await tester.tap(find.widgetWithText(TextButton, 'Cancel'));
+      await tester.tap(muxButton('Cancel'));
       await tester.pumpAndSettle();
 
       expect(harness.result, isNull);

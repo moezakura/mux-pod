@@ -1,12 +1,8 @@
 import 'package:flutter/material.dart';
-import 'package:google_fonts/google_fonts.dart';
 
-import '../../../theme/design_colors.dart';
+import '../../../theme/mux_tokens.dart';
+import '../../../widgets/mux_row.dart';
 
-/// 設定画面のセクション（グループ）見出し。
-///
-/// toUpperCase 廃止 + Semantics(header: true)（F-2・D6）。
-/// 大文字化は ja では意味がなく、セマンティクス上も見出しとして公開する。
 class SettingsSectionHeader extends StatelessWidget {
   final String title;
 
@@ -14,23 +10,52 @@ class SettingsSectionHeader extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final isDark = Theme.of(context).brightness == Brightness.dark;
     return Padding(
-      padding: const EdgeInsets.fromLTRB(16, 16, 16, 8),
+      padding: const EdgeInsets.fromLTRB(16, 22, 16, 8),
       child: Semantics(
         header: true,
-        child: Text(
-          title,
-          style: GoogleFonts.spaceGrotesk(
-            fontSize: 11,
-            fontWeight: FontWeight.w700,
-            color: isDark
-                ? DesignColors.textMuted
-                : DesignColors.textMutedLight,
-            letterSpacing: 1.5,
-          ),
-        ),
+        child: Text(title, style: context.mux.textSection),
       ),
+    );
+  }
+}
+
+class SettingsGroup extends StatelessWidget {
+  const SettingsGroup({
+    super.key,
+    this.title,
+    required this.children,
+    this.showTopDivider = true,
+    this.flatTopPadding = 8,
+    this.showDivider = true,
+    this.dividerIndent = 62,
+  });
+
+  final String? title;
+  final List<Widget> children;
+  final bool showTopDivider;
+  final double flatTopPadding;
+  final bool showDivider;
+  final double dividerIndent;
+
+  @override
+  Widget build(BuildContext context) {
+    final tokens = context.mux;
+    return Column(
+      mainAxisSize: MainAxisSize.min,
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        if (showTopDivider) Container(height: 1, color: tokens.l1),
+        if (title != null)
+          SettingsSectionHeader(title: title!)
+        else if (flatTopPadding > 0)
+          SizedBox(height: flatTopPadding),
+        MuxSection(
+          showDivider: showDivider,
+          dividerIndent: dividerIndent,
+          children: children,
+        ),
+      ],
     );
   }
 }

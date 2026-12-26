@@ -76,8 +76,15 @@ void main() {
 
     Widget buildWidget({
       KeyOverlayPosition position = KeyOverlayPosition.aboveKeyboard,
+      bool reduceMotion = false,
     }) {
       return MaterialApp(
+        builder: (context, child) => reduceMotion
+            ? MediaQuery(
+                data: MediaQuery.of(context).copyWith(disableAnimations: true),
+                child: child!,
+              )
+            : child!,
         home: Scaffold(
           body: Stack(
             children: [
@@ -101,6 +108,7 @@ void main() {
       overlayState.show('Ctrl+C');
       await tester.pump();
       expect(find.text('Ctrl+C'), findsOneWidget);
+      expect(find.byType(BackdropFilter), findsOneWidget);
     });
 
     testWidgets('hides text when state is hidden', (tester) async {
@@ -137,6 +145,36 @@ void main() {
       final positioned = tester.widget<Positioned>(find.byType(Positioned));
       expect(positioned.bottom, 8);
       expect(positioned.top, isNull);
+    });
+
+    testWidgets('overlay is excluded from accessibility semantics', (
+      tester,
+    ) async {
+      final handle = tester.ensureSemantics();
+      try {
+        await tester.pumpWidget(buildWidget());
+        overlayState.show('ESC');
+        await tester.pump();
+        expect(find.text('ESC'), findsOneWidget);
+        expect(find.bySemanticsLabel('ESC'), findsNothing);
+      } finally {
+        handle.dispose();
+      }
+    });
+
+    testWidgets('reduce motion skips the pulse scale', (tester) async {
+      await tester.pumpWidget(buildWidget(reduceMotion: true));
+      overlayState.show('ESC');
+      await tester.pump();
+      overlayState.show('ESC');
+      await tester.pump(const Duration(milliseconds: 75));
+      final scale = tester.widget<ScaleTransition>(
+        find.descendant(
+          of: find.byType(KeyOverlayWidget),
+          matching: find.byType(ScaleTransition),
+        ),
+      );
+      expect(scale.scale.value, 1.0);
     });
 
     testWidgets('position belowHeader uses top alignment', (tester) async {

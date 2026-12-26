@@ -1,6 +1,7 @@
 import 'dart:async';
 
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../providers/custom_keys_provider.dart' show customKeysProvider;
@@ -13,9 +14,12 @@ import '../../../services/backend/domain/wheel_encoder.dart'
 import '../../../services/custom_keys/custom_key_button.dart'
     show CustomKeyButton, CustomKeyStep;
 import '../../../services/tmux/pane_navigator.dart' show SwipeDirection;
-import '../../../widgets/key_overlay_widget.dart' show KeyOverlayState;
 import '../../../widgets/dialogs/custom_key_button_editor_dialog.dart'
     show CustomKeyButtonEditorDialog;
+import '../../../l10n/l10n_ext.dart';
+import '../../../widgets/key_overlay_widget.dart' show KeyOverlayState;
+import '../../../widgets/mux_sheet.dart' show MuxSheet, showMuxSheet;
+import '../../../theme/mux_tokens.dart';
 import '../widgets/ansi_terminal_model.dart' show KeyInputEvent, TerminalMode;
 import 'terminal_input_mode.dart' show ScrollModeSource, TerminalBufferedUpdate;
 import 'terminal_input_ports.dart'
@@ -319,31 +323,48 @@ class TerminalInputCoordinator {
   /// zoom リセット（ui のメニュー・Raw AnsiTextView 委譲）。
   void resetZoom() => viewport.resetZoom();
 
+  /// 履歴取得（スクロールモード・アクションシートから）。
+  Future<void> loadHistoryForScroll() => _follow.loadHistoryForScroll();
+
+  /// クリップボードのテキストを複数行送信経路で貼り付ける。
+  Future<void> pasteFromClipboard() async {
+    if (!caps.canPaste) return;
+    final data = await Clipboard.getData(Clipboard.kTextPlain);
+    final text = data?.text;
+    if (text == null || text.isEmpty) return;
+    await _keySender.sendMultilineText(text);
+  }
+
   // --- 入力ダイアログ（C8） ---
 
   /// コマンド入力ボトムシートを開く（context は保持せず引数で受ける）。
   Future<void> showInputDialog(BuildContext context) async {
     final builder = dialogBuilder;
     if (builder == null) return;
-    await showModalBottomSheet<void>(
-      context: context,
-      isScrollControlled: true,
-      shape: const RoundedRectangleBorder(
-        borderRadius: BorderRadius.vertical(top: Radius.circular(20)),
-      ),
-      builder: (sheetContext) => builder(
-        initialValue: _savedCommandInput,
-        onValueChanged: (value) {
-          // 入力内容をリアルタイムで保存。
-          _savedCommandInput = value;
-        },
-        onSend: (value) async {
-          // inventory: TERM-INPUT-008
-          await _keySender.sendMultilineText(value);
-          // 送信成功したら入力内容をクリア。
-          _savedCommandInput = '';
-          if (sheetContext.mounted) Navigator.pop(sheetContext);
-        },
+    await showMuxSheet<void>(
+      context,
+      builder: (sheetContext, controller) => MuxSheet(
+        title: sheetContext.l10n.termEnterCommand,
+        subtitle: sheetContext.l10n.termCtrlCmdEnterSend,
+        leadingIcon: Icons.keyboard_alt_outlined,
+        padding: const EdgeInsets.fromLTRB(
+          MuxSpacing.cardIn,
+          0,
+          MuxSpacing.cardIn,
+          MuxSpacing.cardIn,
+        ),
+        child: builder(
+          initialValue: _savedCommandInput,
+          onValueChanged: (value) {
+            _savedCommandInput = value;
+          },
+          onSend: (value) async {
+            // inventory: TERM-INPUT-008
+            await _keySender.sendMultilineText(value);
+            _savedCommandInput = '';
+            controller.close();
+          },
+        ),
       ),
     );
     host.showScrollToBottomButton();
@@ -355,9 +376,9 @@ class TerminalInputCoordinator {
     CustomKeyButton button,
     BuildContext context,
   ) async {
-    final result = await showDialog<(String, List<CustomKeyStep>)>(
-      context: context,
-      builder: (_) => CustomKeyButtonEditorDialog(
+    final result = await showMuxSheet<(String, List<CustomKeyStep>)>(
+      context,
+      builder: (_, _) => CustomKeyButtonEditorDialog(
         initialLabel: button.label,
         initialSteps: button.steps,
         onDelete: () =>

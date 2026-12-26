@@ -23,6 +23,7 @@ class SshReconnectPolicy {
   static const double _backoffMultiplier = 1.5;
 
   final Future<bool> Function() _reconnectAction;
+  final Future<bool> Function() _forceReconnectAction;
   final bool Function() _hasLastConnection;
   final SshState Function() _getState;
   final void Function(SshState Function(SshState)) _updateState;
@@ -46,10 +47,12 @@ class SshReconnectPolicy {
 
   SshReconnectPolicy({
     required Future<bool> Function() reconnectAction,
+    Future<bool> Function()? forceReconnectAction,
     required bool Function() hasLastConnection,
     required SshState Function() getState,
     required void Function(SshState Function(SshState)) updateState,
   }) : _reconnectAction = reconnectAction,
+       _forceReconnectAction = forceReconnectAction ?? reconnectAction,
        _hasLastConnection = hasLastConnection,
        _getState = getState,
        _updateState = updateState;
@@ -76,9 +79,15 @@ class SshReconnectPolicy {
 
     if (isOnline) {
       // オフラインからオンラインに復帰した場合
-      if (_enabled && _getState().isPaused && _getState().isReconnecting) {
+      if (_enabled && _getState().isPaused) {
         // 即座に再接続を試みる（遅延なし）
-        _updateState((s) => s.copyWith(isPaused: false, reconnectAttempt: 0));
+        _updateState(
+          (s) => s.copyWith(
+            isPaused: false,
+            isReconnecting: true,
+            reconnectAttempt: 0,
+          ),
+        );
         cancelTimer();
         // 直接reconnectConnectionを呼んで即座に再接続
         _reconnectAction();
@@ -178,7 +187,19 @@ class SshReconnectPolicy {
     if (!_enabled) return false;
     cancelTimer();
     _updateState((s) => s.copyWith(reconnectAttempt: 0, isPaused: false));
-    return _reconnectAction();
+    return _forceReconnectAction();
+  }
+
+  /// 再接続成功時に残っている古い再試行タイマーを破棄する。
+  ///
+  /// 再接続中に poll 等が別のバックオフタイマーを積んでいても、成功後に
+  /// それが発火して新しい接続を切断しないようにする。
+  void notifyReconnectSucceeded() {
+    _reconnectTimer?.cancel();
+    _reconnectTimer = null;
+    final pending = _pending;
+    _pending = null;
+    if (pending != null && !pending.isCompleted) pending.complete(true);
   }
 
   /// 再接続状態をリセット

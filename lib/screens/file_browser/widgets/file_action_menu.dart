@@ -2,147 +2,72 @@ import 'package:flutter/material.dart';
 
 import '../../../l10n/l10n_ext.dart';
 import '../../../services/sftp/file_entry.dart';
-import '../../../theme/design_colors.dart';
+import '../../../widgets/mux_row.dart';
+import '../../../widgets/mux_sheet.dart';
 
-/// ファイル/ディレクトリのアクションメニュー
 enum FileAction { open, download, rename, delete }
 
-/// アクションメニューを表示するBottomSheet
 class FileActionMenu {
-  /// .md / .markdown ファイルかどうか（合意#3）。
-  ///
-  /// [FileEntry.extension] は小文字を返すため、lowercase 変換なしで比較する。
-  /// プレビュー遷移のタップ分岐（file_browser_screen）・メニューの open 表示
-  /// の両方で共用し、判定ロジックを 1 箇所に集約する。
   static bool isMarkdown(FileEntry entry) {
     final ext = entry.extension;
     return ext == 'md' || ext == 'markdown';
   }
 
-  /// アクションメニューを表示し、選択されたアクションを返す
   static Future<FileAction?> show(BuildContext context, FileEntry entry) {
-    return showModalBottomSheet<FileAction>(
-      context: context,
-      shape: const RoundedRectangleBorder(
-        borderRadius: BorderRadius.vertical(top: Radius.circular(20)),
-      ),
-      builder: (context) => _FileActionMenuContent(entry: entry),
+    return showMuxSheet<FileAction>(
+      context,
+      builder: (sheetContext, controller) =>
+          _FileActionMenuContent(entry: entry, controller: controller),
     );
   }
 }
 
 class _FileActionMenuContent extends StatelessWidget {
   final FileEntry entry;
+  final MuxSheetController controller;
 
-  const _FileActionMenuContent({required this.entry});
+  const _FileActionMenuContent({required this.entry, required this.controller});
 
   @override
   Widget build(BuildContext context) {
-    final isDark = Theme.of(context).brightness == Brightness.dark;
-    final textColor = isDark
-        ? DesignColors.textPrimary
-        : DesignColors.textPrimaryLight;
-    final subtitleColor = isDark
-        ? DesignColors.textMuted
-        : DesignColors.textMutedLight;
+    final l10n = context.l10n;
+    final showOpen = entry.isDirectory || FileActionMenu.isMarkdown(entry);
+    final showDownload = !entry.isDirectory && !entry.isSymlink;
 
-    return SafeArea(
-      child: Padding(
-        padding: const EdgeInsets.symmetric(vertical: 16),
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            // ドラッグハンドル
-            Container(
-              width: 40,
-              height: 4,
-              decoration: BoxDecoration(
-                color: subtitleColor,
-                borderRadius: BorderRadius.circular(2),
-              ),
-            ),
-            const SizedBox(height: 16),
-
-            // ファイル情報ヘッダー
-            Padding(
-              padding: const EdgeInsets.symmetric(horizontal: 20),
-              child: Row(
-                children: [
-                  Icon(
-                    entry.isDirectory ? Icons.folder : Icons.insert_drive_file,
-                    color: entry.isDirectory
-                        ? DesignColors.secondary
-                        : subtitleColor,
-                    size: 28,
-                  ),
-                  const SizedBox(width: 12),
-                  Expanded(
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Text(
-                          entry.name,
-                          style: TextStyle(
-                            color: textColor,
-                            fontSize: 16,
-                            fontWeight: FontWeight.w600,
-                          ),
-                          overflow: TextOverflow.ellipsis,
-                        ),
-                        const SizedBox(height: 2),
-                        Text(
-                          _buildInfoText(),
-                          style: TextStyle(color: subtitleColor, fontSize: 12),
-                        ),
-                      ],
-                    ),
-                  ),
-                ],
-              ),
-            ),
-
-            const SizedBox(height: 12),
-            const Divider(height: 1),
-            const SizedBox(height: 4),
-
-            // アクション一覧
-            // open はディレクトリ・.md/.markdown のみ表示（合意#2: .md の
-            // メニュー open = プレビュー遷移。対象外ファイルは open 非表示 =
-            // ディレクトリ専用化）。rename/delete は全エントリで表示。
-            if (entry.isDirectory || FileActionMenu.isMarkdown(entry))
-              _buildActionTile(
-                context,
-                icon: Icons.folder_open,
-                label: context.l10n.fileOpen,
-                action: FileAction.open,
-                textColor: textColor,
-              ),
-            // ダウンロードはファイルのみ（ディレクトリ・シンボリックリンクは除外）
-            if (!entry.isDirectory && !entry.isSymlink)
-              _buildActionTile(
-                context,
-                icon: Icons.download,
-                label: context.l10n.fileDownload,
-                action: FileAction.download,
-                textColor: textColor,
-              ),
+    return MuxSheet(
+      title: entry.name,
+      subtitle: _buildInfoText(),
+      leadingIcon: entry.isDirectory
+          ? Icons.folder_outlined
+          : Icons.description_outlined,
+      padding: EdgeInsets.zero,
+      child: MuxSection(
+        showDivider: true,
+        children: [
+          if (showOpen)
             _buildActionTile(
-              context,
-              icon: Icons.edit,
-              label: context.l10n.fileRename,
-              action: FileAction.rename,
-              textColor: textColor,
+              icon: Icons.folder_open,
+              label: l10n.fileOpen,
+              action: FileAction.open,
             ),
+          if (showDownload)
             _buildActionTile(
-              context,
-              icon: Icons.delete_outline,
-              label: context.l10n.fileDelete,
-              action: FileAction.delete,
-              textColor: DesignColors.error,
-              iconColor: DesignColors.error,
+              icon: Icons.download,
+              label: l10n.fileDownload,
+              action: FileAction.download,
             ),
-          ],
-        ),
+          _buildActionTile(
+            icon: Icons.edit,
+            label: l10n.fileRename,
+            action: FileAction.rename,
+          ),
+          _buildActionTile(
+            icon: Icons.delete_outline,
+            label: l10n.fileDelete,
+            action: FileAction.delete,
+            destructive: true,
+          ),
+        ],
       ),
     );
   }
@@ -152,22 +77,20 @@ class _FileActionMenuContent extends StatelessWidget {
     if (!entry.isDirectory && entry.size != null) {
       parts.add(entry.formattedSize);
     }
-    return parts.join('    ');
+    return parts.join(' · ');
   }
 
-  Widget _buildActionTile(
-    BuildContext context, {
+  Widget _buildActionTile({
     required IconData icon,
     required String label,
     required FileAction action,
-    required Color textColor,
-    Color? iconColor,
+    bool destructive = false,
   }) {
-    return ListTile(
-      leading: Icon(icon, color: iconColor ?? textColor, size: 22),
-      title: Text(label, style: TextStyle(color: textColor, fontSize: 15)),
-      onTap: () => Navigator.pop(context, action),
-      contentPadding: const EdgeInsets.symmetric(horizontal: 20),
+    return MuxRow(
+      leading: Icon(icon),
+      title: label,
+      destructive: destructive,
+      onTap: () => controller.close(action),
     );
   }
 }

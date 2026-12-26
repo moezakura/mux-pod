@@ -29,15 +29,17 @@ void main() {
       await tester.tap(find.byTooltip('Resize Terminal'));
       await tester.pump();
       await tester.pump(const Duration(milliseconds: 250));
-      await tester.pump(const Duration(milliseconds: 100));
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 350));
 
       // プリセット選択 → Resize ボタンで確定（hidden TUI ブリッジ経由）。
       await tester.tap(find.text('120x40 (Wide)'));
       await tester.pump();
       await tester.tap(find.text('Resize'));
       await tester.pump();
-      await tester.pump(const Duration(milliseconds: 100));
       await tester.pump(const Duration(milliseconds: 300));
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 200));
 
       // 成功: fail closed SnackBar は出ない。
       expect(
@@ -70,7 +72,8 @@ void main() {
       await tester.tap(find.byTooltip('Resize Terminal'));
       await tester.pump();
       await tester.pump(const Duration(milliseconds: 250));
-      await tester.pump(const Duration(milliseconds: 100));
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 350));
 
       // tmux の ResizeWindowDialog と同一構成（サイズ入力行 + プリセット +
       // Cancel/Resize ボタン・グリッドプレビュー省略）+ PTY 要求サイズの文言。
@@ -90,8 +93,9 @@ void main() {
       await tester.pump();
       await tester.tap(find.text('Resize'));
       await tester.pump();
-      await tester.pump(const Duration(milliseconds: 100));
       await tester.pump(const Duration(milliseconds: 300));
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 200));
 
       // FakeSshClient では hidden TUI（managed PTY）を起動できないため、
       // HerdrResizeBridge が start 失敗 → fail closed の SnackBar を表示する。
@@ -114,12 +118,14 @@ void main() {
       await tester.tap(find.byTooltip('Resize Terminal'));
       await tester.pump();
       await tester.pump(const Duration(milliseconds: 250));
-      await tester.pump(const Duration(milliseconds: 100));
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 350));
       expect(find.text('Resize Terminal'), findsOneWidget);
 
       await tester.tap(find.text('Cancel'));
       await tester.pump();
       await tester.pump(const Duration(milliseconds: 300));
+      await tester.pump();
 
       // キャンセルは hidden TUI を起動せず resize しない（通知もなし）。
       expect(

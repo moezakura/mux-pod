@@ -8,6 +8,22 @@ import 'package:flutter_displaymode/flutter_displaymode.dart';
 /// binding 未初期化の環境（テスト等）や、プラットフォームが対応していない場合は
 /// no-op（try/catch・Android ガード）で設定値自体は保持される。
 class SettingsPlatformApplier {
+  SettingsPlatformApplier({
+    bool Function()? isAndroid,
+    Future<List<DisplayMode>> Function()? supportedModes,
+    Future<DisplayMode> Function()? activeMode,
+    Future<void> Function(DisplayMode)? setPreferredMode,
+  }) : _isAndroid = isAndroid ?? (() => Platform.isAndroid),
+       _supportedModes = supportedModes ?? (() => FlutterDisplayMode.supported),
+       _activeMode = activeMode ?? (() => FlutterDisplayMode.active),
+       _setPreferredMode =
+           setPreferredMode ?? FlutterDisplayMode.setPreferredMode;
+
+  final bool Function() _isAndroid;
+  final Future<List<DisplayMode>> Function() _supportedModes;
+  final Future<DisplayMode> Function() _activeMode;
+  final Future<void> Function(DisplayMode) _setPreferredMode;
+
   /// 画面の向き設定をプラットフォームへ適用
   Future<void> applyOrientation(String value) async {
     const portrait = [DeviceOrientation.portraitUp];
@@ -35,45 +51,53 @@ class SettingsPlatformApplier {
   }
 
   /// リフレッシュレート上限をプラットフォームへ適用（Androidのみ）。
-  /// 'auto' は最高レート、数値指定は「その値以下で最高」のモードを選ぶ。
+  /// 'auto' はシステム既定（mode 0）へ戻し、OS の可変リフレッシュ制御に任せる。
+  /// 数値指定は「その値以下で最高」のモードを選ぶ。
   /// LTPO/ProMotion パネルや iOS では効果がないことがある（最終判断はシステム）。
   Future<void> applyRefreshRate(String value) async {
-    if (!Platform.isAndroid) {
+    if (!_isAndroid()) {
       return;
     }
     try {
-      if (value == 'auto') {
-        await FlutterDisplayMode.setHighRefreshRate();
-        return;
-      }
-      final cap = double.tryParse(value);
+      final cap = value == 'auto' ? null : double.tryParse(value);
       if (cap == null) {
-        await FlutterDisplayMode.setHighRefreshRate();
+        await _setPreferredMode(DisplayMode.auto);
         return;
       }
-      final modes = await FlutterDisplayMode.supported;
+      final modes = await _supportedModes();
       if (modes.isEmpty) {
         return;
       }
-      final active = await FlutterDisplayMode.active;
-      bool ok(DisplayMode m) => m.refreshRate > 0 && m.refreshRate <= cap + 0.5;
-      // まず同一解像度で上限以下、無ければ全体から上限以下を選ぶ
-      var pool = modes
-          .where(
-            (m) =>
-                m.width == active.width && m.height == active.height && ok(m),
-          )
-          .toList();
-      if (pool.isEmpty) {
-        pool = modes.where(ok).toList();
+      final active = await _activeMode();
+      final mode = selectDisplayModeForCap(modes, active, cap);
+      if (mode == null) {
+        return;
       }
-      if (pool.isEmpty) {
-        return; // 上限以下のモードが無ければ現状維持
-      }
-      pool.sort((a, b) => b.refreshRate.compareTo(a.refreshRate));
-      await FlutterDisplayMode.setPreferredMode(pool.first);
+      await _setPreferredMode(mode);
     } catch (_) {
       // ディスプレイモード制御が使えない端末では無視
     }
   }
+}
+
+/// 上限以下のモードを選ぶ（同一解像度優先、無ければ全体から）。
+DisplayMode? selectDisplayModeForCap(
+  List<DisplayMode> modes,
+  DisplayMode active,
+  double cap,
+) {
+  bool ok(DisplayMode m) => m.refreshRate > 0 && m.refreshRate <= cap + 0.5;
+  var pool = modes
+      .where(
+        (m) => m.width == active.width && m.height == active.height && ok(m),
+      )
+      .toList();
+  if (pool.isEmpty) {
+    pool = modes.where(ok).toList();
+  }
+  if (pool.isEmpty) {
+    return null;
+  }
+  pool.sort((a, b) => b.refreshRate.compareTo(a.refreshRate));
+  return pool.first;
 }

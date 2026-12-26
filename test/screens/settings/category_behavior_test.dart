@@ -4,12 +4,21 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:flutter_muxpod/l10n/app_localizations.dart';
 import 'package:flutter_muxpod/providers/settings_provider.dart';
 import 'package:flutter_muxpod/screens/settings/settings_screen.dart';
+import 'package:flutter_muxpod/widgets/mux_row.dart';
+import 'package:flutter_muxpod/widgets/mux_sheet.dart';
+import 'package:flutter_muxpod/widgets/mux_switch.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import 'test_helpers.dart';
 
 void main() {
   group('Behavior category', () {
+    Finder toggleRow(String label) =>
+        find.ancestor(of: find.text(label), matching: find.byType(MuxRow));
+
+    Finder toggleSwitch(String label) =>
+        find.descendant(of: toggleRow(label), matching: find.byType(MuxSwitch));
+
     testWidgets('displays Key Overlay toggle', (tester) async {
       await buildSettingsApp(tester);
       await openCategory(tester, 'Behavior');
@@ -29,11 +38,10 @@ void main() {
       // Behavior は3グループ+フラット1に再編され、既定 ON のキーオーバーレイ
       // ゲート下の 'Modifier Keys' がトグル操作可能であることを確認する。
       await scrollUntilFound(tester, find.text('Modifier Keys'));
-      final tile = find.ancestor(
-        of: find.text('Modifier Keys'),
-        matching: find.byType(SwitchListTile),
-      );
-      expect(tester.widget<SwitchListTile>(tile).value, isTrue); // 既定 ON
+      final row = toggleRow('Modifier Keys');
+      final tile = toggleSwitch('Modifier Keys');
+      expect(tester.widget<MuxSwitch>(tile).value, isTrue); // 既定 ON
+      expect(row, findsOneWidget);
       expect(tile, findsOneWidget);
     });
 
@@ -58,13 +66,32 @@ void main() {
       await tester.tap(find.text('Scroll Send Input'));
       await tester.pumpAndSettle();
 
-      // SimpleDialog 内の選択肢（RadioListTile は不使用・ListTile 方式）
+      // MuxSheet choice rows with the current selection marked.
+      expect(find.byType(MuxSheet), findsOneWidget);
       expect(find.text('Wheel'), findsOneWidget);
       expect(find.text('Key'), findsOneWidget);
+      final wheelRow = find.ancestor(
+        of: find.descendant(
+          of: find.byType(MuxSheet),
+          matching: find.text('Wheel'),
+        ),
+        matching: find.byType(MuxRow),
+      );
+      final keyRow = find.ancestor(
+        of: find.descendant(
+          of: find.byType(MuxSheet),
+          matching: find.text('Key'),
+        ),
+        matching: find.byType(MuxRow),
+      );
+      expect(tester.widget<MuxRow>(wheelRow).selected, isTrue);
+      expect(tester.widget<MuxRow>(keyRow).selected, isFalse);
+      expect(find.byIcon(Icons.check_rounded), findsOneWidget);
 
-      await tester.tap(find.text('Key'));
+      await tester.tap(keyRow);
       await tester.pumpAndSettle();
 
+      expect(find.byType(MuxSheet), findsNothing);
       expect(find.text('Key (Page Up / Page Down)'), findsOneWidget);
     });
 
@@ -124,10 +151,8 @@ void main() {
       await scrollUntilFound(tester, find.text('Invert Scroll Send Direction'));
       expect(find.text('Invert Scroll Send Direction'), findsOneWidget);
 
-      final tile = find.ancestor(
-        of: find.text('Invert Scroll Send Direction'),
-        matching: find.byType(SwitchListTile),
-      );
+      expect(toggleRow('Invert Scroll Send Direction'), findsOneWidget);
+      final tile = toggleSwitch('Invert Scroll Send Direction');
       expect(tile, findsOneWidget);
     });
 
@@ -139,10 +164,8 @@ void main() {
       await scrollUntilFound(tester, find.text('Fit terminal on Scroll Send'));
       expect(find.text('Fit terminal on Scroll Send'), findsOneWidget);
 
-      final tile = find.ancestor(
-        of: find.text('Fit terminal on Scroll Send'),
-        matching: find.byType(SwitchListTile),
-      );
+      expect(toggleRow('Fit terminal on Scroll Send'), findsOneWidget);
+      final tile = toggleSwitch('Fit terminal on Scroll Send');
       expect(tile, findsOneWidget);
     });
 
@@ -153,11 +176,8 @@ void main() {
       await openCategory(tester, 'Behavior');
 
       await scrollUntilFound(tester, find.text('Fit terminal on Scroll Send'));
-      final tile = find.ancestor(
-        of: find.text('Fit terminal on Scroll Send'),
-        matching: find.byType(SwitchListTile),
-      );
-      expect(tester.widget<SwitchListTile>(tile).value, isFalse);
+      final tile = toggleSwitch('Fit terminal on Scroll Send');
+      expect(tester.widget<MuxSwitch>(tile).value, isFalse);
 
       // タップ中心が画面内に収まるよう完全に画面内へスクロール
       await tester.ensureVisible(tile);
@@ -166,7 +186,7 @@ void main() {
       await tester.tap(tile);
       await tester.pumpAndSettle();
 
-      expect(tester.widget<SwitchListTile>(tile).value, isTrue);
+      expect(tester.widget<MuxSwitch>(tile).value, isTrue);
     });
 
     // inventory: TEST-SETTINGS-UI-006
@@ -176,16 +196,13 @@ void main() {
       await openCategory(tester, 'Behavior');
 
       await scrollUntilFound(tester, find.text('Invert Scroll Send Direction'));
-      final tile = find.ancestor(
-        of: find.text('Invert Scroll Send Direction'),
-        matching: find.byType(SwitchListTile),
-      );
-      expect(tester.widget<SwitchListTile>(tile).value, isFalse);
+      final tile = toggleSwitch('Invert Scroll Send Direction');
+      expect(tester.widget<MuxSwitch>(tile).value, isFalse);
 
       await tester.tap(tile);
       await tester.pumpAndSettle();
 
-      expect(tester.widget<SwitchListTile>(tile).value, isTrue);
+      expect(tester.widget<MuxSwitch>(tile).value, isTrue);
     });
 
     testWidgets('CJK Mode toggle is hidden on non-iOS platforms', (
@@ -207,11 +224,8 @@ void main() {
       await openCategory(tester, 'Behavior');
 
       await scrollUntilFound(tester, find.text('CJK Mode'));
-      final tile = find.ancestor(
-        of: find.text('CJK Mode'),
-        matching: find.byType(SwitchListTile),
-      );
-      expect(tester.widget<SwitchListTile>(tile).value, isFalse);
+      final tile = toggleSwitch('CJK Mode');
+      expect(tester.widget<MuxSwitch>(tile).value, isFalse);
 
       await tester.ensureVisible(tile);
       await tester.pumpAndSettle();
@@ -219,7 +233,7 @@ void main() {
       await tester.tap(tile);
       await tester.pumpAndSettle();
 
-      expect(tester.widget<SwitchListTile>(tile).value, isTrue);
+      expect(tester.widget<MuxSwitch>(tile).value, isTrue);
       final prefs = await SharedPreferences.getInstance();
       expect(prefs.getBool('settings_cjk_mode'), isTrue);
     });
@@ -236,13 +250,11 @@ void main() {
           tester,
           find.text('Keep Keyboard Open on Enter'),
         );
-        final tile = find.ancestor(
-          of: find.text('Keep Keyboard Open on Enter'),
-          matching: find.byType(SwitchListTile),
-        );
+        expect(toggleRow('Keep Keyboard Open on Enter'), findsOneWidget);
+        final tile = toggleSwitch('Keep Keyboard Open on Enter');
         expect(tile, findsOneWidget);
         // デフォルトは OFF
-        expect(tester.widget<SwitchListTile>(tile).value, isFalse);
+        expect(tester.widget<MuxSwitch>(tile).value, isFalse);
 
         await tester.ensureVisible(tile);
         await tester.pumpAndSettle();
@@ -250,7 +262,7 @@ void main() {
         await tester.tap(tile);
         await tester.pumpAndSettle();
 
-        expect(tester.widget<SwitchListTile>(tile).value, isTrue);
+        expect(tester.widget<MuxSwitch>(tile).value, isTrue);
         final prefs = await SharedPreferences.getInstance();
         expect(prefs.getBool('settings_keep_keyboard_on_enter'), isTrue);
       },
@@ -267,12 +279,10 @@ void main() {
           tester,
           find.text('Keep Keyboard Open on Enter'),
         );
-        final tile = find.ancestor(
-          of: find.text('Keep Keyboard Open on Enter'),
-          matching: find.byType(SwitchListTile),
-        );
+        expect(toggleRow('Keep Keyboard Open on Enter'), findsOneWidget);
+        final tile = toggleSwitch('Keep Keyboard Open on Enter');
         expect(tile, findsOneWidget);
-        expect(tester.widget<SwitchListTile>(tile).value, isFalse);
+        expect(tester.widget<MuxSwitch>(tile).value, isFalse);
 
         await tester.ensureVisible(tile);
         await tester.pumpAndSettle();
@@ -280,7 +290,7 @@ void main() {
         await tester.tap(tile);
         await tester.pumpAndSettle();
 
-        expect(tester.widget<SwitchListTile>(tile).value, isTrue);
+        expect(tester.widget<MuxSwitch>(tile).value, isTrue);
         final prefs = await SharedPreferences.getInstance();
         expect(prefs.getBool('settings_keep_keyboard_on_enter'), isTrue);
       },
@@ -299,8 +309,8 @@ void main() {
       expect(find.text('Modifier Keys'), findsOneWidget);
       expect(find.text('Overlay Position'), findsOneWidget);
 
-      // OFF にトグル（見出しと同名のため SwitchListTile で特定）
-      final koSwitch = find.widgetWithText(SwitchListTile, 'Key Overlay');
+      // OFF にトグル（見出しと同名のため MuxRow 内の Switch で特定）
+      final koSwitch = toggleSwitch('Key Overlay');
       await tester.ensureVisible(koSwitch);
       await tester.pumpAndSettle();
       await tester.tap(koSwitch);
@@ -316,11 +326,8 @@ void main() {
       expect(find.text('Overlay Position'), findsNothing);
 
       // 再び ON → 表示に戻る
-      await scrollUntilFound(
-        tester,
-        find.widgetWithText(SwitchListTile, 'Key Overlay'),
-      );
-      await tester.tap(find.widgetWithText(SwitchListTile, 'Key Overlay'));
+      await scrollUntilFound(tester, toggleSwitch('Key Overlay'));
+      await tester.tap(toggleSwitch('Key Overlay'));
       await tester.pumpAndSettle();
       await scrollUntilFound(tester, find.text('Overlay Position'));
       expect(find.text('Overlay Position'), findsOneWidget);

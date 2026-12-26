@@ -70,13 +70,12 @@ class SshForegroundTaskService implements TransferNotificationService {
 
   bool _isInitialized = false;
   bool _isRunning = false;
-  String? _currentConnectionName;
 
   /// サービスが実行中かどうか
   bool get isRunning => _isRunning;
 
   /// 現在接続中の接続名
-  String? get currentConnectionName => _currentConnectionName;
+  String? get currentConnectionName => _terminal;
 
   /// Foreground Taskを初期化
   ///
@@ -126,6 +125,35 @@ class SshForegroundTaskService implements TransferNotificationService {
         NotificationPermission.granted;
   }
 
+  Future<void> _changes = Future.value();
+  String? _terminal;
+  AppLocalizations? _bells;
+
+  Future<T> _serialize<T>(Future<T> Function() operation) {
+    final result = _changes.then((_) => operation());
+    _changes = result.then<void>((_) {}, onError: (Object _) {});
+    return result;
+  }
+
+  Future<bool> monitorBells(AppLocalizations? labels) => _serialize(() async {
+    if (_terminal != null && _isRunning) {
+      _bells = labels;
+      return true;
+    }
+    if (labels == null) {
+      _bells = null;
+      await _stop();
+      return true;
+    }
+    final started = await _start(
+      labels.bellBackground,
+      labels.notifChannelDescription,
+      labels,
+    );
+    if (started) _bells = labels;
+    return started;
+  });
+
   /// SSH接続時にForeground Serviceを開始
   ///
   /// [l10n] 通知タイトル/本文とチャンネル名/説明の解決に使用する
@@ -135,10 +163,22 @@ class SshForegroundTaskService implements TransferNotificationService {
     required String connectionName,
     required String host,
     required AppLocalizations l10n,
-  }) async {
-    if (!Platform.isAndroid) return true;
-    if (_isRunning) return true;
+  }) => _serialize(() async {
+    final started = await _start(
+      l10n.notifSshConnectedTitle(connectionName),
+      l10n.notifHost(host),
+      l10n,
+    );
+    if (started) _terminal = connectionName;
+    return started;
+  });
 
+  Future<bool> _start(String title, String text, AppLocalizations l10n) async {
+    if (!Platform.isAndroid) return true;
+    if (_isRunning) {
+      await updateNotification(title: title, text: text);
+      return true;
+    }
     await initialize(l10n: l10n);
 
     final hasPermission = await requestPermissions();
@@ -146,11 +186,16 @@ class SshForegroundTaskService implements TransferNotificationService {
       return false;
     }
 
-    _currentConnectionName = connectionName;
+    if (await FlutterForegroundTask.isRunningService) {
+      _isRunning = true;
+      await updateNotification(title: title, text: text);
+      await setPowerLocks(cpu: _cpu, wifi: _wifi);
+      return true;
+    }
 
     final result = await FlutterForegroundTask.startService(
-      notificationTitle: l10n.notifSshConnectedTitle(connectionName),
-      notificationText: l10n.notifHost(host),
+      notificationTitle: title,
+      notificationText: text,
       callback: _startCallback,
     );
 
@@ -192,14 +237,26 @@ class SshForegroundTaskService implements TransferNotificationService {
 
   /// SSH切断時にForeground Serviceを停止
   @override
-  Future<void> stopService() async {
+  Future<void> stopService() => _serialize(() async {
+    _terminal = null;
+    final labels = _bells;
+    if (labels != null && _isRunning) {
+      await updateNotification(
+        title: labels.bellBackground,
+        text: labels.notifChannelDescription,
+      );
+      return;
+    }
+    await _stop();
+  });
+
+  Future<void> _stop() async {
     if (!Platform.isAndroid || !_isRunning) return;
 
     _isRunning = false;
     await _lockQueue.catchError((Object _) {});
     await FlutterForegroundTask.stopService();
     _appliedLocks = null;
-    _currentConnectionName = null;
   }
 
   /// サービスが実行可能か確認

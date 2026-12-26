@@ -15,6 +15,8 @@ import 'package:flutter_test/flutter_test.dart';
 
 import 'package:flutter_muxpod/screens/settings/widgets/settings_section_header.dart';
 import 'package:flutter_muxpod/screens/settings/widgets/settings_search_field.dart';
+import 'package:flutter_muxpod/widgets/mux_button.dart';
+import 'package:flutter_muxpod/widgets/mux_text_field.dart';
 
 import 'test_helpers.dart';
 
@@ -56,6 +58,27 @@ void main() {
       expect(find.text('Display'), findsOneWidget);
       expect(find.text('Behavior'), findsOneWidget);
       expect(find.text('Search settings…'), findsOneWidget);
+    });
+
+    testWidgets('search well and results survive large text', (tester) async {
+      await buildSettingsApp(tester, textScaler: const TextScaler.linear(1.6));
+
+      expect(tester.takeException(), isNull);
+      await typeQuery(tester, 'font');
+
+      expect(find.text('Font Size'), findsOneWidget);
+      expect(
+        tester
+            .getSize(
+              find.descendant(
+                of: find.byType(SettingsSearchField),
+                matching: find.byType(MuxTextField),
+              ),
+            )
+            .height,
+        greaterThanOrEqualTo(44),
+      );
+      expect(tester.takeException(), isNull);
     });
   });
 
@@ -110,7 +133,7 @@ void main() {
       expect(find.text('Try a different search term'), findsOneWidget);
 
       // 空状態のクリアボタンで一覧へ復帰
-      await tester.tap(find.widgetWithText(OutlinedButton, 'Clear search'));
+      await tester.tap(find.widgetWithText(MuxButton, 'Clear search'));
       await tester.pumpAndSettle();
       expect(find.text('Display'), findsOneWidget);
       expect(find.text('Behavior'), findsOneWidget);
@@ -203,16 +226,15 @@ void main() {
       handle.dispose();
     });
 
-    testWidgets('category body heading exposes isHeader', (tester) async {
+    testWidgets('category title is a single accessible heading', (
+      tester,
+    ) async {
       final handle = tester.ensureSemantics();
       await buildSettingsApp(tester);
       await openCategory(tester, 'Display');
 
-      // カテゴリ詳細の先頭カテゴリ名ヘッダ（Display）
-      final heading = find.descendant(
-        of: find.byType(SettingsSectionHeader),
-        matching: find.text('Display'),
-      );
+      final heading = find.text('Display');
+      expect(heading, findsOneWidget);
       expect(tester.getSemantics(heading).flagsCollection.isHeader, isTrue);
       handle.dispose();
     });

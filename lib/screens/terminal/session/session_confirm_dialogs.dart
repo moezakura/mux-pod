@@ -1,8 +1,8 @@
 // ペイン/ウィンドウの close 確認ダイアログ（UI 表示・mutation と分離）。
-import 'package:flutter/material.dart';
-
 import '../../../../providers/tmux_provider.dart';
-import '../../../../theme/design_colors.dart';
+import '../../../../widgets/mux_badge.dart';
+import '../../../../widgets/mux_sheet.dart';
+import '../../../../widgets/mux_toast.dart';
 import '../../../l10n/l10n_ext.dart';
 import 'session_env.dart';
 import 'session_runtime.dart';
@@ -22,75 +22,39 @@ class SessionConfirmDialogs {
     required bool isLastWindow,
     required void Function() onConfirm,
   }) {
-    final isDark = Theme.of(env.host.context).brightness == Brightness.dark;
-    showDialog(
-      context: env.host.context,
-      builder: (dialogContext) {
-        return AlertDialog(
-          backgroundColor: isDark
-              ? DesignColors.surfaceDark
-              : DesignColors.surfaceLight,
-          title: Text(
-            env.host.context.l10n.termClosePaneTitle,
-            style: TextStyle(
-              color: isDark
-                  ? DesignColors.textPrimary
-                  : DesignColors.textPrimaryLight,
-            ),
-          ),
-          content: Text(
-            isLastPane && isLastWindow
-                ? env.host.context.l10n.termClosePaneLastWindowLastPane
-                : isLastPane
-                ? env.host.context.l10n.termClosePaneLastPane
-                : env.host.context.l10n.termClosePaneConfirm(paneTitle),
-            style: TextStyle(
-              color: isDark
-                  ? DesignColors.textSecondary
-                  : DesignColors.textSecondaryLight,
-            ),
-          ),
-          actions: [
-            TextButton(
-              onPressed: () => Navigator.pop(dialogContext),
-              child: Text(
-                env.host.context.l10n.termCancel,
-                style: TextStyle(
-                  color: isDark
-                      ? DesignColors.textSecondary
-                      : DesignColors.textSecondaryLight,
-                ),
-              ),
-            ),
-            ElevatedButton(
-              onPressed: () {
-                Navigator.pop(dialogContext);
-                final currentWindow = env.ref.read(tmuxProvider).activeWindow;
-                if (currentWindow == null ||
-                    !currentWindow.panes.any((p) => p.id == paneId)) {
-                  if (env.host.isMounted) {
-                    ScaffoldMessenger.of(env.host.context).showSnackBar(
-                      SnackBar(
-                        content: Text(
-                          env.host.context.l10n.termPaneNoLongerExists,
-                        ),
-                      ),
-                    );
-                  }
-                  return;
-                }
-                onConfirm();
-              },
-              style: ElevatedButton.styleFrom(
-                backgroundColor: DesignColors.error,
-                foregroundColor: Colors.white,
-              ),
-              child: Text(env.host.context.l10n.termClose),
-            ),
-          ],
-        );
-      },
-    );
+    final context = env.host.context;
+    final l10n = context.l10n;
+    final message = isLastPane && isLastWindow
+        ? l10n.termClosePaneLastWindowLastPane
+        : isLastPane
+        ? l10n.termClosePaneLastPane
+        : l10n.termClosePaneConfirm(paneTitle);
+    showMuxConfirm(
+      context,
+      title: l10n.termClosePaneTitle,
+      message: message,
+      confirmLabel: l10n.termClose,
+      cancelLabel: l10n.termCancel,
+      destructive: true,
+    ).then((confirmed) {
+      if (!confirmed) return;
+      final currentWindow = env.ref.read(tmuxProvider).activeWindow;
+      if (currentWindow == null ||
+          !currentWindow.panes.any((p) => p.id == paneId)) {
+        if (env.host.isMounted) {
+          final context = env.host.context;
+          if (context.mounted) {
+            showMuxToast(
+              context,
+              message: context.l10n.termPaneNoLongerExists,
+              tone: MuxTone.warn,
+            );
+          }
+        }
+        return;
+      }
+      onConfirm();
+    });
   }
 
   /// 確認後は [onConfirm]（killWindow 実行）を呼ぶ。
@@ -101,50 +65,22 @@ class SessionConfirmDialogs {
     required bool isLastWindow,
     required void Function(bool wasActiveWindow) onConfirm,
   }) {
-    final isDark = Theme.of(env.host.context).brightness == Brightness.dark;
-    showDialog(
-      context: env.host.context,
-      builder: (dialogContext) {
-        return AlertDialog(
-          backgroundColor: isDark
-              ? DesignColors.surfaceDark
-              : DesignColors.surfaceLight,
-          title: Text(
-            env.host.context.l10n.termCloseWindowTitle,
-            style: TextStyle(color: isDark ? Colors.white : Colors.black87),
-          ),
-          content: Text(
-            isLastWindow
-                ? env.host.context.l10n.termCloseWindowLast
-                : env.host.context.l10n.termCloseWindowConfirm(windowName),
-            style: TextStyle(color: isDark ? Colors.white70 : Colors.black54),
-          ),
-          actions: [
-            TextButton(
-              onPressed: () => Navigator.pop(dialogContext),
-              child: Text(
-                env.host.context.l10n.termCancel,
-                style: TextStyle(
-                  color: isDark ? Colors.white60 : Colors.black54,
-                ),
-              ),
-            ),
-            ElevatedButton(
-              onPressed: () {
-                Navigator.pop(dialogContext);
-                final wasActive =
-                    windowIndex == env.ref.read(tmuxProvider).activeWindowIndex;
-                onConfirm(wasActive);
-              },
-              style: ElevatedButton.styleFrom(
-                backgroundColor: DesignColors.error,
-                foregroundColor: Colors.white,
-              ),
-              child: Text(env.host.context.l10n.termClose),
-            ),
-          ],
-        );
-      },
-    );
+    final context = env.host.context;
+    final l10n = context.l10n;
+    showMuxConfirm(
+      context,
+      title: l10n.termCloseWindowTitle,
+      message: isLastWindow
+          ? l10n.termCloseWindowLast
+          : l10n.termCloseWindowConfirm(windowName),
+      confirmLabel: l10n.termClose,
+      cancelLabel: l10n.termCancel,
+      destructive: true,
+    ).then((confirmed) {
+      if (!confirmed) return;
+      final wasActive =
+          windowIndex == env.ref.read(tmuxProvider).activeWindowIndex;
+      onConfirm(wasActive);
+    });
   }
 }

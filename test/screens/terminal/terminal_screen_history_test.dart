@@ -98,7 +98,7 @@ void main() {
     ) async {
       final client = await TerminalTestScaffold.pumpTerminalScreen(tester);
 
-      await tester.tap(find.byIcon(Icons.settings));
+      await tester.tap(find.byIcon(Icons.more_horiz));
       await tester.pumpAndSettle();
 
       // Switch from Normal Mode to Select Mode.
@@ -122,12 +122,12 @@ void main() {
     ) async {
       final client = await TerminalTestScaffold.pumpTerminalScreen(tester);
 
-      await tester.tap(find.byIcon(Icons.settings));
+      await tester.tap(find.byIcon(Icons.more_horiz));
       await tester.pumpAndSettle();
       await tester.tap(find.text('Select Mode'));
       await tester.pumpAndSettle();
 
-      await tester.tap(find.byIcon(Icons.settings));
+      await tester.tap(find.byIcon(Icons.more_horiz));
       await tester.pumpAndSettle();
       // 3 ListTile UI: 'Select Mode' が選択モードとして表示される。
       expect(find.text('Select Mode'), findsOneWidget);
@@ -161,7 +161,7 @@ void main() {
         );
         await tester.pump();
 
-        await tester.tap(find.byIcon(Icons.settings));
+        await tester.tap(find.byIcon(Icons.more_horiz));
         await tester.pumpAndSettle();
         expect(find.text('Select Mode'), findsOneWidget);
         await tester.tapAt(const Offset(20, 100));
@@ -178,7 +178,7 @@ void main() {
           AppLifecycleState.inactive,
         );
         await tester.pump();
-        await tester.tap(find.byIcon(Icons.settings));
+        await tester.tap(find.byIcon(Icons.more_horiz));
         await tester.pumpAndSettle();
         // 3 ListTile UI では 'Normal Mode' は常時表示のため、モード状態で検証する。
         expect(find.text('Normal Mode'), findsOneWidget);
@@ -199,7 +199,7 @@ void main() {
         final client = await TerminalTestScaffold.pumpTerminalScreen(tester);
         client.setConnected(SshConnectionState.disconnected);
 
-        await tester.tap(find.byIcon(Icons.settings));
+        await tester.tap(find.byIcon(Icons.more_horiz));
         await tester.pumpAndSettle();
 
         await tester.tap(find.text('Select Mode'));

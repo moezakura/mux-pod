@@ -2,7 +2,6 @@ import 'dart:developer' as developer;
 
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:google_fonts/google_fonts.dart';
 import 'package:uuid/uuid.dart';
 
 import '../../l10n/app_localizations.dart';
@@ -12,7 +11,11 @@ import '../../providers/key_provider.dart';
 import '../../providers/settings_provider.dart';
 import '../../services/backend/backend_type.dart';
 import '../../services/connection/proxy_config.dart' show maxProxyHops;
-import '../../theme/design_colors.dart';
+import '../../theme/mux_tokens.dart';
+import '../../widgets/mux_badge.dart';
+import '../../widgets/mux_button.dart';
+import '../../widgets/mux_toast.dart';
+import '../../widgets/mux_top_bar.dart';
 import 'connection_form_auth_section.dart';
 import 'connection_form_saver.dart';
 import 'connection_form_server_section.dart';
@@ -200,218 +203,233 @@ class _ConnectionFormScreenState extends ConsumerState<ConnectionFormScreen> {
   @override
   Widget build(BuildContext context) {
     final keysState = ref.watch(keysProvider);
+    final tokens = context.mux;
 
     return Scaffold(
+      backgroundColor: tokens.bg2,
       appBar: _buildAppBar(),
-      body: Stack(
+      body: Column(
         children: [
-          // Background grid pattern
-          Positioned.fill(
-            child: Container(
-              decoration: BoxDecoration(
-                gradient: RadialGradient(
-                  center: Alignment.topRight,
-                  radius: 1.5,
-                  colors: [
-                    DesignColors.primary.withValues(alpha: 0.1),
-                    Colors.transparent,
+          Expanded(
+            child: Form(
+              key: _formKey,
+              child: SingleChildScrollView(
+                padding: const EdgeInsets.fromLTRB(16, 12, 16, 24),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    ConnectionServerSection(
+                      nameController: _nameController,
+                      hostController: _hostController,
+                      portController: _portController,
+                      usernameController: _usernameController,
+                      multiplexerPathController: _multiplexerPathController,
+                      deepLinkIdController: _deepLinkIdController,
+                      backend: _backend,
+                      onBackendChanged: (backend) =>
+                          setState(() => _backend = backend),
+                      onHostChanged: () => setState(() {}),
+                    ),
+                    const SizedBox(height: 24),
+                    ConnectionAuthSection(
+                      keysState: keysState,
+                      isEditing: widget.isEditing,
+                      authMethod: _authMethod,
+                      selectedKeyId: _selectedKeyId,
+                      obscurePassword: _obscurePassword,
+                      passwordController: _passwordController,
+                      onAuthMethodChanged: (method) =>
+                          setState(() => _authMethod = method),
+                      onObscurePasswordChanged: () =>
+                          setState(() => _obscurePassword = !_obscurePassword),
+                      onKeySelected: (keyId) =>
+                          setState(() => _selectedKeyId = keyId),
+                    ),
+                    const SizedBox(height: 24),
+                    ConnectionProxySection(
+                      keysState: keysState,
+                      isEditing: widget.isEditing,
+                      enabled: _proxyEnabled,
+                      hopRows: List<ProxyHopRowData>.generate(
+                        _hopRows.length,
+                        (i) => ProxyHopRowData(
+                          index: i,
+                          hostController: _hopRows[i].hostController,
+                          portController: _hopRows[i].portController,
+                          usernameController: _hopRows[i].usernameController,
+                          passwordController: _hopRows[i].passwordController,
+                          authMethod: _hopRows[i].authMethod,
+                          selectedKeyId: _hopRows[i].selectedKeyId,
+                        ),
+                      ),
+                      forwardHostController: _forwardHostController,
+                      forwardPortController: _forwardPortController,
+                      onEnabledChanged: (enabled) =>
+                          setState(() => _proxyEnabled = enabled),
+                      onHopAdded: _addHopRow,
+                      onHopRemoved: _removeHopRow,
+                      onHopAuthChanged: (index, method) => setState(() {
+                        _hopRows[index].authMethod = method;
+                      }),
+                      onHopKeySelected: (index, keyId) => setState(() {
+                        _hopRows[index].selectedKeyId = keyId;
+                      }),
+                    ),
+                    const SizedBox(height: 24),
+                    ConnectionKeepaliveSection(
+                      controller: _keepaliveController,
+                    ),
                   ],
                 ),
               ),
             ),
           ),
-          // Form content
-          Form(
-            key: _formKey,
-            child: ListView(
-              padding: const EdgeInsets.fromLTRB(16, 16, 16, 120),
-              children: [
-                ConnectionServerSection(
-                  nameController: _nameController,
-                  hostController: _hostController,
-                  portController: _portController,
-                  usernameController: _usernameController,
-                  multiplexerPathController: _multiplexerPathController,
-                  deepLinkIdController: _deepLinkIdController,
-                  backend: _backend,
-                  onBackendChanged: (backend) =>
-                      setState(() => _backend = backend),
-                  onHostChanged: () => setState(() {}),
-                ),
-                const SizedBox(height: 24),
-                ConnectionAuthSection(
-                  keysState: keysState,
-                  isEditing: widget.isEditing,
-                  authMethod: _authMethod,
-                  selectedKeyId: _selectedKeyId,
-                  obscurePassword: _obscurePassword,
-                  passwordController: _passwordController,
-                  onAuthMethodChanged: (method) =>
-                      setState(() => _authMethod = method),
-                  onObscurePasswordChanged: () =>
-                      setState(() => _obscurePassword = !_obscurePassword),
-                  onKeySelected: (keyId) =>
-                      setState(() => _selectedKeyId = keyId),
-                ),
-                const SizedBox(height: 24),
-                ConnectionProxySection(
-                  keysState: keysState,
-                  isEditing: widget.isEditing,
-                  enabled: _proxyEnabled,
-                  hopRows: List<ProxyHopRowData>.generate(
-                    _hopRows.length,
-                    (i) => ProxyHopRowData(
-                      index: i,
-                      hostController: _hopRows[i].hostController,
-                      portController: _hopRows[i].portController,
-                      usernameController: _hopRows[i].usernameController,
-                      passwordController: _hopRows[i].passwordController,
-                      authMethod: _hopRows[i].authMethod,
-                      selectedKeyId: _hopRows[i].selectedKeyId,
-                    ),
-                  ),
-                  forwardHostController: _forwardHostController,
-                  forwardPortController: _forwardPortController,
-                  onEnabledChanged: (enabled) =>
-                      setState(() => _proxyEnabled = enabled),
-                  onHopAdded: _addHopRow,
-                  onHopRemoved: _removeHopRow,
-                  onHopAuthChanged: (index, method) => setState(() {
-                    _hopRows[index].authMethod = method;
-                  }),
-                  onHopKeySelected: (index, keyId) => setState(() {
-                    _hopRows[index].selectedKeyId = keyId;
-                  }),
-                ),
-                const SizedBox(height: 24),
-                ConnectionKeepaliveSection(controller: _keepaliveController),
-              ],
-            ),
-          ),
-          // Bottom action button
           _buildBottomAction(),
         ],
       ),
     );
   }
 
-  AppBar _buildAppBar() {
-    final colorScheme = Theme.of(context).colorScheme;
-    final isDark = Theme.of(context).brightness == Brightness.dark;
-    return AppBar(
-      surfaceTintColor: Colors.transparent,
-      leading: TextButton(
+  MuxTopBar _buildAppBar() {
+    final l10n = context.l10n;
+    final tokens = context.mux;
+    final maxBarWidth = MediaQuery.sizeOf(context).width * 0.30;
+    final availableLabelWidth = maxBarWidth - 12 - 22;
+    final painter = TextPainter(
+      text: TextSpan(text: l10n.connCancel, style: tokens.textBody),
+      maxLines: 1,
+      textDirection: Directionality.of(context),
+      textScaler: MediaQuery.textScalerOf(context),
+    )..layout();
+    final labelFits = painter.width <= availableLabelWidth;
+    painter.dispose();
+    return MuxTopBar(
+      title: widget.isEditing ? l10n.connEditTitle : l10n.connAddTitle,
+      leading: MuxTopBarBackButton(
+        label: labelFits ? l10n.connCancel : null,
         onPressed: () => Navigator.of(context).pop(),
-        child: Text(
-          context.l10n.connCancel,
-          style: GoogleFonts.spaceGrotesk(
-            color: isDark
-                ? DesignColors.textMuted
-                : DesignColors.textMutedLight,
-            fontWeight: FontWeight.w500,
-          ),
-        ),
       ),
-      leadingWidth: 80,
-      title: Text(
-        widget.isEditing
-            ? context.l10n.connEditTitle
-            : context.l10n.connAddTitle,
-        style: GoogleFonts.spaceGrotesk(
-          fontWeight: FontWeight.w700,
-          letterSpacing: -0.5,
-        ),
-      ),
-      centerTitle: true,
-      actions: [
-        TextButton(
-          onPressed: _isSaving ? null : _save,
-          child: _isSaving
-              ? const SizedBox(
-                  width: 20,
-                  height: 20,
-                  child: CircularProgressIndicator(strokeWidth: 2),
-                )
-              : Text(
-                  context.l10n.connSave,
-                  style: GoogleFonts.spaceGrotesk(
-                    color: colorScheme.primary,
-                    fontWeight: FontWeight.w700,
-                  ),
-                ),
-        ),
-        const SizedBox(width: 8),
-      ],
     );
   }
 
   Widget _buildBottomAction() {
-    final colorScheme = Theme.of(context).colorScheme;
-    return Positioned(
-      left: 0,
-      right: 0,
-      bottom: 0,
-      child: Container(
-        padding: const EdgeInsets.all(16),
-        decoration: BoxDecoration(
-          gradient: LinearGradient(
-            begin: Alignment.topCenter,
-            end: Alignment.bottomCenter,
-            colors: [
-              Theme.of(context).scaffoldBackgroundColor.withValues(alpha: 0),
-              Theme.of(context).scaffoldBackgroundColor,
-              Theme.of(context).scaffoldBackgroundColor,
-            ],
-          ),
-        ),
-        child: SafeArea(
-          child: SizedBox(
-            width: double.infinity,
-            height: 56,
-            child: ElevatedButton(
-              onPressed: _isTesting ? null : _testConnection,
-              style: ElevatedButton.styleFrom(
-                backgroundColor: colorScheme.primary,
-                foregroundColor: colorScheme.onPrimary,
-                shape: RoundedRectangleBorder(
-                  borderRadius: BorderRadius.circular(16),
-                ),
-                elevation: 0,
-              ),
-              child: _isTesting
-                  ? SizedBox(
-                      width: 24,
-                      height: 24,
-                      child: CircularProgressIndicator(
-                        strokeWidth: 2,
-                        color: colorScheme.onPrimary,
-                      ),
-                    )
-                  : Row(
-                      mainAxisAlignment: MainAxisAlignment.center,
-                      children: [
-                        const Icon(Icons.terminal, size: 20),
-                        const SizedBox(width: 12),
-                        Text(
-                          context.l10n.connTestConnection,
-                          style: GoogleFonts.spaceGrotesk(
-                            fontSize: 16,
-                            fontWeight: FontWeight.w700,
-                            letterSpacing: -0.5,
-                          ),
-                        ),
-                      ],
-                    ),
-            ),
-          ),
+    final tokens = context.mux;
+    final l10n = context.l10n;
+    return Container(
+      padding: const EdgeInsets.fromLTRB(
+        MuxSpacing.pagePad,
+        MuxSpacing.cardIn,
+        MuxSpacing.pagePad,
+        MuxSpacing.cardIn,
+      ),
+      decoration: BoxDecoration(
+        color: tokens.bg2,
+        border: Border(top: BorderSide(color: tokens.l1)),
+      ),
+      child: SafeArea(
+        top: false,
+        child: LayoutBuilder(
+          builder: (context, constraints) {
+            final labelStyle = tokens.textSub.copyWith(
+              fontWeight: FontWeight.w500,
+            );
+            final textScaler = MediaQuery.textScalerOf(context);
+            final direction = Directionality.of(context);
+            double measure(String label) {
+              final painter = TextPainter(
+                text: TextSpan(text: label, style: labelStyle),
+                maxLines: 1,
+                textDirection: direction,
+                textScaler: textScaler,
+              )..layout();
+              final width = painter.width;
+              painter.dispose();
+              return width;
+            }
+
+            final testWidth = measure(l10n.connTestConnection);
+            final saveWidth = measure(l10n.connSave);
+            final widest = testWidth > saveWidth ? testWidth : saveWidth;
+            final half = (constraints.maxWidth - MuxSpacing.touchGap) / 2;
+            final stack = half < widest + MuxSpacing.cardIn * 2 + 4;
+
+            final testButton = MuxButton(
+              label: l10n.connTestConnection,
+              variant: MuxButtonVariant.default_,
+              expanded: true,
+              busy: _isTesting,
+              minHeight: 50,
+              onPressed: (_isTesting || _isSaving) ? null : _testConnection,
+            );
+            final saveButton = MuxButton(
+              label: l10n.connSave,
+              variant: MuxButtonVariant.primary,
+              expanded: true,
+              busy: _isSaving,
+              minHeight: 50,
+              onPressed: (_isTesting || _isSaving) ? null : _save,
+            );
+
+            if (stack) {
+              return Column(
+                mainAxisSize: MainAxisSize.min,
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  testButton,
+                  const SizedBox(height: MuxSpacing.gapSm),
+                  saveButton,
+                ],
+              );
+            }
+            return Row(
+              children: [
+                Expanded(child: testButton),
+                const SizedBox(width: MuxSpacing.touchGap),
+                Expanded(child: saveButton),
+              ],
+            );
+          },
         ),
       ),
     );
   }
 
+  BuildContext? _firstInvalidFieldContext() {
+    BuildContext? result;
+    void visit(Element element) {
+      if (result != null) return;
+      if (element is StatefulElement) {
+        final state = element.state;
+        if (state is FormFieldState && state.hasError) {
+          result = element;
+          return;
+        }
+      }
+      element.visitChildren(visit);
+    }
+
+    _formKey.currentContext?.visitChildElements(visit);
+    return result;
+  }
+
+  Future<void> _revealFirstError() async {
+    final target = _firstInvalidFieldContext();
+    if (target == null || !mounted) return;
+    await Scrollable.ensureVisible(
+      target,
+      alignment: 0.12,
+      duration: MediaQuery.disableAnimationsOf(context)
+          ? Duration.zero
+          : const Duration(milliseconds: 220),
+      curve: MuxMotion.out,
+    );
+  }
+
   Future<void> _testConnection() async {
+    if (_isSaving || _isTesting) return;
     final l10n = context.l10n;
     if (!_formKey.currentState!.validate()) {
+      await _revealFirstError();
       return;
     }
 
@@ -452,18 +470,16 @@ class _ConnectionFormScreenState extends ConsumerState<ConnectionFormScreen> {
     }
   }
 
-  /// 接続テスト結果の SnackBar 表示（文言・色・duration は HEAD と同一）。
   void _showConnectionTestResult(
     ConnectionTestResult result,
     AppLocalizations l10n,
   ) {
     if (result.errorMessage != null) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(
-          content: Text(result.errorMessage!),
-          backgroundColor: DesignColors.error,
-          duration: const Duration(seconds: 4),
-        ),
+      showMuxToast(
+        context,
+        message: result.errorMessage!,
+        tone: MuxTone.bad,
+        duration: const Duration(seconds: 4),
       );
     } else if (_backend == BackendType.herdr) {
       final message = result.herdrReady
@@ -471,14 +487,11 @@ class _ConnectionFormScreenState extends ConsumerState<ConnectionFormScreen> {
           : l10n.connTestSuccessWarning(
               result.herdrWarning ?? l10n.connHerdrNotFound,
             );
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(
-          content: Text(message),
-          backgroundColor: result.herdrReady
-              ? DesignColors.success
-              : DesignColors.warning,
-          duration: const Duration(seconds: 3),
-        ),
+      showMuxToast(
+        context,
+        message: message,
+        tone: result.herdrReady ? MuxTone.ok : MuxTone.warn,
+        duration: const Duration(seconds: 3),
       );
     } else {
       final message = result.tmuxInstalled
@@ -486,23 +499,22 @@ class _ConnectionFormScreenState extends ConsumerState<ConnectionFormScreen> {
           : l10n.connTestSuccessWarning(
               result.tmuxWarning ?? l10n.connTmuxNotFound,
             );
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(
-          content: Text(message),
-          backgroundColor: result.tmuxInstalled
-              ? DesignColors.success
-              : DesignColors.warning,
-          duration: const Duration(seconds: 3),
-        ),
+      showMuxToast(
+        context,
+        message: message,
+        tone: result.tmuxInstalled ? MuxTone.ok : MuxTone.warn,
+        duration: const Duration(seconds: 3),
       );
     }
   }
 
   Future<void> _save() async {
+    if (_isSaving || _isTesting) return;
     developer.log('_save() called', name: 'ConnectionForm');
 
     if (!_formKey.currentState!.validate()) {
       developer.log('Form validation failed', name: 'ConnectionForm');
+      await _revealFirstError();
       return;
     }
 
@@ -558,11 +570,10 @@ class _ConnectionFormScreenState extends ConsumerState<ConnectionFormScreen> {
         stackTrace: stackTrace,
       );
       if (mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(
-            content: Text(context.l10n.connSaveError('$e')),
-            backgroundColor: DesignColors.error,
-          ),
+        showMuxToast(
+          context,
+          message: context.l10n.connSaveError('$e'),
+          tone: MuxTone.bad,
         );
       }
     } finally {

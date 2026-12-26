@@ -8,7 +8,9 @@ import '../../l10n/app_localizations.dart';
 import '../command/command_request.dart';
 import '../command/command_result.dart';
 import '../connection_error.dart';
+import '../tmux/ssh_tmux_command_executor.dart';
 import '../tmux/tmux_backend.dart';
+import '../tmux/tmux_executable_resolver.dart';
 import 'persistent_shell.dart';
 import 'ssh_authentication_error.dart';
 import 'ssh_command_executor.dart';
@@ -92,6 +94,7 @@ class SshClient implements BackendAdapter {
   /// Keep-alive（カウンタ所有者）。
   late final SshKeepAlive _keepAlive;
   bool _maintenanceEnabled = true;
+  bool get maintenanceEnabled => _maintenanceEnabled;
 
   void setMaintenanceEnabled(bool enabled) {
     if (_maintenanceEnabled == enabled) return;
@@ -100,6 +103,20 @@ class SshClient implements BackendAdapter {
       _keepAlive.start();
     } else {
       _keepAlive.stop();
+    }
+  }
+
+  /// Lightweight monitors have no persistent shell or terminal keepalive.
+  Future<bool> probeTransport() async {
+    final transport = _resourceManager.client;
+    if (transport == null || !isConnected) return false;
+    try {
+      await transport.ping().timeout(
+        Duration(seconds: keepAliveProbeTimeoutSeconds),
+      );
+      return isConnected && identical(transport, _resourceManager.client);
+    } catch (_) {
+      return false;
     }
   }
 
@@ -473,6 +490,82 @@ class SshClient implements BackendAdapter {
   @override
   Future<CommandResult> execute(CommandRequest request) =>
       _executor.execute(request);
+
+  /// Only consume output here. With `read-only`, tmux 3.8 can reject
+  /// send-keys from other channels when this is the only attached client.
+  Stream<Uint8List> watchTmuxOutput(String session) {
+    final binary = tmuxExecutor.tmuxPath ?? userExecutablePath ?? 'tmux';
+    final command =
+        '${TmuxExecutableResolver.shQuote(binary)} -C '
+        'attach-session -E -f ignore-size -t '
+        '${TmuxExecutableResolver.shQuote('=$session')}';
+    return watchCommand(command);
+  }
+
+  Stream<Uint8List> watchCommand(String command) {
+    final transport = _resourceManager.client;
+    if (transport == null || !isConnected) return const Stream.empty();
+    late final StreamController<Uint8List> output;
+    SSHSession? channel;
+    StreamSubscription<Uint8List>? stdout;
+    StreamSubscription<Uint8List>? stderr;
+    var cancelled = false;
+    late Future<void> opening;
+
+    Future<void> closeChannel(SSHSession session) async {
+      try {
+        await session.channel.close().timeout(const Duration(seconds: 2));
+      } catch (_) {
+        try {
+          session.channel.destroy();
+        } catch (_) {
+          // Already disconnected.
+        }
+      }
+    }
+
+    Future<void> open() async {
+      try {
+        final opened = await transport.execute(command);
+        if (cancelled || _resourceManager.client != transport) {
+          await closeChannel(opened);
+          unawaited(output.close());
+          return;
+        }
+        channel = opened;
+        stderr = opened.stderr.listen((_) {}, onError: output.addError);
+        stdout = opened.stdout.listen(
+          output.add,
+          onError: output.addError,
+          onDone: output.close,
+        );
+      } catch (error, stack) {
+        if (!cancelled) {
+          output.addError(error, stack);
+          unawaited(output.close());
+        }
+      }
+    }
+
+    output = StreamController<Uint8List>(
+      onListen: () {
+        opening = open();
+      },
+      onCancel: () async {
+        cancelled = true;
+        final session = channel;
+        if (session == null) {
+          // A late execute still closes its own channel after this deadline.
+          await opening.timeout(const Duration(seconds: 2), onTimeout: () {});
+          return;
+        }
+        await closeChannel(session);
+        await stdout?.cancel();
+        await stderr?.cancel();
+      },
+    );
+    return output.stream;
+  }
 
   // inventory: SSH-035
   // inventory: LEGACY-0160

@@ -6,46 +6,30 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../l10n/l10n_ext.dart';
 import '../../providers/file_browser_provider.dart';
 import '../../services/sftp/file_entry.dart';
-import '../../theme/design_colors.dart';
+import '../../widgets/mux_badge.dart';
+import '../../widgets/mux_sheet.dart';
+import '../../widgets/mux_text_field.dart';
+import '../../widgets/mux_toast.dart';
 
-/// ファイル名変更ダイアログを表示し、成功/失敗を SnackBar で通知する。
+String? _nonBlankName(String value) => value.trim().isEmpty ? null : value;
+
 Future<void> showRenameDialog(
   BuildContext context,
   WidgetRef ref,
   FileEntry entry,
 ) async {
-  final controller = TextEditingController(text: entry.name);
-  final isDark = Theme.of(context).brightness == Brightness.dark;
+  final l10n = context.l10n;
 
-  final newName = await showDialog<String>(
-    context: context,
-    builder: (context) => AlertDialog(
-      title: Text(context.l10n.fileRename),
-      content: TextField(
-        controller: controller,
-        autofocus: true,
-        decoration: InputDecoration(border: const OutlineInputBorder()),
-        style: TextStyle(
-          color: isDark
-              ? DesignColors.textPrimary
-              : DesignColors.textPrimaryLight,
-        ),
-        onSubmitted: (value) => Navigator.pop(context, value),
-      ),
-      actions: [
-        TextButton(
-          onPressed: () => Navigator.pop(context),
-          child: Text(context.l10n.appCancel),
-        ),
-        TextButton(
-          onPressed: () => Navigator.pop(context, controller.text),
-          child: Text(context.l10n.fileRenameConfirm),
-        ),
-      ],
+  final newName = await showMuxSheet<String>(
+    context,
+    builder: (sheetContext, sheetController) => _NameInputSheet(
+      title: l10n.fileRename,
+      cancelLabel: l10n.appCancel,
+      doneLabel: l10n.fileRenameConfirm,
+      initialValue: entry.name,
+      onClose: (value) => sheetController.close(value),
     ),
   );
-
-  controller.dispose();
 
   if (newName != null &&
       newName.isNotEmpty &&
@@ -55,128 +39,135 @@ Future<void> showRenameDialog(
         .read(fileBrowserProvider.notifier)
         .rename(entry, newName);
     if (context.mounted) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(
-          content: Text(
-            success
-                ? context.l10n.fileRenameSuccess
-                : context.l10n.fileRenameFailure,
-          ),
-          backgroundColor: success ? DesignColors.success : DesignColors.error,
-          behavior: SnackBarBehavior.floating,
-        ),
+      showMuxToast(
+        context,
+        message: success ? l10n.fileRenameSuccess : l10n.fileRenameFailure,
+        tone: success ? MuxTone.ok : MuxTone.bad,
       );
     }
   }
 }
 
-/// ファイル/ディレクトリ削除確認ダイアログを表示し、成功/失敗を SnackBar で通知する。
 Future<void> showDeleteConfirmDialog(
   BuildContext context,
   WidgetRef ref,
   FileEntry entry,
 ) async {
-  final confirmed = await showDialog<bool>(
-    context: context,
-    builder: (context) => AlertDialog(
-      title: Text(context.l10n.fileDeleteConfirmTitle),
-      content: Text(
-        context.l10n.fileDeleteConfirmMessage(
-          entry.isDirectory
-              ? context.l10n.fileTypeDirectory
-              : context.l10n.fileTypeFile,
-          entry.name,
-        ),
-      ),
-      actions: [
-        TextButton(
-          onPressed: () => Navigator.pop(context, false),
-          child: Text(context.l10n.appCancel),
-        ),
-        TextButton(
-          onPressed: () => Navigator.pop(context, true),
-          style: TextButton.styleFrom(foregroundColor: DesignColors.error),
-          child: Text(context.l10n.fileDelete),
-        ),
-      ],
+  final l10n = context.l10n;
+  final confirmed = await showMuxConfirm(
+    context,
+    title: l10n.fileDeleteConfirmTitle,
+    message: l10n.fileDeleteConfirmMessage(
+      entry.isDirectory ? l10n.fileTypeDirectory : l10n.fileTypeFile,
+      entry.name,
     ),
+    confirmLabel: l10n.fileDelete,
+    cancelLabel: l10n.appCancel,
+    destructive: true,
   );
 
-  if (confirmed == true && context.mounted) {
+  if (confirmed && context.mounted) {
     final success = await ref.read(fileBrowserProvider.notifier).delete(entry);
     if (context.mounted) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(
-          content: Text(
-            success
-                ? context.l10n.fileDeleteSuccess
-                : context.l10n.fileDeleteFailure,
-          ),
-          backgroundColor: success ? DesignColors.success : DesignColors.error,
-          behavior: SnackBarBehavior.floating,
-        ),
+      showMuxToast(
+        context,
+        message: success ? l10n.fileDeleteSuccess : l10n.fileDeleteFailure,
+        tone: success ? MuxTone.ok : MuxTone.bad,
       );
     }
   }
 }
 
-/// 新規フォルダ作成ダイアログを表示し、成功/失敗を SnackBar で通知する。
 Future<void> showCreateDirectoryDialog(
   BuildContext context,
   WidgetRef ref,
 ) async {
-  final controller = TextEditingController();
-  final isDark = Theme.of(context).brightness == Brightness.dark;
+  final l10n = context.l10n;
 
-  final name = await showDialog<String>(
-    context: context,
-    builder: (context) => AlertDialog(
-      title: Text(context.l10n.fileNewFolder),
-      content: TextField(
-        controller: controller,
-        autofocus: true,
-        decoration: InputDecoration(
-          hintText: context.l10n.fileFolderNameHint,
-          border: const OutlineInputBorder(),
-        ),
-        style: TextStyle(
-          color: isDark
-              ? DesignColors.textPrimary
-              : DesignColors.textPrimaryLight,
-        ),
-        onSubmitted: (value) => Navigator.pop(context, value),
-      ),
-      actions: [
-        TextButton(
-          onPressed: () => Navigator.pop(context),
-          child: Text(context.l10n.appCancel),
-        ),
-        TextButton(
-          onPressed: () => Navigator.pop(context, controller.text),
-          child: Text(context.l10n.fileCreate),
-        ),
-      ],
+  final name = await showMuxSheet<String>(
+    context,
+    builder: (sheetContext, sheetController) => _NameInputSheet(
+      title: l10n.fileNewFolder,
+      cancelLabel: l10n.appCancel,
+      doneLabel: l10n.fileCreate,
+      hintText: l10n.fileFolderNameHint,
+      initialValue: '',
+      onClose: (value) => sheetController.close(value),
     ),
   );
-
-  controller.dispose();
 
   if (name != null && name.isNotEmpty && context.mounted) {
     final success = await ref
         .read(fileBrowserProvider.notifier)
         .createDirectory(name);
     if (context.mounted) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(
-          content: Text(
-            success
-                ? context.l10n.fileCreateFolderSuccess
-                : context.l10n.fileCreateFolderFailure,
-          ),
-          backgroundColor: success ? DesignColors.success : DesignColors.error,
-          behavior: SnackBarBehavior.floating,
-        ),
+      showMuxToast(
+        context,
+        message: success
+            ? l10n.fileCreateFolderSuccess
+            : l10n.fileCreateFolderFailure,
+        tone: success ? MuxTone.ok : MuxTone.bad,
       );
     }
+  }
+}
+
+class _NameInputSheet extends StatefulWidget {
+  const _NameInputSheet({
+    required this.title,
+    required this.cancelLabel,
+    required this.doneLabel,
+    required this.initialValue,
+    required this.onClose,
+    this.hintText,
+  });
+
+  final String title;
+  final String cancelLabel;
+  final String doneLabel;
+  final String initialValue;
+  final String? hintText;
+  final ValueChanged<String?> onClose;
+
+  @override
+  State<_NameInputSheet> createState() => _NameInputSheetState();
+}
+
+class _NameInputSheetState extends State<_NameInputSheet> {
+  late final TextEditingController _controller;
+
+  @override
+  void initState() {
+    super.initState();
+    _controller = TextEditingController(text: widget.initialValue);
+  }
+
+  @override
+  void dispose() {
+    _controller.dispose();
+    super.dispose();
+  }
+
+  void _submit() => widget.onClose(_nonBlankName(_controller.text));
+
+  @override
+  Widget build(BuildContext context) {
+    return MuxSheet(
+      title: widget.title,
+      cancelLabel: widget.cancelLabel,
+      doneLabel: widget.doneLabel,
+      scrollable: false,
+      onCancel: () => widget.onClose(null),
+      onDone: _submit,
+      child: MuxTextField(
+        controller: _controller,
+        autofocus: true,
+        autocorrect: false,
+        enableSuggestions: false,
+        textInputAction: TextInputAction.done,
+        hintText: widget.hintText,
+        onSubmitted: (_) => _submit(),
+      ),
+    );
   }
 }

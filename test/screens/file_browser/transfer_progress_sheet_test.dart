@@ -103,7 +103,8 @@ void main() {
       expect(find.text('boom'), findsOneWidget);
       expect(find.text('c.bin'), findsOneWidget);
       // スキップ表記
-      expect(find.text('d.bin（Skip）'), findsOneWidget);
+      final l10n = AppLocalizations.of(tester.element(find.text('3 / 4')));
+      expect(find.text(l10n.fileSkippedLabel('d.bin')), findsOneWidget);
       expect(container.read(downloadProvider).phase, DownloadPhase.downloading);
     });
 

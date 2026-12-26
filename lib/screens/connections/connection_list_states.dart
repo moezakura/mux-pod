@@ -1,72 +1,163 @@
+import 'dart:math' as math;
+
 import 'package:flutter/material.dart';
-import 'package:google_fonts/google_fonts.dart';
 
 import '../../l10n/l10n_ext.dart';
-import '../../theme/design_colors.dart';
+import '../../theme/mux_tokens.dart';
+import '../../widgets/mux_button.dart';
+
+Widget _connectionMessageLayout({required Widget child}) {
+  return LayoutBuilder(
+    builder: (context, constraints) {
+      final minHeight = math.max(0.0, constraints.maxHeight - 48);
+      return SingleChildScrollView(
+        padding: const EdgeInsets.symmetric(horizontal: 32, vertical: 24),
+        child: ConstrainedBox(
+          constraints: BoxConstraints(minHeight: minHeight),
+          child: Center(child: child),
+        ),
+      );
+    },
+  );
+}
+
+/// 接続一覧の読み込み中スケルトン。
+Widget buildConnectionLoadingState(BuildContext context) {
+  final tokens = context.mux;
+  return Semantics(
+    label: context.l10n.connLoading,
+    liveRegion: true,
+    child: ExcludeSemantics(
+      child: ListView.separated(
+        physics: const NeverScrollableScrollPhysics(),
+        padding: const EdgeInsets.only(top: 8, bottom: 24),
+        itemCount: 5,
+        separatorBuilder: (context, index) =>
+            Container(height: 1, color: tokens.l1),
+        itemBuilder: (context, index) => const _ConnectionSkeletonRow(),
+      ),
+    ),
+  );
+}
+
+class _ConnectionSkeletonRow extends StatelessWidget {
+  const _ConnectionSkeletonRow();
+
+  @override
+  Widget build(BuildContext context) {
+    final tokens = context.mux;
+    Widget bar(double width, double height) => Container(
+      width: width,
+      height: height,
+      decoration: BoxDecoration(
+        color: tokens.fill2,
+        borderRadius: BorderRadius.circular(MuxRadii.rChip),
+      ),
+    );
+    return SizedBox(
+      height: MuxSizes.rowLg,
+      child: Padding(
+        padding: const EdgeInsets.fromLTRB(28, 8, 24, 8),
+        child: Row(
+          children: [
+            bar(20, 20),
+            const SizedBox(width: 14),
+            Expanded(
+              child: Column(
+                mainAxisAlignment: MainAxisAlignment.center,
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  FractionallySizedBox(
+                    widthFactor: 0.5,
+                    child: bar(double.infinity, 12),
+                  ),
+                  const SizedBox(height: MuxSpacing.gapSm),
+                  FractionallySizedBox(
+                    widthFactor: 0.3,
+                    child: bar(double.infinity, 10),
+                  ),
+                ],
+              ),
+            ),
+            const SizedBox(width: MuxSpacing.gapSm),
+            bar(8, 8),
+            const SizedBox(width: MuxSpacing.gapSm),
+            bar(20, 20),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+/// 接続一覧のエラー表示。
+Widget buildConnectionErrorState(
+  BuildContext context, {
+  required String error,
+  required VoidCallback onRetry,
+}) {
+  final tokens = context.mux;
+  return _connectionMessageLayout(
+    child: Column(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        Icon(Icons.error_outline, size: 48, color: tokens.bad),
+        const SizedBox(height: MuxSpacing.gapLg),
+        Text(
+          context.l10n.connLoadError,
+          textAlign: TextAlign.center,
+          style: tokens.textTitle,
+        ),
+        const SizedBox(height: MuxSpacing.gapSm),
+        Text(error, textAlign: TextAlign.center, style: tokens.textMeta),
+        const SizedBox(height: MuxSpacing.gapLg),
+        MuxButton(
+          label: context.l10n.connRetry,
+          icon: Icons.refresh,
+          variant: MuxButtonVariant.primary,
+          onPressed: onRetry,
+        ),
+      ],
+    ),
+  );
+}
 
 /// 接続一覧の「検索0件」表示。
-///
-/// 元は `ConnectionsScreen._buildNoResultsState`（private）。
-/// 検索クリアは呼出元（シェル）が [_onClearSearch] で提供する
-/// （検索状態 provider はシェルが所有するため）。
 Widget buildConnectionNoResultsState(
   BuildContext context, {
   required VoidCallback onClearSearch,
 }) {
-  final isDark = Theme.of(context).brightness == Brightness.dark;
-  final colorScheme = Theme.of(context).colorScheme;
-  return Center(
+  final tokens = context.mux;
+  return _connectionMessageLayout(
     child: Column(
-      mainAxisAlignment: MainAxisAlignment.center,
+      mainAxisSize: MainAxisSize.min,
       children: [
         Container(
-          padding: const EdgeInsets.all(24),
+          width: 64,
+          height: 64,
           decoration: BoxDecoration(
-            color: isDark
-                ? DesignColors.surfaceDark
-                : DesignColors.surfaceLight,
-            borderRadius: BorderRadius.circular(20),
-            border: Border.all(
-              color: isDark
-                  ? DesignColors.borderDark
-                  : DesignColors.borderLight,
-            ),
+            color: tokens.fill2,
+            shape: BoxShape.circle,
           ),
-          child: Icon(
-            Icons.search_off,
-            size: 64,
-            color: isDark
-                ? DesignColors.textMuted
-                : DesignColors.textMutedLight,
-          ),
+          child: Icon(Icons.search_off, size: 28, color: tokens.t3),
         ),
-        const SizedBox(height: 24),
+        const SizedBox(height: MuxSpacing.gapLg),
         Text(
           context.l10n.connNoResults,
-          style: GoogleFonts.spaceGrotesk(
-            fontSize: 20,
-            fontWeight: FontWeight.w600,
-            color: isDark
-                ? DesignColors.textSecondary
-                : DesignColors.textSecondaryLight,
-          ),
+          textAlign: TextAlign.center,
+          style: tokens.textTitle,
         ),
-        const SizedBox(height: 8),
+        const SizedBox(height: MuxSpacing.gapSm),
         Text(
           context.l10n.connNoResultsHint,
-          style: GoogleFonts.spaceGrotesk(
-            fontSize: 14,
-            color: isDark
-                ? DesignColors.textMuted
-                : DesignColors.textMutedLight,
-          ),
+          textAlign: TextAlign.center,
+          style: tokens.textMeta,
         ),
-        const SizedBox(height: 16),
-        TextButton.icon(
+        const SizedBox(height: MuxSpacing.gapLg),
+        MuxButton(
+          label: context.l10n.connClearSearch,
+          icon: Icons.clear,
           onPressed: onClearSearch,
-          icon: const Icon(Icons.clear),
-          label: Text(context.l10n.connClearSearch),
-          style: TextButton.styleFrom(foregroundColor: colorScheme.primary),
         ),
       ],
     ),
@@ -74,56 +165,42 @@ Widget buildConnectionNoResultsState(
 }
 
 /// 接続一覧の「空」表示。
-///
-/// 元は `ConnectionsScreen._buildEmptyState`（private）。
-Widget buildConnectionEmptyState(BuildContext context) {
-  final isDark = Theme.of(context).brightness == Brightness.dark;
-  return Center(
+Widget buildConnectionEmptyState(BuildContext context, {VoidCallback? onAdd}) {
+  final tokens = context.mux;
+  return _connectionMessageLayout(
     child: Column(
-      mainAxisAlignment: MainAxisAlignment.center,
+      mainAxisSize: MainAxisSize.min,
       children: [
         Container(
-          padding: const EdgeInsets.all(24),
+          width: 64,
+          height: 64,
           decoration: BoxDecoration(
-            color: isDark
-                ? DesignColors.surfaceDark
-                : DesignColors.surfaceLight,
-            borderRadius: BorderRadius.circular(20),
-            border: Border.all(
-              color: isDark
-                  ? DesignColors.borderDark
-                  : DesignColors.borderLight,
-            ),
+            color: tokens.fill2,
+            shape: BoxShape.circle,
           ),
-          child: Icon(
-            Icons.dns_outlined,
-            size: 64,
-            color: isDark
-                ? DesignColors.textMuted
-                : DesignColors.textMutedLight,
-          ),
+          child: Icon(Icons.dns_outlined, size: 28, color: tokens.t3),
         ),
-        const SizedBox(height: 24),
+        const SizedBox(height: MuxSpacing.gapLg),
         Text(
           context.l10n.connEmpty,
-          style: GoogleFonts.spaceGrotesk(
-            fontSize: 20,
-            fontWeight: FontWeight.w600,
-            color: isDark
-                ? DesignColors.textSecondary
-                : DesignColors.textSecondaryLight,
-          ),
+          textAlign: TextAlign.center,
+          style: tokens.textTitle,
         ),
-        const SizedBox(height: 8),
+        const SizedBox(height: MuxSpacing.gapSm),
         Text(
           context.l10n.connEmptyHint,
-          style: GoogleFonts.spaceGrotesk(
-            fontSize: 14,
-            color: isDark
-                ? DesignColors.textMuted
-                : DesignColors.textMutedLight,
-          ),
+          textAlign: TextAlign.center,
+          style: tokens.textMeta,
         ),
+        if (onAdd != null) ...[
+          const SizedBox(height: MuxSpacing.gapLg),
+          MuxButton(
+            label: context.l10n.connAddTitle,
+            icon: Icons.add,
+            variant: MuxButtonVariant.primary,
+            onPressed: onAdd,
+          ),
+        ],
       ],
     ),
   );

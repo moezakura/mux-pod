@@ -298,6 +298,70 @@ void main() {
         );
       });
 
+      testWidgets(
+        'opaque route hides terminal and cancels pending scrollback fetch',
+        (tester) async {
+          final runner = _FakeScrollbackLinkRunner();
+          var fakeNow = DateTime(2025, 1, 1);
+          final lines = List.generate(500, (i) => 'line$i').join('\n');
+          await TerminalTestScaffold.pumpTerminalScreen(
+            tester,
+            connection: herdrConnection(),
+            sessionName: 'lab-ws1',
+            settings: hyperlinksOnSettings,
+            execOutputs: {
+              'herdr api snapshot': kHerdrSnapshotWithLayoutFixture,
+              'herdr pane read': '$lines\n',
+            },
+            herdrScrollbackLinkHelperRunner: runner,
+            herdrCacheClock: () => fakeNow,
+            settle: false,
+          );
+
+          Future<void> pumpVirtual(Duration d) async {
+            fakeNow = fakeNow.add(d);
+            await tester.pump(d);
+          }
+
+          await pumpVirtual(const Duration(milliseconds: 100));
+          await enterMode(tester, 'Select Mode');
+          expect(mode(tester), TerminalMode.select);
+          await pumpVirtual(const Duration(milliseconds: 500));
+          final callsAfterEntry = runner.calls;
+
+          final dynamic state = tester.state(find.byType(TerminalScreen));
+          state.jumpToLineFromTopForTesting(250);
+          await pumpVirtual(const Duration(milliseconds: 1));
+          final context = tester.element(find.byType(AnsiTextView));
+          state.notifyViewportSettledForTesting(context);
+
+          final navigator = Navigator.of(
+            tester.element(find.byType(TerminalScreen)),
+          );
+          navigator.push(
+            PageRouteBuilder<void>(
+              opaque: true,
+              transitionDuration: Duration.zero,
+              reverseTransitionDuration: Duration.zero,
+              pageBuilder: (_, _, _) => const Scaffold(body: Text('covered')),
+            ),
+          );
+          await pumpVirtual(Duration.zero);
+          await pumpVirtual(Duration.zero);
+          navigator.pop();
+          await pumpVirtual(Duration.zero);
+          await pumpVirtual(const Duration(milliseconds: 2600));
+
+          expect(
+            runner.calls,
+            callsAfterEntry,
+            reason:
+                'route hide must cancel pending scrollback fetch and not override '
+                'the hidden state when the route pops',
+          );
+        },
+      );
+
       testWidgets('切断操作（Disconnect確認）で保留中の往復が cancelPending で'
           '抑止される（onDisconnect配線）', (tester) async {
         final runner = _FakeScrollbackLinkRunner();
@@ -344,7 +408,7 @@ void main() {
         // 設定メニュー →「Disconnect」→ 確認ダイアログを開くところまでを
         // 先に済ませておく（メニュー・ダイアログの開閉アニメーションの
         // 時間経過を、停止待ち 400ms の計測が始まる前に消費させる）。
-        await tester.tap(find.byIcon(Icons.settings));
+        await tester.tap(find.byIcon(Icons.more_horiz));
         await tester.pumpAndSettle();
         await tester.tap(find.text('Disconnect'));
         await tester.pumpAndSettle();

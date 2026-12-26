@@ -7,6 +7,8 @@ import 'package:flutter_muxpod/providers/active_session_provider.dart';
 import 'package:flutter_muxpod/providers/connection_provider.dart';
 import 'package:flutter_muxpod/screens/connections/connections_screen.dart';
 import 'package:flutter_muxpod/services/ssh/ssh_client.dart';
+import 'package:flutter_muxpod/widgets/mux_button.dart';
+import 'package:flutter_muxpod/widgets/mux_sheet.dart';
 
 import '../../fixtures/tmux/tmux_parser_fixtures.dart';
 import '../../helpers/fake_ssh_client.dart';
@@ -75,14 +77,16 @@ void main() {
 
       await tester.tap(find.byTooltip('Kill session').first);
       await tester.pumpAndSettle();
+      expect(find.byType(MuxSheet), findsOneWidget);
       expect(find.text('Kill Session'), findsOneWidget);
       expect(
         client.execCommands.any((command) => command.contains('kill-session')),
         isFalse,
       );
 
-      await tester.tap(find.widgetWithText(TextButton, 'Kill'));
+      await tester.tap(find.widgetWithText(MuxButton, 'Kill'));
       await tester.pumpAndSettle();
+      expect(find.byType(MuxSheet), findsNothing);
 
       final kill = client.execCommands.indexWhere(
         (command) =>

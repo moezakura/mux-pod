@@ -1,49 +1,55 @@
+import 'dart:math' as math;
+
 import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../l10n/l10n_ext.dart';
+import '../../theme/mux_tokens.dart';
+import '../../widgets/mux_top_bar.dart';
 import 'category_detail_screen.dart';
 import 'search/settings_search_content_switcher.dart';
+import 'settings_category.dart';
 import 'widgets/settings_search_field.dart';
-import 'widgets/settings_app_bar_title.dart';
 
-/// スマホ（<600dp）のカテゴリ一覧画面。
-///
-/// SliverAppBar（floating/pinned/expandedHeight 100・Surface 0.95）の直下に
-/// 検索フィールドを SliverPersistentHeader(pinned) としてピン留めする（R-8）。
-/// クエリ非空のときは一覧コンテンツを検索結果ビューに置換する。
-class SettingsCategoryListView extends StatelessWidget {
+class SettingsCategoryListView extends ConsumerWidget {
   const SettingsCategoryListView({super.key});
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context, WidgetRef ref) {
     final l10n = context.l10n;
-    final colorScheme = Theme.of(context).colorScheme;
+    final canPop = ModalRoute.of(context)?.canPop ?? false;
+    final headerExtent = math.max(
+      _SearchFieldHeaderDelegate.minHeight,
+      MediaQuery.textScalerOf(context).scale(20) + 24 + MuxSpacing.gapMd * 2,
+    );
+    final bottomInset = canPop
+        ? MediaQuery.paddingOf(context).bottom + MuxSpacing.gapLg * 2
+        : MuxSizes.bottomNav + MuxSizes.ctlH;
     return Scaffold(
+      appBar: MuxTopBar(
+        title: l10n.settingsTitle,
+        leading: canPop
+            ? MuxTopBarBackButton(label: l10n.settingsGroupTerminal)
+            : null,
+      ),
       body: CustomScrollView(
         slivers: [
-          SliverAppBar(
-            floating: true,
-            pinned: true,
-            expandedHeight: 100,
-            backgroundColor: colorScheme.surface.withValues(alpha: 0.95),
-            surfaceTintColor: Colors.transparent,
-            flexibleSpace: FlexibleSpaceBar(
-              titlePadding: const EdgeInsets.only(left: 24, bottom: 16),
-              title: SettingsAppBarTitle(text: l10n.settingsTitle),
-            ),
-          ),
-          // 検索フィールド（ピン留め・クエリ空でも常設）
           SliverPersistentHeader(
             pinned: true,
             delegate: _SearchFieldHeaderDelegate(
+              height: headerExtent,
               child: const SettingsSearchField(),
             ),
           ),
           SliverPadding(
-            padding: const EdgeInsets.fromLTRB(0, 0, 0, 100),
+            padding: EdgeInsets.fromLTRB(0, 0, 0, bottomInset),
             sliver: SliverToBoxAdapter(
               child: SettingsSearchContentSwitcher(
                 onResultTap: (context, item) {
+                  FocusManager.instance.primaryFocus?.unfocus();
+                  ref
+                      .read(settingsSearchTargetProvider.notifier)
+                      .show(SettingsSearchTarget(item.category, item.id));
                   Navigator.of(context).push(
                     MaterialPageRoute(
                       builder: (_) =>
@@ -52,6 +58,8 @@ class SettingsCategoryListView extends StatelessWidget {
                   );
                 },
                 onCategorySelected: (category) {
+                  FocusManager.instance.primaryFocus?.unfocus();
+                  ref.read(settingsSearchTargetProvider.notifier).clear();
                   Navigator.of(context).push(
                     MaterialPageRoute(
                       builder: (_) =>
@@ -68,23 +76,20 @@ class SettingsCategoryListView extends StatelessWidget {
   }
 }
 
-/// 検索フィールドのピン留めヘッダデリゲート。
-///
-/// 高さは実測（TextField kMinInteractiveDimension 48 + padding 16 = 64）。
-/// min/max を等しくしないと pinned ヘッダーの paintExtent と layoutExtent が
-/// 食い違い SliverGeometry 検証に失敗するため、実高さに一致させる。
+/// min/max must match so pinned header geometry stays valid.
 class _SearchFieldHeaderDelegate extends SliverPersistentHeaderDelegate {
   final Widget child;
+  final double height;
 
-  const _SearchFieldHeaderDelegate({required this.child});
+  const _SearchFieldHeaderDelegate({required this.child, required this.height});
+
+  static const double minHeight = 64;
 
   @override
-  double get minExtent => _kSearchHeaderHeight;
+  double get minExtent => height;
 
   @override
-  double get maxExtent => _kSearchHeaderHeight;
-
-  static const double _kSearchHeaderHeight = 64;
+  double get maxExtent => height;
 
   @override
   Widget build(
@@ -92,10 +97,17 @@ class _SearchFieldHeaderDelegate extends SliverPersistentHeaderDelegate {
     double shrinkOffset,
     bool overlapsContent,
   ) {
-    return child;
+    final tokens = context.mux;
+    return DecoratedBox(
+      decoration: BoxDecoration(
+        color: tokens.bg2,
+        border: Border(bottom: BorderSide(color: tokens.l1, width: 1)),
+      ),
+      child: child,
+    );
   }
 
   @override
   bool shouldRebuild(covariant _SearchFieldHeaderDelegate oldDelegate) =>
-      child != oldDelegate.child;
+      child != oldDelegate.child || height != oldDelegate.height;
 }

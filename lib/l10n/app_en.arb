@@ -20,7 +20,7 @@
   "connClose": "Close",
   "connAddTitle": "Add Connection",
   "connEditTitle": "Edit Connection",
-  "connTestConnection": "TEST CONNECTION",
+  "connTestConnection": "Test connection",
   "connSectionServer": "Server",
   "connSectionAuth": "Authentication",
   "connFieldConnectionName": "Connection name",
@@ -60,6 +60,8 @@
   "connDeepLinkIdNoSpaces": "No spaces allowed (use hyphens or underscores)",
   "connAuthPassword": "Password",
   "connAuthPrivateKey": "Private Key",
+  "connShowPassword": "Show password",
+  "connHidePassword": "Hide password",
   "connPasswordRequired": "Please enter a password",
   "connSelectKeyRequired": "Please select an SSH key",
   "connNoKeysAvailable": "No keys available",
@@ -284,6 +286,14 @@
       }
     }
   },
+  "connDeleteError": "Failed to delete connection: {error}",
+  "@connDeleteError": {
+    "placeholders": {
+      "error": {
+        "type": "String"
+      }
+    }
+  },
   "connPrivateKeyUnreadable": "Private key is not readable. Please re-import the key.",
   "connPasswordRequiredForTest": "Password is required",
   "connKeyRequiredForTest": "SSH key is required",
@@ -347,7 +357,7 @@
       }
     }
   },
-  "connActiveSessions": "ACTIVE SESSIONS",
+  "connActiveSessions": "Active sessions",
   "connReloadSessions": "Reload sessions",
   "connNoSessionsFound": "No tmux sessions found",
   "connNoWorkspacesFound": "No herdr workspaces found",
@@ -389,9 +399,11 @@
   "connNoResultsHint": "Try a different search term",
   "connClearSearch": "Clear Search",
   "connLoadError": "Error loading connections",
+  "connLoading": "Loading connections",
   "connEmpty": "No connections yet",
   "connEmptyHint": "Tap the button below to add your first server",
   "keyMgmtTitle": "Keys",
+  "keyMgmtAddKey": "Add key",
   "keyMgmtSettings": "Settings",
   "keyMgmtRetry": "Retry",
   "keyMgmtLoadError": "Error: {error}",
@@ -579,11 +591,17 @@
   "fileDeleteSuccess": "Deleted",
   "fileDeleteFailure": "Failed to delete",
   "fileNewFolder": "New Folder",
+  "fileParentDirectory": "Parent folder",
+  "fileEditPath": "Edit path",
   "fileFolderNameHint": "Folder name",
   "fileCreate": "Create",
   "fileCreateFolderSuccess": "Folder created",
   "fileCreateFolderFailure": "Failed to create folder",
   "notifAlerts": "Alerts",
+  "bellBackground": "Background alerts",
+  "bellPermission": "Allow notifications in Android settings",
+  "bellUnavailable": "This tmux window is no longer available",
+  "bellListening": "Listening for tmux bells",
   "notifRefreshAlerts": "Refresh alerts",
   "notifNoAlerts": "No alerts",
   "notifAllPanesQuiet": "All panes are quiet",
@@ -592,6 +610,10 @@
   "notifFlagActivity": "Activity",
   "notifFlagSilence": "Silence",
   "notifFlagAlert": "Alert",
+  "notifFilterAll": "All",
+  "dashTitle": "Dashboard",
+  "dashSubtitle": "Servers and recent sessions",
+  "dashAddServer": "Add server",
   "dashRecentSessions": "Recent Sessions",
   "dashNoRecentSessions": "No recent sessions",
   "dashConnectToServerToStart": "Connect to a server to get started",
@@ -828,6 +850,13 @@
   "termCancel": "Cancel",
   "termClose": "Close",
   "termTerminalOptions": "Terminal Options",
+  "termDone": "Done",
+  "termThisPane": "This pane",
+  "termThisWindow": "This window",
+  "termThisTab": "This tab",
+  "termInput": "Input",
+  "termPaste": "Paste",
+  "termCommandHistory": "Command History",
   "termScrollSelectMode": "Scroll & Select Mode",
   "termNormalMode": "Normal Mode",
   "termNormalModeSubtitle": "Key input & live view",
@@ -900,6 +929,8 @@
   "termExecute": "Execute",
   "termFailedToLoad": "Failed to load",
   "termDisconnectedBanner": "Not connected — viewing only",
+  "termScrollToBottom": "Scroll to bottom",
+  "termConnecting": "Connecting…",
   "termGallery": "Gallery",
   "termCamera": "Camera",
   "termSelectedWindow": "Selected: {name} ({size})",
@@ -1103,8 +1134,8 @@
   "settingsAutoFitZoomOnScrollSend": "Fit terminal on Scroll Send",
   "settingsAutoFitZoomOnScrollSendDesc": "Temporarily zoom out so the whole terminal fits on screen while in Scroll Send mode. The previous zoom is restored when leaving the mode.",
   "settingsMaxRefreshRate": "Max Refresh Rate",
-  "settingsRefreshRateAuto": "Auto (highest)",
-  "settingsRefreshRateAutoDescription": "Use the highest available",
+  "settingsRefreshRateAuto": "Auto (system)",
+  "settingsRefreshRateAutoDescription": "Let Android choose the refresh rate",
   "settingsRefreshRateCap": "Cap at {rate} Hz",
   "@settingsRefreshRateCap": {
     "placeholders": {
@@ -1173,11 +1204,18 @@
   "themeTitle": "Theme",
   "themeDark": "Dark",
   "themeLight": "Light",
+  "themeAmoled": "AMOLED black",
+  "amoledUltra": "AMOLED Ultra",
+  "amoledUltraHint": "Sets window brightness to 39% and dims MuxPod to allow lower refresh rates on some displays. Pauses when the keyboard opens.",
+  "ultraDim": "App dimming",
   "fontFamilyTitle": "Font Family",
   "fontSizeTitle": "Font Size",
   "minFontSizeTitle": "Minimum Font Size",
   "minFontSizeDescription": "Font size will not go below this value. Horizontal scroll is enabled for wider panes.",
   "licensesTitle": "Licenses",
+  "licensesLoading": "Loading licenses",
+  "licensesLoadError": "Couldn't load licenses",
+  "licensesRetry": "Retry",
   "licensesCopyright": "© 2025 mox",
   "muxWindowCount": "{count} windows",
   "@muxWindowCount": {
@@ -1581,6 +1619,64 @@
   "settingsGroupInput": "Input",
   "settingsGroupScrollSend": "Scroll Send",
   "settingsCustomButtons": "Custom Buttons",
+  "customKeysAddButton": "Add button",
+  "customKeysAddRow": "Add row",
+  "customKeysSectionButtons": "Buttons",
+  "customKeysDeleteButtonTooltip": "Delete button",
+  "customKeysRowTitle": "Layout — Row {row}",
+  "@customKeysRowTitle": {
+    "placeholders": {
+      "row": {
+        "type": "int"
+      }
+    }
+  },
+  "customKeysUnused": "Unused",
+  "customKeysShelfHint": "Drag buttons here to hide them from the bar.",
+  "customKeysRowEmpty": "Empty — hidden in the bar",
+  "customKeysShelfEmpty": "No unused buttons",
+  "customKeysNewButtonTooltip": "New button in this row",
+  "customKeysDeleteRowTooltip": "Delete row",
+  "customKeysEditorTitle": "Button",
+  "customKeysEditorLabel": "Label",
+  "customKeysEditorSteps": "Steps",
+  "customKeysEditorAddStep": "+ Add step",
+  "customKeysEditorDelete": "Delete",
+  "customKeysEditorDeleteConfirmTitle": "Delete button?",
+  "customKeysEditorStepTypeText": "Text",
+  "customKeysEditorStepTypeKey": "Key",
+  "customKeysEditorStepTypePause": "Pause",
+  "customKeysEditorStepHintText": "Text to type",
+  "customKeysEditorStepHintKey": "tmux key (Enter, C-c, …)",
+  "customKeysEditorStepHintPause": "Milliseconds",
+  "customKeysEditorStepMoveUp": "Move up",
+  "customKeysEditorStepMoveDown": "Move down",
+  "customKeysEditorStepDelete": "Delete step",
+  "customKeysEditorErrorLabelRequired": "Label is required",
+  "customKeysEditorErrorAtLeastOneStep": "At least one step",
+  "customKeysEditorErrorStepValueRequired": "Step value is required",
+  "customKeysEditorErrorInvalidPauseValue": "Invalid pause value",
+  "customKeysSummaryPause": "pause({value}ms)",
+  "@customKeysSummaryPause": {
+    "placeholders": {
+      "value": {
+        "type": "String"
+      }
+    }
+  },
+  "customKeysMoveLeft": "Move left",
+  "customKeysMoveRight": "Move right",
+  "customKeysMoveUp": "Move up",
+  "customKeysMoveDown": "Move down",
+  "customKeysMoveToUnused": "Move to unused",
+  "customKeysMoveToRow": "Move to row {row}",
+  "@customKeysMoveToRow": {
+    "placeholders": {
+      "row": {
+        "type": "int"
+      }
+    }
+  },
   "settingsCustomButtonsDescription": "Add buttons and action sequences to the key bar",
   "settingsClearHostKeys": "Clear SSH Host Keys",
   "settingsClearHostKeysDescription": "Reset saved server fingerprints",
@@ -1612,6 +1708,14 @@
   "fileOverwriteAction": "Overwrite",
   "fileRenameAction": "Rename",
   "fileSkipAction": "Skip",
+  "fileSkippedLabel": "{name} (Skipped)",
+  "@fileSkippedLabel": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
   "fileApplyToAll": "Apply to all",
   "fileTransferCancel": "Cancel transfer",
   "fileTransferSpeed": "Speed: {speed}",

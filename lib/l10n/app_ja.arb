@@ -60,6 +60,8 @@
   "connDeepLinkIdNoSpaces": "空白は使用できません（ハイフンまたはアンダースコアを使用）",
   "connAuthPassword": "パスワード",
   "connAuthPrivateKey": "秘密鍵",
+  "connShowPassword": "パスワードを表示",
+  "connHidePassword": "パスワードを隠す",
   "connPasswordRequired": "パスワードを入力してください",
   "connSelectKeyRequired": "SSH 鍵を選択してください",
   "connNoKeysAvailable": "利用可能な鍵がありません",
@@ -284,6 +286,14 @@
       }
     }
   },
+  "connDeleteError": "接続の削除に失敗しました: {error}",
+  "@connDeleteError": {
+    "placeholders": {
+      "error": {
+        "type": "String"
+      }
+    }
+  },
   "connPrivateKeyUnreadable": "秘密鍵を読み出せません。鍵を再インポートしてください。",
   "connPasswordRequiredForTest": "パスワードが必要です",
   "connKeyRequiredForTest": "SSH 鍵が必要です",
@@ -389,9 +399,11 @@
   "connNoResultsHint": "別の検索語をお試しください",
   "connClearSearch": "検索をクリア",
   "connLoadError": "接続の読み込み中にエラーが発生しました",
+  "connLoading": "接続を読み込み中",
   "connEmpty": "接続がまだありません",
   "connEmptyHint": "下のボタンをタップして最初のサーバーを追加",
   "keyMgmtTitle": "鍵",
+  "keyMgmtAddKey": "鍵を追加",
   "keyMgmtSettings": "設定",
   "keyMgmtRetry": "再試行",
   "keyMgmtLoadError": "エラー: {error}",
@@ -579,11 +591,17 @@
   "fileDeleteSuccess": "削除しました",
   "fileDeleteFailure": "削除に失敗しました",
   "fileNewFolder": "新しいフォルダ",
+  "fileParentDirectory": "親フォルダー",
+  "fileEditPath": "パスを編集",
   "fileFolderNameHint": "フォルダ名",
   "fileCreate": "作成",
   "fileCreateFolderSuccess": "フォルダを作成しました",
   "fileCreateFolderFailure": "フォルダの作成に失敗しました",
   "notifAlerts": "アラート",
+  "bellBackground": "バックグラウンド通知",
+  "bellPermission": "Android の設定で通知を許可してください",
+  "bellUnavailable": "この tmux ウィンドウは利用できません",
+  "bellListening": "tmux のベルを待機中",
   "notifRefreshAlerts": "アラートを更新",
   "notifNoAlerts": "アラートはありません",
   "notifAllPanesQuiet": "すべてのペインは静かです",
@@ -592,6 +610,10 @@
   "notifFlagActivity": "アクティビティ",
   "notifFlagSilence": "サイレンス",
   "notifFlagAlert": "アラート",
+  "notifFilterAll": "すべて",
+  "dashTitle": "ダッシュボード",
+  "dashSubtitle": "サーバーと最近のセッション",
+  "dashAddServer": "サーバーを追加",
   "dashRecentSessions": "最近のセッション",
   "dashNoRecentSessions": "最近のセッションはありません",
   "dashConnectToServerToStart": "サーバーに接続して始めましょう",
@@ -828,6 +850,13 @@
   "termCancel": "キャンセル",
   "termClose": "閉じる",
   "termTerminalOptions": "ターミナルオプション",
+  "termDone": "完了",
+  "termThisPane": "このペイン",
+  "termThisWindow": "このウィンドウ",
+  "termThisTab": "このタブ",
+  "termInput": "入力",
+  "termPaste": "貼り付け",
+  "termCommandHistory": "コマンド履歴",
   "termScrollSelectMode": "スクロール＆選択モード",
   "termNormalModeSubtitle": "キー入力とライブ表示",
   "termScrollSendMode": "スクロール送信モード",
@@ -900,6 +929,8 @@
   "termExecute": "実行",
   "termFailedToLoad": "読み込みに失敗しました",
   "termDisconnectedBanner": "未接続 — 表示のみ",
+  "termScrollToBottom": "最下部へスクロール",
+  "termConnecting": "接続中…",
   "termGallery": "ギャラリー",
   "termCamera": "カメラ",
   "termSelectedWindow": "選択中: {name}（{size}）",
@@ -1103,8 +1134,8 @@
   "settingsAutoFitZoomOnScrollSend": "スクロール送信時に自動で全体表示",
   "settingsAutoFitZoomOnScrollSendDesc": "スクロール送信モード中はターミナル全体が画面に収まるよう一時的にズームアウトします。モードを抜けると元のズームに戻ります。",
   "settingsMaxRefreshRate": "最大リフレッシュレート",
-  "settingsRefreshRateAuto": "自動（最高）",
-  "settingsRefreshRateAutoDescription": "利用可能な最大値を使用",
+  "settingsRefreshRateAuto": "自動（システム）",
+  "settingsRefreshRateAutoDescription": "リフレッシュレートを Android に任せる",
   "settingsRefreshRateCap": "{rate} Hzに制限",
   "@settingsRefreshRateCap": {
     "placeholders": {
@@ -1173,11 +1204,18 @@
   "themeTitle": "テーマ",
   "themeDark": "ダーク",
   "themeLight": "ライト",
+  "themeAmoled": "AMOLED ブラック",
+  "amoledUltra": "AMOLED Ultra",
+  "amoledUltraHint": "画面の明るさを39%に固定してアプリ内を暗くします。対応端末ではリフレッシュレートが下がる場合があります。キーボードの表示中は一時停止します。",
+  "ultraDim": "アプリ内の減光率",
   "fontFamilyTitle": "フォントファミリー",
   "fontSizeTitle": "フォントサイズ",
   "minFontSizeTitle": "最小フォントサイズ",
   "minFontSizeDescription": "フォントサイズはこの値を下回りません。広いペインでは水平スクロールが有効になります。",
   "licensesTitle": "ライセンス",
+  "licensesLoading": "ライセンスを読み込み中",
+  "licensesLoadError": "ライセンスを読み込めませんでした",
+  "licensesRetry": "再試行",
   "licensesCopyright": "© 2025 mox",
   "muxWindowCount": "{count} ウィンドウ",
   "@muxWindowCount": {
@@ -1581,6 +1619,64 @@
   "settingsGroupInput": "入力",
   "settingsGroupScrollSend": "スクロール送信",
   "settingsCustomButtons": "カスタムボタン",
+  "customKeysAddButton": "ボタンを追加",
+  "customKeysAddRow": "行を追加",
+  "customKeysSectionButtons": "ボタン",
+  "customKeysDeleteButtonTooltip": "ボタンを削除",
+  "customKeysRowTitle": "レイアウト — 行 {row}",
+  "@customKeysRowTitle": {
+    "placeholders": {
+      "row": {
+        "type": "int"
+      }
+    }
+  },
+  "customKeysUnused": "未使用",
+  "customKeysShelfHint": "ここにボタンをドラッグするとバーから非表示にできます。",
+  "customKeysRowEmpty": "空 — バーでは非表示",
+  "customKeysShelfEmpty": "未使用のボタンはありません",
+  "customKeysNewButtonTooltip": "この行に新しいボタンを追加",
+  "customKeysDeleteRowTooltip": "行を削除",
+  "customKeysEditorTitle": "ボタン",
+  "customKeysEditorLabel": "ラベル",
+  "customKeysEditorSteps": "ステップ",
+  "customKeysEditorAddStep": "+ ステップを追加",
+  "customKeysEditorDelete": "削除",
+  "customKeysEditorDeleteConfirmTitle": "ボタンを削除しますか？",
+  "customKeysEditorStepTypeText": "テキスト",
+  "customKeysEditorStepTypeKey": "キー",
+  "customKeysEditorStepTypePause": "一時停止",
+  "customKeysEditorStepHintText": "入力するテキスト",
+  "customKeysEditorStepHintKey": "tmuxキー（Enter、C-c、…）",
+  "customKeysEditorStepHintPause": "ミリ秒",
+  "customKeysEditorStepMoveUp": "上へ移動",
+  "customKeysEditorStepMoveDown": "下へ移動",
+  "customKeysEditorStepDelete": "ステップを削除",
+  "customKeysEditorErrorLabelRequired": "ラベルは必須です",
+  "customKeysEditorErrorAtLeastOneStep": "ステップが1つ以上必要です",
+  "customKeysEditorErrorStepValueRequired": "ステップの値は必須です",
+  "customKeysEditorErrorInvalidPauseValue": "一時停止の値が無効です",
+  "customKeysSummaryPause": "一時停止({value}ms)",
+  "@customKeysSummaryPause": {
+    "placeholders": {
+      "value": {
+        "type": "String"
+      }
+    }
+  },
+  "customKeysMoveLeft": "左へ移動",
+  "customKeysMoveRight": "右へ移動",
+  "customKeysMoveUp": "上へ移動",
+  "customKeysMoveDown": "下へ移動",
+  "customKeysMoveToUnused": "未使用へ移動",
+  "customKeysMoveToRow": "行 {row} へ移動",
+  "@customKeysMoveToRow": {
+    "placeholders": {
+      "row": {
+        "type": "int"
+      }
+    }
+  },
   "settingsCustomButtonsDescription": "キーバーにボタンとアクションシーケンスを追加",
   "settingsClearHostKeys": "SSHホストキーをクリア",
   "settingsClearHostKeysDescription": "保存済みのサーバーフィンガープリントをリセット",
@@ -1612,6 +1708,7 @@
   "fileOverwriteAction": "上書き",
   "fileRenameAction": "リネーム",
   "fileSkipAction": "スキップ",
+  "fileSkippedLabel": "{name}（スキップ）",
   "fileApplyToAll": "すべてに適用",
   "fileTransferCancel": "転送をキャンセル",
   "fileTransferSpeed": "速度: {speed}",

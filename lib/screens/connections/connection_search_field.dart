@@ -1,14 +1,11 @@
 import 'package:flutter/material.dart';
-import 'package:google_fonts/google_fonts.dart';
 
 import '../../l10n/l10n_ext.dart';
-import '../../theme/design_colors.dart';
+import '../../theme/mux_tokens.dart';
+import '../../widgets/mux_button.dart';
+import '../../widgets/mux_text_field.dart';
 
 /// 検索テキストフィールド（IME・controller 所有）。
-///
-/// 元は接続一覧シェルの private `_SearchField`。一覧シェルの AppBar から
-/// 呼び出される。`didUpdateWidget` の「initialValue が空になったら clear」
-/// 分岐（検索を閉じる際のクリア）を現行どおり維持する。
 class SearchField extends StatefulWidget {
   final String initialValue;
   final ValueChanged<String> onChanged;
@@ -37,9 +34,12 @@ class SearchFieldState extends State<SearchField> {
   @override
   void didUpdateWidget(covariant SearchField oldWidget) {
     super.didUpdateWidget(oldWidget);
-    if (widget.initialValue != _controller.text &&
-        widget.initialValue.isEmpty) {
-      _controller.clear();
+    if (widget.initialValue != oldWidget.initialValue &&
+        widget.initialValue != _controller.text) {
+      _controller.value = TextEditingValue(
+        text: widget.initialValue,
+        selection: TextSelection.collapsed(offset: widget.initialValue.length),
+      );
     }
   }
 
@@ -51,45 +51,37 @@ class SearchFieldState extends State<SearchField> {
 
   @override
   Widget build(BuildContext context) {
-    final isDark = Theme.of(context).brightness == Brightness.dark;
-    final colorScheme = Theme.of(context).colorScheme;
-    return TextField(
-      controller: _controller,
-      autofocus: true,
-      onChanged: widget.onChanged,
-      style: GoogleFonts.jetBrainsMono(
-        fontSize: 12,
-        color: colorScheme.onSurface,
-      ),
-      decoration: InputDecoration(
+    final tokens = context.mux;
+    return Semantics(
+      label: context.l10n.connSearchHint,
+      child: MuxTextField(
+        controller: _controller,
+        autofocus: true,
         hintText: context.l10n.connSearchHint,
-        hintStyle: GoogleFonts.jetBrainsMono(
-          fontSize: 12,
-          color: isDark ? DesignColors.textMuted : DesignColors.textMutedLight,
+        keyboardType: TextInputType.text,
+        textInputAction: TextInputAction.search,
+        autocorrect: false,
+        enableSuggestions: false,
+        prefixIcon: Icon(Icons.search, size: 17, color: tokens.t3),
+        contentPadding: const EdgeInsets.symmetric(
+          horizontal: 12,
+          vertical: 10,
         ),
-        filled: true,
-        fillColor: isDark ? DesignColors.inputDark : DesignColors.inputLight,
-        contentPadding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
-        border: OutlineInputBorder(
-          borderRadius: BorderRadius.circular(8),
-          borderSide: BorderSide.none,
-        ),
-        focusedBorder: OutlineInputBorder(
-          borderRadius: BorderRadius.circular(8),
-          borderSide: BorderSide(color: colorScheme.primary, width: 1),
-        ),
+        onChanged: (value) {
+          setState(() {});
+          widget.onChanged(value);
+        },
         suffixIcon: _controller.text.isNotEmpty
-            ? IconButton(
-                icon: const Icon(Icons.clear, size: 16),
+            ? MuxIconButton(
+                icon: Icons.clear,
+                tooltip: context.l10n.connClearSearch,
+                iconSize: 16,
+                color: tokens.t3,
                 onPressed: () {
                   _controller.clear();
+                  setState(() {});
                   widget.onClear();
                 },
-                color: isDark
-                    ? DesignColors.textMuted
-                    : DesignColors.textMutedLight,
-                padding: EdgeInsets.zero,
-                constraints: const BoxConstraints(),
               )
             : null,
       ),

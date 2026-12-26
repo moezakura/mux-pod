@@ -24,7 +24,6 @@ import '../../helpers/terminal_parity_pump.dart';
 class _CountingSshNotifier extends FakeSshNotifier {
   _CountingSshNotifier();
 
-  int checkConnectionCalls = 0;
   int disconnectCalls = 0;
   int connectCalls = 0;
 
@@ -42,12 +41,6 @@ class _CountingSshNotifier extends FakeSshNotifier {
   }
 
   @override
-  bool checkConnection() {
-    checkConnectionCalls++;
-    return client?.isConnected ?? false;
-  }
-
-  @override
   Future<void> disconnect() async {
     disconnectCalls++;
     // ProviderScope 破棄後（pop 後の非同期完了）に来るため、state 書込を伴う
@@ -56,11 +49,42 @@ class _CountingSshNotifier extends FakeSshNotifier {
   }
 }
 
+class _ReconnectingSshNotifier extends FakeSshNotifier {
+  _ReconnectingSshNotifier() : super(client: FakeSshClient());
+
+  int disconnectCalls = 0;
+  bool reconnecting = false;
+
+  void markReconnecting() {
+    reconnecting = true;
+    client = null;
+    if (ref.mounted) {
+      state = state.copyWith(
+        connectionState: SshConnectionState.error,
+        isReconnecting: true,
+      );
+    }
+  }
+
+  @override
+  bool checkConnection() => false;
+
+  @override
+  Future<void> disconnect() async {
+    disconnectCalls++;
+    reconnecting = false;
+    if (ref.mounted) {
+      state = state.copyWith(
+        connectionState: SshConnectionState.disconnected,
+        isReconnecting: false,
+      );
+    }
+  }
+}
+
 void main() {
   group('P4 parity: deactivate とライフサイクル（NG-2/NG-4）', () {
-    testWidgets('deactivate（pop）で SSH 接続が切断される（checkConnection → disconnect）', (
-      tester,
-    ) async {
+    testWidgets('deactivate（pop）で SSH 接続が切断される（disconnect）', (tester) async {
       final ssh = _CountingSshNotifier();
       await TerminalParityPump.pumpTerminalScreen(
         tester,
@@ -78,10 +102,31 @@ void main() {
       await tester.pump();
       await tester.pump();
 
-      expect(ssh.checkConnectionCalls, greaterThanOrEqualTo(1));
       expect(ssh.disconnectCalls, 1);
       expect(client?.isConnected, isFalse);
     });
+
+    testWidgets(
+      'deactivate disconnects while reconnecting even if checkConnection is false',
+      (tester) async {
+        final ssh = _ReconnectingSshNotifier();
+        await TerminalParityPump.pumpTerminalScreen(
+          tester,
+          sshNotifierFactory: (client) {
+            ssh.client = client;
+            return ssh;
+          },
+        );
+
+        ssh.markReconnecting();
+        await tester.pumpWidget(const SizedBox.shrink());
+        await tester.pump();
+        await tester.pump();
+
+        expect(ssh.disconnectCalls, 1);
+        expect(ssh.reconnecting, isFalse);
+      },
+    );
 
     testWidgets('inactive は 600ms 猶予後に背景復元を実行し、それまでは実行しない', (tester) async {
       final client = await TerminalParityPump.pumpTerminalScreen(

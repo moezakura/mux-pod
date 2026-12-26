@@ -12,15 +12,18 @@ import '../../services/custom_keys/custom_key_button.dart';
 import '../../services/herdr/hyperlink/scrollback_link_cache.dart';
 import '../../services/terminal/tmux_key_display.dart';
 import '../../services/tmux/pane_navigator.dart';
-import '../../theme/design_colors.dart';
+import '../../theme/mux_tokens.dart';
 import '../../utils/external_links.dart';
 import '../../widgets/key_overlay_widget.dart';
 import '../../widgets/scroll_to_bottom_button.dart';
 import '../../l10n/l10n_ext.dart';
 import 'herdr/herdr_types.dart';
+import 'pane_switcher_sheet.dart';
 import 'selector_launch.dart';
 import 'session/session_models.dart';
+import 'terminal_actions_sheet.dart';
 import 'terminal_breadcrumb.dart';
+import 'tmux_pane_label.dart';
 import 'terminal_overlays.dart';
 import 'terminal_reconnect_overlays.dart';
 import 'terminal_shell_areas.dart';
@@ -103,6 +106,7 @@ class TerminalViewShell extends ConsumerWidget {
   final VoidCallback? onHerdrPaneTap;
   final VoidCallback? onHerdrPaneIndicatorTap;
   final VoidCallback onMenuOpen;
+  final VoidCallback onSettingsOpen;
   final VoidCallback? onFileBrowser;
 
   // ---- 接続エラー / 再接続 ----
@@ -130,6 +134,11 @@ class TerminalViewShell extends ConsumerWidget {
   final VoidCallback? onImagePickRequested;
   final void Function(CustomKeyButton)? onCustomButtonEdit;
   final VoidCallback? onManageCustomKeys;
+  final VoidCallback? onEnterSelectMode;
+  final VoidCallback? onHistory;
+  final VoidCallback? onPaste;
+  final bool canPaste;
+  final VoidCallback? onNewWindow;
 
   const TerminalViewShell({
     super.key,
@@ -179,6 +188,7 @@ class TerminalViewShell extends ConsumerWidget {
     this.onHerdrPaneTap,
     this.onHerdrPaneIndicatorTap,
     required this.onMenuOpen,
+    required this.onSettingsOpen,
     this.onFileBrowser,
     required this.onRetryNow,
     required this.headerLink,
@@ -200,6 +210,11 @@ class TerminalViewShell extends ConsumerWidget {
     this.onImagePickRequested,
     this.onCustomButtonEdit,
     this.onManageCustomKeys,
+    this.onEnterSelectMode,
+    this.onHistory,
+    this.onPaste,
+    this.canPaste = false,
+    this.onNewWindow,
   });
 
   @override
@@ -207,17 +222,21 @@ class TerminalViewShell extends ConsumerWidget {
     // ローカル状態を使用（ref.watchは使わない）
     // 注意: tmuxProviderは各Consumer内でref.watchして取得する
     // これにより親build()がポーリングで呼ばれず、BottomSheetが安定する
-    final isDark = Theme.of(context).brightness == Brightness.dark;
+    final tokens = context.mux;
+    final mediaQuery = MediaQuery.of(context);
 
     return Scaffold(
-      backgroundColor: Theme.of(context).scaffoldBackgroundColor,
+      backgroundColor: tokens.bg3,
       body: Stack(
         children: [
           Column(
             children: [
               CompositedTransformTarget(
                 link: headerLink,
-                child: _buildBreadcrumbRow(context, ref),
+                child: MediaQuery(
+                  data: mediaQuery,
+                  child: _buildBreadcrumbRow(context, ref),
+                ),
               ),
               // 切断/再接続/エラー状態をヘッダー直下の赤バーで示す
               // （タップ不可・状態表示専用）。
@@ -232,7 +251,7 @@ class TerminalViewShell extends ConsumerWidget {
                     border: Border.all(
                       // H2: scrollSend 中もモード枠線を表示（normal 以外すべて）
                       color: mode != TerminalMode.normal
-                          ? DesignColors.warning
+                          ? tokens.warn
                           : Colors.transparent,
                       width: 3,
                     ),
@@ -248,13 +267,14 @@ class TerminalViewShell extends ConsumerWidget {
                       ),
                       // スクロールボタン: ターミナルエリア右下
                       Positioned(
-                        bottom: 8,
-                        right: 16,
+                        bottom: 4,
+                        right: 12,
                         child: ScrollToBottomButton(
                           key: scrollToBottomKey,
                           locked: isBottomLock,
                           onPressed: onBottomTap,
                           onLongPress: onBottomLongPress,
+                          semanticLabel: context.l10n.termScrollToBottom,
                         ),
                       ),
                       // キーオーバーレイ
@@ -296,7 +316,14 @@ class TerminalViewShell extends ConsumerWidget {
               // 特殊キー入力バー（`_canSendSpecialKey` が false のときは
               // 未接続バナーを表示し mutation 導線を隠す）
               if (!canSendSpecialKey)
-                DisconnectedBanner(isDark: isDark)
+                SafeArea(
+                  top: false,
+                  child: DisconnectedBanner(
+                    backendLabel: backendKind == MultiplexerBackendKind.herdr
+                        ? 'Herdr'
+                        : 'tmux',
+                  ),
+                )
               else
                 TerminalSpecialKeysArea(
                   onKeyPressed: onKeyPressed,
@@ -307,14 +334,23 @@ class TerminalViewShell extends ConsumerWidget {
                   onImagePickRequested: onImagePickRequested,
                   onCustomButtonEdit: onCustomButtonEdit,
                   onManageCustomKeys: onManageCustomKeys,
+                  onHistory: onHistory,
                 ),
             ],
           ),
           // ローディングオーバーレイ
           if (isConnecting)
-            Container(
-              color: isDark ? Colors.black54 : Colors.white70,
-              child: const Center(child: CircularProgressIndicator()),
+            AbsorbPointer(
+              child: Semantics(
+                liveRegion: true,
+                label: context.l10n.termConnecting,
+                child: ColoredBox(
+                  color: tokens.modalDim,
+                  child: Center(
+                    child: CircularProgressIndicator(color: tokens.accent),
+                  ),
+                ),
+              ),
             ),
           // 再接続詳細パネル（ヘッダーの ReconnectingIndicator タップで開閉）。
           TerminalReconnectDetailOverlay(
@@ -337,22 +373,38 @@ class TerminalViewShell extends ConsumerWidget {
       return ValueListenableBuilder<HerdrDisplayData?>(
         valueListenable: herdrDisplayNotifier,
         builder: (context, display, _) {
-          return TerminalBreadcrumbHeader(
-            data: _buildHerdrBreadcrumb(context, display),
-            mode: mode,
-            onExitToNormalMode: onExitToNormalMode,
-            isZoomed: isZoomed,
-            effectiveZoom: effectiveZoom,
-            latencyNotifier: latencyNotifier,
-            sshState: sshState,
-            queuedCount: queuedCount,
-            onRetryNow: onRetryNow,
-            reconnectCountdown: reconnectCountdown,
-            reconnectIndicatorKey: reconnectIndicatorKey,
-            onToggleReconnectPanel: onToggleReconnectPanel,
-            canSendSpecialKey: canSendSpecialKey,
-            onFileBrowser: onFileBrowser,
-            onMenuOpen: onMenuOpen,
+          return ValueListenableBuilder<HerdrPaneIndicatorData?>(
+            valueListenable: herdrPaneIndicatorNotifier,
+            builder: (context, indicator, _) {
+              final panes = indicator?.panes ?? const [];
+              final index = panes.indexWhere(
+                (p) => p.id == indicator?.activePaneId,
+              );
+              final badge = panes.length > 1 && index >= 0
+                  ? '${index + 1}/${panes.length}'
+                  : null;
+              return TerminalBreadcrumbHeader(
+                data: _buildHerdrBreadcrumb(context, display),
+                mode: mode,
+                onExitToNormalMode: onExitToNormalMode,
+                isZoomed: isZoomed,
+                effectiveZoom: effectiveZoom,
+                latencyNotifier: latencyNotifier,
+                sshState: sshState,
+                queuedCount: queuedCount,
+                onRetryNow: onRetryNow,
+                reconnectCountdown: reconnectCountdown,
+                reconnectIndicatorKey: reconnectIndicatorKey,
+                onToggleReconnectPanel: onToggleReconnectPanel,
+                canSendSpecialKey: canSendSpecialKey,
+                onFileBrowser: onFileBrowser,
+                onMenuOpen: onMenuOpen,
+                onSettingsOpen: onSettingsOpen,
+                paneCountBadge: badge,
+                onPaneSwitcherTap: onHerdrPaneTap,
+                onNewWindow: onNewWindow,
+              );
+            },
           );
         },
       );
@@ -360,6 +412,12 @@ class TerminalViewShell extends ConsumerWidget {
     return Consumer(
       builder: (context, ref, _) {
         final tmuxState = ref.watch(tmuxProvider);
+        final activeWindow = tmuxState.activeWindow;
+        final paneCount = activeWindow?.panes.length ?? 0;
+        final activePane = tmuxState.activePane;
+        final paneIndex = activePane == null
+            ? 0
+            : activeWindow!.panes.indexWhere((p) => p.id == activePane.id) + 1;
         return TerminalBreadcrumbHeader(
           data: buildTmuxBreadcrumb(
             tmuxState: tmuxState,
@@ -397,6 +455,11 @@ class TerminalViewShell extends ConsumerWidget {
           canSendSpecialKey: canSendSpecialKey,
           onFileBrowser: onFileBrowser,
           onMenuOpen: onMenuOpen,
+          onSettingsOpen: onSettingsOpen,
+          paneCountBadge: paneCount > 1 ? '$paneIndex/$paneCount' : null,
+          onPaneSwitcherTap: () =>
+              showPaneSwitcherTap(context, tmuxActions, tmuxState),
+          onNewWindow: onNewWindow,
         );
       },
     );
@@ -423,6 +486,7 @@ class TerminalViewShell extends ConsumerWidget {
   ///
   /// ポーリング更新は ValueNotifier 経由でこのサブツリーのみリビルドする。
   Widget _buildTerminalArea(BuildContext context, WidgetRef ref) {
+    final tokens = context.mux;
     return RepaintBoundary(
       child: ValueListenableBuilder<TerminalViewData>(
         valueListenable: viewNotifier,
@@ -446,10 +510,8 @@ class TerminalViewShell extends ConsumerWidget {
                   text: viewData.content,
                   paneWidth: viewData.paneWidth,
                   paneHeight: viewData.paneHeight,
-                  backgroundColor: Theme.of(context).scaffoldBackgroundColor,
-                  foregroundColor: Theme.of(
-                    context,
-                  ).colorScheme.onSurface.withValues(alpha: 0.9),
+                  backgroundColor: tokens.bg3,
+                  foregroundColor: tokens.t1,
                   // 操作能力（`_can`）に応じてキー入力・スワイプ操作を無効化
                   // inventory: TERM-INPUT-001
                   // scrollSend 中は専用キーハンドラへルート（H3・C8）
@@ -485,6 +547,7 @@ class TerminalViewShell extends ConsumerWidget {
                       : null,
                   // OSC 8 リンクタップ → 起動コーディネータ（単一ファネル）
                   onLinkTap: (url) => openExternalLink(context, ref, url),
+                  onBlankLongPress: () => _openTerminalActions(context, ref),
                 ),
               );
             },
@@ -492,6 +555,57 @@ class TerminalViewShell extends ConsumerWidget {
         },
       ),
     );
+  }
+
+  void _openTerminalActions(BuildContext context, WidgetRef ref) {
+    final l10n = context.l10n;
+    String paneTitle;
+    String? subtitle;
+    if (backendKind == MultiplexerBackendKind.herdr) {
+      final display = herdrDisplayNotifier.value;
+      final indicator = herdrPaneIndicatorNotifier.value;
+      final panes = indicator?.panes ?? const [];
+      final index = panes.indexWhere((p) => p.id == indicator?.activePaneId);
+      paneTitle = index >= 0
+          ? l10n.termPaneLabel(panes[index].index)
+          : l10n.termSelectPane;
+      subtitle = _contextLine([
+        display?.tabLabel ?? display?.tabId,
+        display?.workspaceLabel,
+      ]);
+    } else {
+      final tmuxState = ref.read(tmuxProvider);
+      final activePane = tmuxState.activePane;
+      paneTitle = activePane == null
+          ? l10n.termSelectPane
+          : tmuxPaneLabelFor(tmuxState, activePane.id, l10n);
+      subtitle = _contextLine([
+        tmuxState.activeWindow?.name,
+        tmuxState.activeSessionName,
+      ]);
+    }
+    showTerminalActionsSheet(
+      context: context,
+      paneTitle: paneTitle,
+      subtitle: subtitle,
+      mode: mode,
+      onEnterSelectMode: onEnterSelectMode,
+      onExitToNormalMode: onExitToNormalMode,
+      onInputDialog: onInputDialog,
+      onPaste: onPaste,
+      canPaste: canPaste,
+      onHistory: onHistory,
+      onFileBrowser: onFileBrowser,
+      canSendSpecialKey: canSendSpecialKey,
+      onSendSpecialKey: onSpecialKeyPressed,
+      onReconnect: sshState.isConnected ? null : onRetryNow,
+    );
+  }
+
+  static String? _contextLine(List<String?> parts) {
+    final visible = parts.whereType<String>().where((p) => p.isNotEmpty);
+    if (visible.isEmpty) return null;
+    return visible.join(' · ');
   }
 
   bool _onTerminalScrollNotification(ScrollNotification notification) {

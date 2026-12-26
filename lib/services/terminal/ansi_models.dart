@@ -4,6 +4,9 @@ import 'package:flutter/material.dart';
 class AnsiStyle {
   final Color? foreground;
   final Color? background;
+
+  /// SGR 58 underline colour also carries Kitty's virtual placement id.
+  final Color? underlineColor;
   final bool bold;
   final bool italic;
   final bool underline;
@@ -14,6 +17,7 @@ class AnsiStyle {
   const AnsiStyle({
     this.foreground,
     this.background,
+    this.underlineColor,
     this.bold = false,
     this.italic = false,
     this.underline = false,
@@ -25,6 +29,7 @@ class AnsiStyle {
   AnsiStyle copyWith({
     Color? foreground,
     Color? background,
+    Color? underlineColor,
     bool? bold,
     bool? italic,
     bool? underline,
@@ -33,10 +38,14 @@ class AnsiStyle {
     bool? inverse,
     bool clearForeground = false,
     bool clearBackground = false,
+    bool clearUnderlineColor = false,
   }) {
     return AnsiStyle(
       foreground: clearForeground ? null : (foreground ?? this.foreground),
       background: clearBackground ? null : (background ?? this.background),
+      underlineColor: clearUnderlineColor
+          ? null
+          : (underlineColor ?? this.underlineColor),
       bold: bold ?? this.bold,
       italic: italic ?? this.italic,
       underline: underline ?? this.underline,
@@ -52,6 +61,7 @@ class AnsiStyle {
       other is AnsiStyle &&
           foreground == other.foreground &&
           background == other.background &&
+          underlineColor == other.underlineColor &&
           bold == other.bold &&
           italic == other.italic &&
           underline == other.underline &&
@@ -63,6 +73,7 @@ class AnsiStyle {
   int get hashCode => Object.hash(
     foreground,
     background,
+    underlineColor,
     bold,
     italic,
     underline,
