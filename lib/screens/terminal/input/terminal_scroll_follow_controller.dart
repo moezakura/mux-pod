@@ -99,6 +99,9 @@ class TerminalScrollFollowController {
   /// 所有する ScrollController（root の `_terminalScrollController` を受け、listener 登録する）。
   ScrollController? _attachedController;
 
+  /// Height of the visible area at the last [onScrollMetrics].
+  double? _viewportDimension;
+
   /// [detach] 済みか（detach 後は [onViewportSettled] を呼ばない。
   /// `onScrollNotification` は widget の `NotificationListener` から直接
   /// 呼ばれ `attach`/`detach` の対象外のため、このフラグで別途ガードする）。
@@ -146,8 +149,10 @@ class TerminalScrollFollowController {
     final controller = _attachedController;
     // プログラマティックスクロール中は中間通知でピン留め判定を false 化しない。
     if (controller != null && controller.hasClients && !_isProgrammaticScroll) {
-      _isPinnedToBottom =
-          controller.position.extentAfter <= _bottomFollowEpsilon;
+      // The empty rows below the newest position count as the bottom too.
+      final position = controller.position;
+      final target = viewport.followOffset() ?? position.maxScrollExtent;
+      _isPinnedToBottom = position.pixels >= target - _bottomFollowEpsilon;
     }
     if (_isPinnedToBottom) return;
     host.showScrollToBottomButton();
@@ -172,6 +177,42 @@ class TerminalScrollFollowController {
       return onTerminalOverscroll(n);
     }
     return false;
+  }
+
+  /// Follows again when the visible area changes its height, for example when
+  /// the soft keyboard opens. No new output is necessary for this.
+  bool onScrollMetrics(ScrollMetricsNotification n) {
+    if (n.metrics.axis != Axis.vertical) return false;
+    final previous = _viewportDimension;
+    _viewportDimension = n.metrics.viewportDimension;
+    if (previous == null || previous == _viewportDimension) return false;
+    // A higher area can put the view at the newest position without a scroll
+    // event. Only turn the follow on here: a lower area must not turn it off.
+    if (!_isDetached && !_isUserScrollDragging && !_isProgrammaticScroll) {
+      final target = viewport.followOffset();
+      if (target != null && n.metrics.pixels >= target - _bottomFollowEpsilon) {
+        _isPinnedToBottom = true;
+      }
+    }
+    followNewest();
+    return false;
+  }
+
+  /// True while an automatic move to the newest position is permitted.
+  bool get _canFollow =>
+      !_isDetached &&
+      _mode() == TerminalMode.normal &&
+      shouldFollowBottom &&
+      !_isUserScrollDragging;
+
+  /// Goes to the newest position if the view follows it.
+  void followNewest() => viewport.followToBottom(canFollow: () => _canFollow);
+
+  /// [followNewest] after the next frame, when a new mode has its layout.
+  void followNewestAfterFrame() {
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (host.isMounted && !host.isDisposed) followNewest();
+    });
   }
 
   /// ユーザードラッグ開始/更新通知の共通処理。
@@ -341,7 +382,8 @@ class TerminalScrollFollowController {
       if (!host.isMounted || host.isDisposed) return;
       // Phase 4: herdr は有効な caret snapshot（位置既知 x/y non-null）を
       // 保持している場合のみ scrollToCaret を使う。それ以外は末尾アライン。
-      // tmux は実カーソル位置があるため従来どおり中央寄せを維持。
+      // tmux goes to the newest position, which includes the cursor row, and
+      // follows from there.
       if (nav.isHerdr) {
         final caret = scrollback.displayedCaret;
         if (caret != null && caret.visible && caret.hasPosition) {
@@ -350,9 +392,33 @@ class TerminalScrollFollowController {
           viewport.scrollToBottom();
         }
       } else {
-        viewport.scrollToCaret();
+        scrollToBottomFollowing();
       }
+      _showButtonAtOpen();
     });
+  }
+
+  /// Shows the scroll-to-bottom button at the open if the list can scroll,
+  /// also if the newest position is at the top of the list. The first scroll
+  /// does not always report a position above the end, and without the button a
+  /// long press cannot lock the follow. If the list has no layout yet, the
+  /// check runs one more time after the next frame.
+  void _showButtonAtOpen({bool canRetry = true}) {
+    WidgetsBinding.instance
+      ..addPostFrameCallback((_) {
+        if (!host.isMounted || host.isDisposed) return;
+        final controller = _attachedController;
+        if (controller == null ||
+            !controller.hasClients ||
+            !controller.position.hasContentDimensions) {
+          if (canRetry) _showButtonAtOpen(canRetry: false);
+          return;
+        }
+        if (controller.position.maxScrollExtent > _bottomFollowEpsilon) {
+          host.showScrollToBottomButton();
+        }
+      })
+      ..scheduleFrame();
   }
 
   /// テストフック: 履歴ロード（root が転送・TERM-LIFE-020 検証用）。

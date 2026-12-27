@@ -21,11 +21,15 @@ class TerminalViewportPort {
     await _view?.scrollToBottom();
   }
 
+  /// Offset of the newest position, null without a laid out view.
+  double? followOffset() => _view?.followOffset();
+
   /// 上端からの行数補正（`jumpToLineFromTop` への即時委譲）。
   void jumpToLineFromTop(int lineIndex) => _view?.jumpToLineFromTop(lineIndex);
 
-  /// 最下部への追従ジャンプ（`followToBottom` への即時委譲・session 側が利用）。
-  void followToBottom() => _view?.followToBottom();
+  /// 最下部への追従ジャンプ（`followToBottom` への即時委譲・follow controller が利用）。
+  void followToBottom({required bool Function() canFollow}) =>
+      _view?.followToBottom(canFollow: canFollow);
 
   /// キャレット位置へスクロール（**即時・Raw**。C1 の guarded 版は
   /// `TerminalScrollFollowController.scrollToCaret` が提供する別物）。

@@ -39,7 +39,8 @@ void main() {
         greaterThan(0),
       );
 
-      await tester.drag(scrollable, const Offset(0, -250));
+      // The screen opens at the newest position, so scroll into the history.
+      await tester.drag(scrollable, const Offset(0, 250));
       await tester.pump();
       expect(find.byIcon(Icons.keyboard_double_arrow_down), findsOneWidget);
     });
@@ -76,7 +77,7 @@ void main() {
       },
     );
 
-    testWidgets('TERM-SCROLL-004 first content scrolls toward the caret', (
+    testWidgets('TERM-SCROLL-004 first content goes to the newest position', (
       tester,
     ) async {
       await TerminalTestScaffold.pumpTerminalScreen(

@@ -43,6 +43,18 @@ class AnsiDisplayModel {
   /// 行の高さ（最新のパース時の `fontSize × lineHeightRatio`）。
   double get lineHeight => _lineHeight;
 
+  /// True if [line] shows nothing: no text and no painted cell.
+  bool isBlankLine(ParsedLine line) =>
+      line.segments.every(
+        (s) =>
+            s.text.isEmpty ||
+            (s.text.trim().isEmpty &&
+                !s.style.inverse &&
+                !s.style.underline &&
+                s.style.background == null),
+      ) &&
+      _parser.effectiveLineBackgroundColor(line) == null;
+
   /// フォント色変更時にパーサーを再生成しキャッシュを無効化する。
   ///
   /// 旧 `didUpdateWidget` の「色不一致の場合のみ
