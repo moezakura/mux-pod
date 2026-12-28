@@ -290,12 +290,15 @@ class AnsiTextViewState extends ConsumerState<AnsiTextView>
   void jumpToLineFromTop(int lineIndex, [int attempt = 0]) =>
       _scrollDriver.jumpToLineFromTop(lineIndex, attempt);
 
+  /// Offset of the newest position (`AnsiScrollDriver.followOffset`).
+  double? followOffset() => _scrollDriver.followOffset();
+
   /// 一番下までスクロール
   Future<void> scrollToBottom() => _scrollDriver.scrollToBottom();
 
   /// コンテンツ追従で最下部へジャンプする（自動スクロール・Issue #87）。
-  void followToBottom([int attempt = 0]) =>
-      _scrollDriver.followToBottom(attempt);
+  void followToBottom({required bool Function() canFollow}) =>
+      _scrollDriver.followToBottom(canFollow: canFollow);
 
   /// 一番上までスクロール
   void scrollToTop() => _scrollDriver.scrollToTop();

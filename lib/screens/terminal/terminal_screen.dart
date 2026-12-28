@@ -486,6 +486,7 @@ class _TerminalScreenState extends ConsumerState<TerminalScreen>
       onBottomTap: input.scrollToBottomFollowing,
       onBottomLongPress: input.lockBottom,
       onScrollNotification: input.scrollFollow.onScrollNotification,
+      onScrollMetrics: input.scrollFollow.onScrollMetrics,
       tmuxActions: SelectorLaunchActions(
         contextOf: () {
           final tmux = ref.read(tmuxProvider);

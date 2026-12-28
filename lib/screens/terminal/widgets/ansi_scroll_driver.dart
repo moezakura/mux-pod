@@ -2,7 +2,9 @@ import 'dart:async';
 
 import 'package:flutter/material.dart';
 
+import '../../../services/terminal/ansi_parser.dart' show ParsedLine;
 import 'ansi_display_model.dart';
+import 'ansi_follow_target.dart';
 
 /// スクロールドライバー（垂直スクロール所有と制御命令・P3-2）。
 ///
@@ -60,7 +62,34 @@ class AnsiScrollDriver {
     controller.jumpTo(target.clamp(0.0, pos.maxScrollExtent));
   }
 
-  /// 一番下までスクロール
+  /// Offset of the newest position ([followTargetOffset]), or null if no list
+  /// is attached or if it has no layout yet.
+  double? followOffset() {
+    if (!host.isActive || !controller.hasClients) return null;
+    final pos = controller.position;
+    if (!pos.hasViewportDimension || !pos.hasContentDimensions) return null;
+    final lines = content.parsedLinesCache;
+    if (lines == null) return pos.maxScrollExtent;
+    return followTargetOffset(
+      rowCount: lines.length,
+      firstPaneRow: _firstPaneRow(lines),
+      caretRow: host.resolvedCaret.draw ? _caretLineIndex(lines) : -1,
+      isBlank: (row) => content.isBlankLine(lines[row]),
+      rowHeight: content.lineHeight,
+      viewportHeight: pos.viewportDimension,
+      maxScrollExtent: pos.maxScrollExtent,
+    );
+  }
+
+  /// Index of the first pane row. The rows before it are history.
+  int _firstPaneRow(List<ParsedLine> lines) =>
+      lines.length >= host.paneHeight ? lines.length - host.paneHeight : 0;
+
+  /// カーソル行インデックスを計算（build内と同じロジック）。
+  int _caretLineIndex(List<ParsedLine> lines) =>
+      _firstPaneRow(lines) + host.resolvedCaret.y;
+
+  /// 一番下までスクロール（[followOffset] の位置）
   ///
   /// 完了（または中断）時に解決される Future を返す。呼び出し側は
   /// プログラマティックスクロール中の追従抑制解除タイミングに使える
@@ -68,13 +97,14 @@ class AnsiScrollDriver {
   Future<void> scrollToBottom() {
     final completer = Completer<void>();
     WidgetsBinding.instance.addPostFrameCallback((_) {
-      if (!host.isActive || !controller.hasClients) {
+      final target = followOffset();
+      if (target == null) {
         completer.complete();
         return;
       }
       completer.complete(
         controller.animateTo(
-          controller.position.maxScrollExtent,
+          target,
           duration: const Duration(milliseconds: 300),
           curve: Curves.easeOut,
         ),
@@ -89,24 +119,27 @@ class AnsiScrollDriver {
   /// 最下部ピン留め中の位置ズレを補正する。
   ///
   /// コンテンツ反映（ValueNotifier → 再構築 → レイアウト）がこの呼び出しの
-  /// 後ろで行われるケースがあるため、maxScrollExtent が伸びている間は
+  /// 後ろで行われるケースがあるため、[followOffset] が変わっている間は
   /// 数フレームだけ追試する（[jumpToLineFromTop] の遅延ビルド対策と同型）。
-  void followToBottom([int attempt = 0]) {
-    if (!host.isActive || !controller.hasClients) return;
-    final pos = controller.position;
-    final before = pos.maxScrollExtent;
-    if (before > pos.pixels) {
+  ///
+  /// [canFollow] is read before each jump, so that a drag that starts between
+  /// two attempts ends them.
+  void followToBottom({required bool Function() canFollow, int attempt = 0}) {
+    if (!canFollow()) return;
+    final before = followOffset();
+    if (before == null) return;
+    if (before != controller.position.pixels) {
       controller.jumpTo(before);
     }
     if (attempt >= 8) return;
     WidgetsBinding.instance.addPostFrameCallback((_) {
-      if (!host.isActive || !controller.hasClients) return;
-      final p = controller.position;
-      // レイアウト遅延で max がまだ伸びている間、またはまだ最下部に
+      final target = followOffset();
+      if (target == null) return;
+      // レイアウト遅延で目標がまだ変わっている間、またはまだ目標に
       // 届いていない間は追試する（バースト出力で追従が取りこぼされる
       // 事態を防ぐ・上限 6 フレーム）。
-      if (p.maxScrollExtent != before || p.maxScrollExtent > p.pixels) {
-        followToBottom(attempt + 1);
+      if (target != before || target > controller.position.pixels) {
+        followToBottom(canFollow: canFollow, attempt: attempt + 1);
       }
     });
   }
@@ -133,17 +166,9 @@ class AnsiScrollDriver {
       final parsedLines = content.parsedLinesCache;
       if (parsedLines == null || parsedLines.isEmpty) return;
 
-      // カーソル行インデックスを計算（build内と同じロジック）。
       // Phase 4: herdr caret が与えられた場合は caret.y を使う（位置不明・
       // 非表示は画面側で scrollToCaret を呼ばないため、ここでは単純に解決値）。
-      final resolvedCaret = host.resolvedCaret;
-      final int cursorLineIndex;
-      if (parsedLines.length >= host.paneHeight) {
-        cursorLineIndex =
-            parsedLines.length - host.paneHeight + resolvedCaret.y;
-      } else {
-        cursorLineIndex = resolvedCaret.y;
-      }
+      final cursorLineIndex = _caretLineIndex(parsedLines);
 
       // カーソル行のスクロールオフセット
       final targetOffset = cursorLineIndex * content.lineHeight;

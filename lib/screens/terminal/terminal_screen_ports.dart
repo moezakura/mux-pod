@@ -385,7 +385,7 @@ class TerminalScreenPorts
   @override
   void scrollToCaret() => source.input.scrollToCaret();
   @override
-  void followToBottom() => source.viewport.followToBottom();
+  void followToBottom() => source.input.scrollFollow.followNewest();
   @override
   void selectPaneReset() => source.input.resetTerminalMode();
   @override

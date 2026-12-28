@@ -96,6 +96,9 @@ class TerminalViewShell extends ConsumerWidget {
   /// null なら本シェル内の最小ハンドラ（scrollSend 時のイベント消費）を使う。
   final bool Function(ScrollNotification)? onScrollNotification;
 
+  /// Reports a new size of the visible area to the follow controller.
+  final bool Function(ScrollMetricsNotification)? onScrollMetrics;
+
   // ---- ブレッドクラム selectors / メニュー ----
   final SelectorLaunchActions tmuxActions;
   final VoidCallback? onHerdrWorkspaceTap;
@@ -173,6 +176,7 @@ class TerminalViewShell extends ConsumerWidget {
     required this.onBottomTap,
     required this.onBottomLongPress,
     this.onScrollNotification,
+    this.onScrollMetrics,
     required this.tmuxActions,
     this.onHerdrWorkspaceTap,
     this.onHerdrTabTap,
@@ -239,7 +243,10 @@ class TerminalViewShell extends ConsumerWidget {
                   ),
                   child: Stack(
                     children: [
-                      _buildTerminalArea(context, ref),
+                      NotificationListener<ScrollMetricsNotification>(
+                        onNotification: onScrollMetrics,
+                        child: _buildTerminalArea(context, ref),
+                      ),
                       TerminalPaneIndicatorArea(
                         backendKind: backendKind,
                         herdrPaneIndicatorNotifier: herdrPaneIndicatorNotifier,

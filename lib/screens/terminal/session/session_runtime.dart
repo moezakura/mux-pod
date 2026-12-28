@@ -53,6 +53,7 @@ class SessionRuntimeController {
   static const int maxPollingInterval = 2000;
   int unchangedPolls = 0;
   String? lastPolledContent;
+  int? lastPolledCursorRow;
 
   // ---- 接続状態（ui に read-only）----
   dynamic sshState;

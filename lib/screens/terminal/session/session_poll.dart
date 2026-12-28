@@ -2,6 +2,8 @@
 // content 差分 / geometry / latency 部分）。
 import 'dart:async';
 
+import 'package:flutter/widgets.dart';
+
 import '../../../../providers/ssh_provider.dart';
 import '../../../../providers/tmux_provider.dart';
 import '../../../../providers/terminal_display_provider.dart';
@@ -25,6 +27,16 @@ class SessionPollEngine {
   final SessionEnv env;
   final SessionRuntimeController runtime;
   final SessionConnectionFlow _connection;
+
+  void _followAfterFrame() {
+    WidgetsBinding.instance
+      ..addPostFrameCallback((_) {
+        if (env.host.isMounted && !env.host.isDisposed) {
+          env.input.followToBottom();
+        }
+      })
+      ..scheduleFrame();
+  }
 
   /// `_pollPaneContent` の移設（C1/C7 は port 呼出）。
   Future<void> pollPaneContent() async {
@@ -100,6 +112,12 @@ class SessionPollEngine {
                 snapshot.cursorX,
                 snapshot.cursorY,
               );
+          // The cursor can go to an empty row while the text stays the same.
+          // The follow of the text update does not run then.
+          if (snapshot.cursorY != runtime.lastPolledCursorRow) {
+            runtime.lastPolledCursorRow = snapshot.cursorY;
+            if (runtime.hasInitialScrolled) _followAfterFrame();
+          }
         }
       }
 

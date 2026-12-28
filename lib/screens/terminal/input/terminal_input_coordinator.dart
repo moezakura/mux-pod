@@ -220,6 +220,7 @@ class TerminalInputCoordinator {
     }
     _mode.applyNormal();
     host.markNeedsBuild();
+    _follow.followNewestAfterFrame();
   }
 
   // --- session poll が呼ぶ自動遷移（H4・D2） ---
@@ -242,6 +243,7 @@ class TerminalInputCoordinator {
     _mode.applyTmuxEnded();
     host.markNeedsBuild();
     _onApplyBuffered();
+    _follow.followNewestAfterFrame();
   }
 
   /// 最後に観測した paneMode を scrollSend controller へ転送（H4②）。
