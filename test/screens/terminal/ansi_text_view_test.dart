@@ -583,4 +583,52 @@ void main() {
 
     expect(caretFinder, findsNothing);
   });
+
+  testWidgets(
+    'enables horizontal scroll when actual line width exceeds calculated paneWidth',
+    (tester) async {
+      // Regression: in auto-fit mode, if a line renders wider than
+      // paneWidth * charWidthRatio * fontSize (e.g. fallback glyphs or stale
+      // paneWidth), horizontal scroll must still activate so the right edge
+      // is not clipped.
+      final wideLine = '─' * 120;
+      await tester.pumpWidget(
+        ProviderScope(
+          overrides: [
+            settingsProvider.overrideWith(
+              () => FakeSettingsNotifier(
+                settings: const AppSettings(
+                  keepScreenOn: false,
+                  adjustMode: 'autoFit',
+                  minFontSize: 8.0,
+                ),
+              ),
+            ),
+            terminalDisplayProvider.overrideWith(
+              () => _FixedTerminalDisplayNotifier(),
+            ),
+          ],
+          child: MaterialApp(
+            home: Scaffold(
+              body: SizedBox(
+                width: 360,
+                height: 600,
+                child: AnsiTextView(
+                  text: wideLine,
+                  paneWidth: 40,
+                  paneHeight: 24,
+                ),
+              ),
+            ),
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      final horizontalScroll = find.byWidgetPredicate(
+        (w) => w is SingleChildScrollView && w.scrollDirection == Axis.horizontal,
+      );
+      expect(horizontalScroll, findsOneWidget);
+    },
+  );
 }

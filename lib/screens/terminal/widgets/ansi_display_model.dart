@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import '../../../../services/backend/domain/pane_frame_reader.dart';
 import '../../../../services/terminal/ansi_parser.dart';
 import '../../../../services/terminal/font_calculator.dart';
+import '../../../../services/terminal/kitty_diacritics.dart';
 
 /// ANSI 表示モデル（リビルド最適化の中核）。
 ///
@@ -24,6 +25,10 @@ class AnsiDisplayModel {
 
   /// 行の高さ（仮想スクロールで固定高さを使用）
   double _lineHeight = 20.0;
+
+  List<ParsedLine>? _cachedWidthLines;
+  TextStyle? _cachedWidthStyle;
+  double _cachedMaxLineWidth = 0.0;
 
   AnsiDisplayModel({required Color foreground, required Color background})
     : _parser = AnsiParser(
@@ -56,6 +61,83 @@ class AnsiDisplayModel {
     _cachedText = null;
     _cachedFontSize = null;
     _cachedFontFamily = null;
+    invalidateWidthCache();
+  }
+
+  /// キャッシュされた最大行幅を無効化する（フォント読み込み完了時など）。
+  void invalidateWidthCache() {
+    _cachedWidthLines = null;
+    _cachedWidthStyle = null;
+    _cachedMaxLineWidth = 0.0;
+  }
+
+  /// 表示行の実際の最大描画幅（ピクセル）を測定してキャッシュする。
+  ///
+  /// フォールバックフォント（記号・罫線・絵文字等）や未ロードの Google Fonts に
+  /// より `paneWidth * charWidth` を超える行がある場合でも、水平スクロール領域が
+  /// 右端を切り落とさないようにするために使用する。
+  double maxLineWidth({
+    required List<ParsedLine> lines,
+    required TextStyle baseTextStyle,
+  }) {
+    if (identical(_cachedWidthLines, lines) &&
+        _cachedWidthStyle == baseTextStyle) {
+      return _cachedMaxLineWidth;
+    }
+
+    _cachedWidthLines = lines;
+    _cachedWidthStyle = baseTextStyle;
+
+    if (lines.isEmpty) {
+      _cachedMaxLineWidth = 0.0;
+      return 0.0;
+    }
+
+    // 全行を TextPainter でレイアウトすると重いため、表示カラム幅が最大の行と
+    // 文字数が最大の行（最大2候補）だけを実測する。
+    int bestCols = -1;
+    int bestLen = -1;
+    String? bestColsText;
+    String? bestLenText;
+
+    for (final line in lines) {
+      if (line.segments.isEmpty) continue;
+      final plain = line.segments
+          .map((s) => replaceKittyPlaceholdersWithSpaces(s.text))
+          .join();
+      if (plain.isEmpty) continue;
+      final cols = FontCalculator.getTextDisplayWidth(plain);
+      if (cols > bestCols) {
+        bestCols = cols;
+        bestColsText = plain;
+      }
+      if (plain.length > bestLen) {
+        bestLen = plain.length;
+        bestLenText = plain;
+      }
+    }
+
+    double maxWidth = 0.0;
+    void measure(String? text) {
+      if (text == null || text.isEmpty) return;
+      final painter = TextPainter(
+        text: TextSpan(text: text, style: baseTextStyle),
+        textDirection: TextDirection.ltr,
+        textScaler: TextScaler.noScaling,
+        maxLines: 1,
+      )..layout();
+      if (painter.width > maxWidth) {
+        maxWidth = painter.width;
+      }
+    }
+
+    measure(bestColsText);
+    if (bestLenText != bestColsText) {
+      measure(bestLenText);
+    }
+
+    _cachedMaxLineWidth = maxWidth;
+    return maxWidth;
   }
 
   /// 行データを取得（キャッシュ使用・仮想スクロール用）。

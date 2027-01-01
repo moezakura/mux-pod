@@ -1,8 +1,11 @@
+import 'dart:math' as math;
+
 import 'caret_blink_controller.dart';
 
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:google_fonts/google_fonts.dart';
 
 import '../../../providers/settings_provider.dart';
 import '../../../providers/terminal_display_provider.dart';
@@ -225,6 +228,8 @@ class AnsiTextViewState extends ConsumerState<AnsiTextView>
   List<ParsedLine>? _cachedBodyLineTextsSource;
   List<String>? _cachedBodyLineTexts;
 
+  String? _pendingFontRefreshFamily;
+
   /// 描画に使う解決済みカーソル位置と描画可否。
   ({int x, int y, bool draw}) get _resolvedCaret =>
       AnsiDisplayModel.resolveCaret(
@@ -250,6 +255,17 @@ class AnsiTextViewState extends ConsumerState<AnsiTextView>
 
     // 外部からScrollControllerが渡されていない場合は内部で作成
     _scrollDriver.attach();
+  }
+
+  void _scheduleFontMetricsRefresh(String fontFamily) {
+    if (_pendingFontRefreshFamily == fontFamily) return;
+    _pendingFontRefreshFamily = fontFamily;
+    GoogleFonts.pendingFonts().then((_) {
+      if (!mounted) return;
+      FontCalculator.clearCache();
+      _content.invalidateWidthCache();
+      setState(() {});
+    });
   }
 
   void onTerminalInput() => _caretVisible.onInput();
@@ -500,15 +516,15 @@ class AnsiTextViewState extends ConsumerState<AnsiTextView>
           minFontSize: settings.minFontSize,
         );
 
-        // ターミナル幅を計算（ズーム後の実サイズ基準）
-        final terminalWidth = FontCalculator.calculateTerminalWidth(
-          paneCharWidth: widget.paneWidth,
+        // 行に依存しない基本スタイルは1回だけ計算
+        // （itemBuilder内での毎フレームGoogleFonts呼び出しを回避）
+        final baseTextStyle = TerminalFontStyles.getTextStyle(
+          settings.fontFamily,
           fontSize: fontSize,
-          fontFamily: settings.fontFamily,
+          height: FontCalculator.lineHeightRatio,
+          color: widget.foregroundColor,
         );
-
-        // 幅が画面を超える場合は水平スクロール（ズーム時のはみ出しをパン可能に）
-        final needsHorizontalScroll = terminalWidth > constraints.maxWidth;
+        _scheduleFontMetricsRefresh(settings.fontFamily);
 
         // 行データを取得（キャッシュ使用・仮想スクロール用）
         final parsedLines = _content.parsedLines(
@@ -543,14 +559,25 @@ class AnsiTextViewState extends ConsumerState<AnsiTextView>
                 paneHeight: widget.paneHeight,
               );
 
-        // 行に依存しない基本スタイルは1回だけ計算
-        // （itemBuilder内での毎フレームGoogleFonts呼び出しを回避）
-        final baseTextStyle = TerminalFontStyles.getTextStyle(
-          settings.fontFamily,
+        // ターミナル幅を計算（ズーム後の実サイズ基準 + 実測行幅）
+        // 罫線・記号・絵文字等のフォールバックフォントや未ロードフォントで
+        // 理論幅を超えた場合も右端が切り落とされないよう大きい方を採用する。
+        final calculatedTerminalWidth = FontCalculator.calculateTerminalWidth(
+          paneCharWidth: widget.paneWidth,
           fontSize: fontSize,
-          height: FontCalculator.lineHeightRatio,
-          color: widget.foregroundColor,
+          fontFamily: settings.fontFamily,
         );
+        final actualContentWidth = _content.maxLineWidth(
+          lines: displayLines,
+          baseTextStyle: baseTextStyle,
+        );
+        final terminalWidth = math.max(
+          calculatedTerminalWidth,
+          actualContentWidth.ceilToDouble(),
+        );
+
+        // 幅が画面を超える場合は水平スクロール（ズーム時のはみ出しをパン可能に）
+        final needsHorizontalScroll = terminalWidth > constraints.maxWidth;
 
         final lineHeight = _content.lineHeight;
 
