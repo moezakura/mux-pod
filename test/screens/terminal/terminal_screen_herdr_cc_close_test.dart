@@ -94,7 +94,7 @@ Future<FakeSshClient> _openHerdrPaneSelector(
   // pane セグメント（'Pane 1'）タップ → pane セレクタ。
   await tester.tap(find.text('Pane 1'));
   await tester.pump();
-  await tester.pump(const Duration(milliseconds: 300));
+  await tester.pump(const Duration(milliseconds: 400));
   expect(find.text('Select Pane'), findsOneWidget);
   return client;
 }
@@ -217,6 +217,7 @@ void main() {
       // _closeSelectorThen の 200ms 遅延後に確認ダイアログが開く。
       await tester.pump();
       await tester.pump(const Duration(milliseconds: 250));
+      await tester.pump(const Duration(milliseconds: 400));
 
       // 最後の pane ではないため通常の確認文言。
       expect(find.text('Close Pane?'), findsOneWidget);
@@ -254,6 +255,7 @@ void main() {
       await tester.tap(find.text('Close Pane'));
       await tester.pump();
       await tester.pump(const Duration(milliseconds: 250));
+      await tester.pump(const Duration(milliseconds: 400));
 
       expect(find.text('Close Pane?'), findsOneWidget);
       expect(
@@ -289,6 +291,7 @@ void main() {
       await tester.tap(find.text('Close Pane'));
       await tester.pump();
       await tester.pump(const Duration(milliseconds: 250));
+      await tester.pump(const Duration(milliseconds: 400));
       await tester.tap(find.text('Close'));
       await tester.pump();
       await tester.pump(const Duration(milliseconds: 100));

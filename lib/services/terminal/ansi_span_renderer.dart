@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_muxpod/theme/terminal_colors.dart';
 
 import 'ansi_models.dart';
+import 'kitty_diacritics.dart';
 import 'terminal_font_styles.dart';
 
 /// 行→TextSpan の描画キャッシュエントリ（[AnsiSpanRenderer] 内部で使用）。
@@ -101,7 +102,7 @@ class AnsiSpanRenderer {
     }
 
     // 反転時のスペースは背景色が描画されないことがあるため、No-Break Spaceに置換
-    String text = segment.text;
+    String text = replaceKittyPlaceholdersWithSpaces(segment.text);
     if (style.inverse) {
       text = text.replaceAll(' ', '\u00A0');
     }
@@ -266,14 +267,15 @@ class AnsiSpanRenderer {
     var inserted = false;
 
     for (final segment in line.segments) {
-      final segLen = segment.text.length;
+      final renderedText = replaceKittyPlaceholdersWithSpaces(segment.text);
+      final segLen = renderedText.length;
       if (!inserted && caretCharOffset <= consumed + segLen) {
         final local = (caretCharOffset - consumed).clamp(0, segLen);
         if (local > 0) {
           spans.add(
             _segmentToTextSpan(
               AnsiSegment(
-                segment.text.substring(0, local),
+                renderedText.substring(0, local),
                 segment.style,
                 // キャレット分割でも url を落とさない（リンク断片の継続）。
                 url: segment.url,
@@ -289,7 +291,7 @@ class AnsiSpanRenderer {
           spans.add(
             _segmentToTextSpan(
               AnsiSegment(
-                segment.text.substring(local),
+                renderedText.substring(local),
                 segment.style,
                 url: segment.url,
               ),

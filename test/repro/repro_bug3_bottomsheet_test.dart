@@ -27,6 +27,7 @@ import 'package:flutter_muxpod/services/backend/multiplexer_config.dart';
 
 import '../helpers/fake_ssh_notifier.dart';
 import '../helpers/terminal_test_scaffold.dart';
+import '../screens/terminal/helpers/terminal_mux_sheet_pumps.dart';
 
 // T10 テストと同じ herdr 2-workspace snapshot fixture。
 const _kHerdrTwoWorkspaceSnapshot =
@@ -82,9 +83,7 @@ void main() {
       );
 
       // workspace セレクタ（Select Session）を開く
-      await tester.tap(find.text('lab-ws1'));
-      await tester.pump();
-      await tester.pump(const Duration(milliseconds: 300));
+      await openSessionSelectorViaPaneTabSheet(tester);
       expect(
         find.text('Select Session'),
         findsOneWidget,
@@ -94,7 +93,7 @@ void main() {
       // sshProvider の state を変更（再接続 → disconnected に遷移）し、
       // 親 rebuild（L788-791 の setState）を誘発する。
       final container = ProviderScope.containerOf(
-        tester.element(find.byType(TerminalScreen)),
+        tester.element(find.byType(TerminalScreen, skipOffstage: false)),
       );
       final notifier = container.read(sshProvider.notifier) as FakeSshNotifier;
       await notifier.reconnect();
@@ -136,9 +135,7 @@ void main() {
         settle: false,
       );
 
-      await tester.tap(find.text('lab-ws1'));
-      await tester.pump();
-      await tester.pump(const Duration(milliseconds: 300));
+      await openSessionSelectorViaPaneTabSheet(tester);
       expect(find.text('Select Session'), findsOneWidget);
 
       // 状態変化なしでポーリングを進めてもシートは表示されたまま

@@ -98,6 +98,7 @@ class FileBrowserDownloadFlow {
     final decisions = <String, OverwriteChoice>{};
     final remaining = List.of(_ref.read(downloadProvider).collidingItems);
     while (remaining.isNotEmpty) {
+      if (!context.mounted) return null;
       final item = remaining.removeAt(0);
       final result = await showOverwriteConfirmDialog(
         context,

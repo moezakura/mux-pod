@@ -2,16 +2,12 @@ import 'package:flutter/material.dart';
 
 import '../services/custom_keys/custom_key_button.dart';
 import 'custom_key_button_widget.dart';
+import 'mux_key_row.dart';
 import 'special_keys_bar_buttons.dart';
 import 'special_keys_bar_tool_buttons.dart';
 import 'special_keys_direct_input_engine.dart';
 import 'special_keys_modifier_state.dart';
 
-/// トークン→ボタンWidget解決（18種スイッチ・`ck:`カスタム解決・幅計算）と
-/// モード依存可視性ルールの所有者。
-///
-/// 状態を持たず、合成ルート State が widget の最新値を注入して
-/// 毎ビルドで生成するコンフィグレーションオブジェクトとして使う。
 class SpecialKeysTokenView {
   SpecialKeysTokenView({
     required this.modifiers,
@@ -24,31 +20,36 @@ class SpecialKeysTokenView {
     this.onDirectInputToggle,
     this.onImagePickRequested,
     this.onCustomButtonEdit,
+    this.onHistory,
+    this.sendChord,
   });
 
-  /// ソフトウェア修飾子状態（modifierトークンの押下状態・カスタムボタンの
-  /// 修飾子リセット用）。
   final SpecialKeysModifierState modifiers;
-
-  /// コールバック値オブジェクト（送信・haptic 用。状態を含まない）。
   final SpecialKeysBarCallbacks callbacks;
-
   final List<CustomKeyButton> customButtons;
   final bool directInputEnabled;
-
-  /// 特殊キー送信オーケスト（修飾子消費を含む。合成ルートが提供）。
   final void Function(String tmuxKey) sendSpecialKey;
-
-  /// リテラルキー送信オーケスト（修飾子消費を含む。合成ルートが提供）。
   final void Function(String key) sendLiteralKey;
-
   final VoidCallback? onInputTap;
   final VoidCallback? onDirectInputToggle;
   final VoidCallback? onImagePickRequested;
   final void Function(CustomKeyButton)? onCustomButtonEdit;
+  final VoidCallback? onHistory;
+  final void Function(String tmuxKey)? sendChord;
 
-  /// モード依存のスキップを適用した可視トークン列。
-  /// 純粋（単体テスト可能）。
+  static const List<({String label, String tmuxKey})> ctrlChords = [
+    (label: '^C stop', tmuxKey: 'C-c'),
+    (label: '^D eof', tmuxKey: 'C-d'),
+    (label: '^R search', tmuxKey: 'C-r'),
+    (label: '^L clear', tmuxKey: 'C-l'),
+    (label: '^Z suspend', tmuxKey: 'C-z'),
+    (label: '^A start', tmuxKey: 'C-a'),
+    (label: '^E end', tmuxKey: 'C-e'),
+  ];
+
+  static const String chordPrefix = 'chord:';
+  static const Set<String> arrowTokens = {'left', 'up', 'down', 'right'};
+
   static List<String> visibleOf(
     List<String> tokens, {
     required bool directInputEnabled,
@@ -63,8 +64,6 @@ class SpecialKeysTokenView {
       )
       .toList();
 
-  /// モード依存のトークンスキップ（input / num1..num4 / image）。
-  /// 純粋（単体テスト可能）。
   static bool shouldRender(
     String token, {
     required bool directInputEnabled,
@@ -78,167 +77,171 @@ class SpecialKeysTokenView {
     return true;
   }
 
-  /// 標準トークン・カスタムトークンを問わず単一トークンを描画する。
-  /// [height] はカスタムボタンの高さ（行0/行1=32、行2=36）。
-  Widget build(BuildContext context, String token, {required double height}) {
+  Widget build(BuildContext context, String token, {double height = 40}) {
+    if (token.startsWith(chordPrefix)) {
+      return _buildChord(context, token, height: height);
+    }
     switch (token) {
       case 'esc':
         return SpecialKeyButton(
           label: 'ESC',
           onTap: () => sendSpecialKey('Escape'),
-          hapticFeedback: callbacks.hapticFeedback,
-          width: 40,
+          width: 44,
+          height: height,
         );
       case 'tab':
         return SpecialKeyButton(
           label: 'TAB',
           onTap: () => sendSpecialKey('Tab'),
-          hapticFeedback: callbacks.hapticFeedback,
-          width: 40,
+          width: 44,
+          height: height,
         );
       case 'ctrl':
         return ModifierButton(
           label: 'CTRL',
           isPressed: modifiers.ctrl,
+          isLocked: modifiers.ctrlLocked,
           onPressed: modifiers.toggleCtrl,
-          hapticFeedback: callbacks.hapticFeedback,
-          width: 44,
+          width: 48,
+          height: height,
         );
       case 'alt':
         return ModifierButton(
           label: 'ALT',
           isPressed: modifiers.alt,
           onPressed: modifiers.toggleAlt,
-          hapticFeedback: callbacks.hapticFeedback,
           width: 44,
+          height: height,
         );
       case 'shift':
         return ModifierButton(
           label: 'SHIFT',
           isPressed: modifiers.shift,
           onPressed: modifiers.toggleShift,
-          hapticFeedback: callbacks.hapticFeedback,
           width: 48,
+          height: height,
         );
       case 'enter':
         return EnterKeyButton(
           onTap: () => sendSpecialKey('Enter'),
-          hapticFeedback: callbacks.hapticFeedback,
           width: 56,
+          height: height,
         );
       case 'senter':
         return ShiftEnterKeyButton(
           onTap: () => sendSpecialKey('S-Enter'),
-          hapticFeedback: callbacks.hapticFeedback,
           width: 56,
+          height: height,
         );
       case 'slash':
         return LiteralKeyButton(
           label: '/',
           onTap: () => sendLiteralKey('/'),
-          hapticFeedback: callbacks.hapticFeedback,
-          width: 32,
+          width: 44,
+          height: height,
         );
       case 'dash':
         return LiteralKeyButton(
           label: '-',
           onTap: () => sendLiteralKey('-'),
-          hapticFeedback: callbacks.hapticFeedback,
-          width: 32,
+          width: 44,
+          height: height,
         );
-      // Without this there is no way to erase anything typed from this bar:
-      // its literal keys go straight into the pane, and the phone keyboard is
-      // only reachable in Direct Input mode.
       case 'bspace':
         return NavigationKeyButton(
           label: '\u232b',
           onTap: () => sendSpecialKey('BSpace'),
-          hapticFeedback: callbacks.hapticFeedback,
         );
       case 'pgup':
         return NavigationKeyButton(
           label: 'PgUp',
           onTap: () => sendSpecialKey('PPage'),
-          hapticFeedback: callbacks.hapticFeedback,
         );
       case 'pgdn':
         return NavigationKeyButton(
           label: 'PgDn',
           onTap: () => sendSpecialKey('NPage'),
-          hapticFeedback: callbacks.hapticFeedback,
         );
       case 'left':
         return ArrowKeyButton(
-          icon: Icons.arrow_left,
+          icon: Icons.keyboard_arrow_left,
+          semanticLabel: 'Left',
           onTap: () => sendSpecialKey('Left'),
-          hapticFeedback: callbacks.hapticFeedback,
+          onSwipeUp: () => sendSpecialKey('Home'),
         );
       case 'up':
         return ArrowKeyButton(
-          icon: Icons.arrow_drop_up,
+          icon: Icons.keyboard_arrow_up,
+          semanticLabel: 'Up',
           onTap: () => sendSpecialKey('Up'),
-          hapticFeedback: callbacks.hapticFeedback,
+          onSwipeUp: () => sendSpecialKey('PPage'),
+          onHold: onHistory,
         );
       case 'down':
         return ArrowKeyButton(
-          icon: Icons.arrow_drop_down,
+          icon: Icons.keyboard_arrow_down,
+          semanticLabel: 'Down',
           onTap: () => sendSpecialKey('Down'),
-          hapticFeedback: callbacks.hapticFeedback,
+          onSwipeUp: () => sendSpecialKey('NPage'),
         );
       case 'right':
         return ArrowKeyButton(
-          icon: Icons.arrow_right,
+          icon: Icons.keyboard_arrow_right,
+          semanticLabel: 'Right',
           onTap: () => sendSpecialKey('Right'),
-          hapticFeedback: callbacks.hapticFeedback,
+          onSwipeUp: () => sendSpecialKey('End'),
         );
       case 'image':
-        return SpecialKeysImageButton(
-          onTap: onImagePickRequested,
-          hapticFeedback: callbacks.hapticFeedback,
-        );
+        return SpecialKeysImageButton(onTap: onImagePickRequested);
       case 'di_toggle':
         return DirectInputToggleButton(
           isEnabled: directInputEnabled,
           onTap: onDirectInputToggle,
-          hapticFeedback: callbacks.hapticFeedback,
         );
       case 'input':
-        return SizedBox(width: 64, child: CmdInputButton(onTap: onInputTap));
+        return CmdInputButton(onTap: onInputTap);
       case 'num1':
-        return NumberKeyButton(
-          label: '1',
-          onTap: () => sendLiteralKey('1'),
-          hapticFeedback: callbacks.hapticFeedback,
-        );
+        return NumberKeyButton(label: '1', onTap: () => sendLiteralKey('1'));
       case 'num2':
-        return NumberKeyButton(
-          label: '2',
-          onTap: () => sendLiteralKey('2'),
-          hapticFeedback: callbacks.hapticFeedback,
-        );
+        return NumberKeyButton(label: '2', onTap: () => sendLiteralKey('2'));
       case 'num3':
-        return NumberKeyButton(
-          label: '3',
-          onTap: () => sendLiteralKey('3'),
-          hapticFeedback: callbacks.hapticFeedback,
-        );
+        return NumberKeyButton(label: '3', onTap: () => sendLiteralKey('3'));
       case 'num4':
-        return NumberKeyButton(
-          label: '4',
-          onTap: () => sendLiteralKey('4'),
-          hapticFeedback: callbacks.hapticFeedback,
-        );
+        return NumberKeyButton(label: '4', onTap: () => sendLiteralKey('4'));
       default:
         final button = _buttonForToken(token);
         if (button == null) return const SizedBox.shrink();
-        return SizedBox(
-          width: _labelWidth(button.label),
-          child: _buildCustomKeyButton(button, height: height),
-        );
+        return _buildCustomKeyButton(button, height: height);
     }
   }
 
-  /// カスタムボタンのトークン解決（`ck:<id-suffix>` → CustomKeyButton）
+  Widget _buildChord(
+    BuildContext context,
+    String token, {
+    required double height,
+  }) {
+    final index = int.tryParse(token.substring(chordPrefix.length));
+    if (index == null || index < 0 || index >= ctrlChords.length) {
+      return const SizedBox.shrink();
+    }
+    final chord = ctrlChords[index];
+    return MuxKeyCap(
+      label: chord.label,
+      minWidth: 44,
+      maxWidth: MediaQuery.textScalerOf(context).scale(82),
+      height: height,
+      onTap: () {
+        final chordSender = sendChord;
+        if (chordSender != null) {
+          chordSender(chord.tmuxKey);
+        } else {
+          callbacks.onSpecialKeyPressed(chord.tmuxKey);
+        }
+      },
+      semanticLabel: chord.label,
+    );
+  }
+
   CustomKeyButton? _buttonForToken(String token) {
     if (!CustomKeyRows.isCustomToken(token)) return null;
     final id = 'ck_${token.substring(3)}';
@@ -248,12 +251,7 @@ class SpecialKeysTokenView {
     return null;
   }
 
-  /// ラベル長に応じたカスタムボタン幅（44〜96px）
-  double _labelWidth(String label) =>
-      (label.length * 7.0 + 14.0).clamp(44.0, 96.0).toDouble();
-
-  /// カスタムボタン：タップ時にソフトウェア修飾子をリセットしてから送信
-  Widget _buildCustomKeyButton(CustomKeyButton button, {double height = 32}) {
+  Widget _buildCustomKeyButton(CustomKeyButton button, {double height = 40}) {
     return CustomKeyButtonWidget(
       button: button,
       height: height,
@@ -266,7 +264,6 @@ class SpecialKeysTokenView {
         callbacks.onSpecialKeyPressed(key);
       },
       onEdit: (b) => onCustomButtonEdit?.call(b),
-      hapticFeedback: callbacks.hapticFeedback,
     );
   }
 }

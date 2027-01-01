@@ -101,8 +101,8 @@ class TerminalReconnectPanel {
     if (!isReconnecting) {
       _hideTimer?.cancel();
       if (panelVisible) {
-        markNeedsBuild();
         panelVisible = false;
+        if (!isDisposed()) markNeedsBuild();
       }
     }
     countdown.sync(

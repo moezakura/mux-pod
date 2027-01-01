@@ -1,4 +1,8 @@
 import 'dart:async';
+import 'dart:io';
+
+import 'services/background/bell_controller.dart';
+import 'services/tmux/bell.dart';
 
 import 'services/background/background_power_scope.dart';
 
@@ -17,6 +21,8 @@ import 'package:flutter_muxpod/services/deep_link/deep_link_service.dart';
 import 'package:flutter_muxpod/services/license_service.dart';
 import 'package:flutter_muxpod/theme/app_theme.dart';
 import 'package:flutter_muxpod/features/updater/updater.dart';
+import 'package:flutter_muxpod/widgets/mux_badge.dart';
+import 'package:flutter_muxpod/widgets/mux_toast.dart';
 
 void main() {
   WidgetsFlutterBinding.ensureInitialized();
@@ -47,7 +53,7 @@ class MyApp extends ConsumerStatefulWidget {
   ConsumerState<MyApp> createState() => _MyAppState();
 }
 
-class _MyAppState extends ConsumerState<MyApp> {
+class _MyAppState extends ConsumerState<MyApp> with WidgetsBindingObserver {
   final _navigatorKey = GlobalKey<NavigatorState>();
   final _deepLinkService = DeepLinkService();
   StreamSubscription<DeepLinkData>? _linkSubscription;
@@ -57,6 +63,48 @@ class _MyAppState extends ConsumerState<MyApp> {
   void initState() {
     super.initState();
     _initDeepLinks();
+    if (Platform.isAndroid) {
+      WidgetsBinding.instance.addObserver(this);
+      ref.read(bellProvider.notifier).onOpen = _openBell;
+      ref.listenManual(settingsProvider.select((s) => s.ultraDim), (_, dim) {
+        const channel = MethodChannel('com.muxpod.app/power_state');
+        unawaited(channel.invokeMethod<void>('setUltraDim', dim));
+      }, fireImmediately: true);
+    }
+  }
+
+  @override
+  void didChangeAppLifecycleState(AppLifecycleState state) {
+    if (state == AppLifecycleState.detached ||
+        state == AppLifecycleState.resumed) {
+      ref
+          .read(bellProvider.notifier)
+          .setAttached(state == AppLifecycleState.resumed);
+    }
+  }
+
+  void _openBell(String connectionId, BellTarget? event) {
+    final nav = _navigatorKey.currentState;
+    if (!mounted || nav == null) return;
+    if (event == null) {
+      showMuxToast(
+        nav.context,
+        message: nav.context.l10n.bellUnavailable,
+        tone: MuxTone.bad,
+        icon: Icons.notifications_off_outlined,
+      );
+      return;
+    }
+    nav.pushAndRemoveUntil(
+      MaterialPageRoute<void>(
+        settings: RouteSettings(arguments: event),
+        builder: (_) => TerminalScreen(
+          connectionId: connectionId,
+          sessionId: event.sessionId,
+        ),
+      ),
+      (route) => route.isFirst,
+    );
   }
 
   Future<void> _initDeepLinks() async {
@@ -110,11 +158,11 @@ class _MyAppState extends ConsumerState<MyApp> {
         .findByDeepLinkIdOrName(server);
 
     if (connection == null) {
-      ScaffoldMessenger.maybeOf(navigator.context)?.showSnackBar(
-        SnackBar(
-          content: Text(navigator.context.l10n.appServerNotFound(server)),
-          backgroundColor: Colors.red,
-        ),
+      showMuxToast(
+        navigator.context,
+        message: navigator.context.l10n.appServerNotFound(server),
+        tone: MuxTone.bad,
+        icon: Icons.error_outline,
       );
       return;
     }
@@ -143,6 +191,7 @@ class _MyAppState extends ConsumerState<MyApp> {
 
   @override
   void dispose() {
+    WidgetsBinding.instance.removeObserver(this);
     _linkSubscription?.cancel();
     _deepLinkService.dispose();
     super.dispose();
@@ -158,12 +207,18 @@ class _MyAppState extends ConsumerState<MyApp> {
         ? PlatformDispatcher.instance.locale.languageCode
         : settings.language;
 
+    final darkTheme = settings.themeMode == AppThemeMode.amoled
+        ? AppTheme.amoled
+        : AppTheme.dark;
+
     return MaterialApp(
       navigatorKey: _navigatorKey,
       title: 'MuxPod',
       theme: AppTheme.light,
-      darkTheme: AppTheme.dark,
-      themeMode: settings.darkMode ? ThemeMode.dark : ThemeMode.light,
+      darkTheme: darkTheme,
+      themeMode: settings.themeMode == AppThemeMode.light
+          ? ThemeMode.light
+          : ThemeMode.dark,
       // 言語設定: 'system' なら端末のロケールに追従、それ以外は明示指定
       locale: settings.language == 'system' ? null : Locale(settings.language),
       localizationsDelegates: AppLocalizations.localizationsDelegates,

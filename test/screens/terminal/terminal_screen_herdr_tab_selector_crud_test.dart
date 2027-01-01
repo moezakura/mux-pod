@@ -1,9 +1,15 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:flutter_muxpod/widgets/mux_text_field.dart';
 import '../../helpers/terminal_test_scaffold.dart';
 import 'helpers/herdr_snapshot_fixtures.dart';
 import 'helpers/herdr_layout_fixtures.dart';
 import 'helpers/herdr_test_helpers.dart';
+
+Finder _labelField() => find.descendant(
+  of: find.byType(MuxTextField),
+  matching: find.byType(TextField),
+);
 
 void main() {
   group('Q-05: herdr tab セレクタの tab CRUD 配線', () {
@@ -32,7 +38,7 @@ void main() {
       await tester.tap(find.byTooltip('New Tab'));
       await tester.pump();
       await tester.pump(const Duration(milliseconds: 250));
-      await tester.pump(const Duration(milliseconds: 100));
+      await tester.pump(const Duration(milliseconds: 400));
 
       // ラベル入力ダイアログ（空欄許容・確認ボタン 'Create'）。
       expect(find.text('New Tab'), findsOneWidget);
@@ -69,9 +75,9 @@ void main() {
       await tester.tap(find.byTooltip('New Tab'));
       await tester.pump();
       await tester.pump(const Duration(milliseconds: 250));
-      await tester.pump(const Duration(milliseconds: 100));
+      await tester.pump(const Duration(milliseconds: 400));
 
-      await tester.enterText(find.byType(TextField), '   ');
+      await tester.enterText(_labelField(), '   ');
       await tester.tap(find.text('Create'));
       await tester.pump();
       await tester.pump(const Duration(milliseconds: 100));
@@ -102,11 +108,11 @@ void main() {
       await tester.tap(find.byTooltip('New Tab'));
       await tester.pump();
       await tester.pump(const Duration(milliseconds: 250));
-      await tester.pump(const Duration(milliseconds: 100));
+      await tester.pump(const Duration(milliseconds: 400));
       expect(find.text('New Tab'), findsOneWidget);
 
       // 実ラベル入力（trim 後も非 null になる経路）。
-      await tester.enterText(find.byType(TextField), 'logs');
+      await tester.enterText(_labelField(), 'logs');
       await tester.tap(find.text('Create'));
       await tester.pump();
       await tester.pump(const Duration(milliseconds: 100));
@@ -130,7 +136,7 @@ void main() {
       await tester.tap(find.byTooltip('New Tab'));
       await tester.pump();
       await tester.pump(const Duration(milliseconds: 250));
-      await tester.pump(const Duration(milliseconds: 100));
+      await tester.pump(const Duration(milliseconds: 400));
       expect(find.text('New Tab'), findsOneWidget);
 
       await tester.tap(find.text('Cancel'));
@@ -156,10 +162,11 @@ void main() {
       await tester.tap(find.text('Rename Window'));
       await tester.pump();
       await tester.pump(const Duration(milliseconds: 250));
+      await tester.pump(const Duration(milliseconds: 400));
 
       // 入力ダイアログ（初期値 = 現在ラベル '1'）→ 変更して確定。
       expect(find.text('Rename Tab'), findsOneWidget);
-      await tester.enterText(find.byType(TextField), 'work');
+      await tester.enterText(_labelField(), 'work');
       await tester.tap(find.text('Rename'));
       await tester.pump();
       await tester.pump(const Duration(milliseconds: 100));
@@ -185,6 +192,7 @@ void main() {
       await tester.tap(find.text('Close Window'));
       await tester.pump();
       await tester.pump(const Duration(milliseconds: 250));
+      await tester.pump(const Duration(milliseconds: 400));
 
       // 最後の tab（単一 tab fixture）→ workspace 連鎖終了の確認文言。
       expect(find.text('Close Tab?'), findsOneWidget);

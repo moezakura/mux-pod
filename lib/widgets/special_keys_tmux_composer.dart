@@ -70,8 +70,7 @@ class SpecialKeysTmuxComposer {
     final mods = <String>[];
     if (isShift) mods.add('S');
     if (isCtrl) mods.add('C');
-    if (isAlt) mods.add('M');
-    if (isMeta) mods.add('M');
+    if (isAlt || isMeta) mods.add('M');
     if (mods.isEmpty) return baseKey;
     return '${mods.join('-')}-$baseKey';
   }

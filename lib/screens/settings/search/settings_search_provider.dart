@@ -1,5 +1,4 @@
-import 'dart:ui';
-
+import 'package:flutter/foundation.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../l10n/app_localizations.dart';
@@ -53,7 +52,7 @@ final settingsSearchIndexProvider = Provider<SettingsSearchIndex>((ref) {
   return SettingsSearchIndex(
     items: [
       ...displaySearchDescriptors,
-      ...behaviorSearchDescriptors,
+      ...behaviorSearchItemsFor(defaultTargetPlatform),
       ...connectionSearchDescriptors,
       ...aboutSearchDescriptors,
     ],

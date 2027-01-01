@@ -58,7 +58,15 @@ Manage SSH connections. **Tap to expand** a server card and see active tmux sess
 
 ### 🔔 Alerts
 
-Monitor tmux window flags across all connections in real-time.
+On Android, expand a saved tmux server under **Servers** and enable **Background alerts**. Allow notifications when prompted. The title shows `server · session`, with `index: window name` below it. Tap the notification to open that window. Any program that rings the terminal bell can trigger an alert, including omp. A bell cannot distinguish a completed task from a prompt for input.
+
+Opening **Alerts** refreshes the current tmux flags on saved servers. This list is not a history of Android notifications.
+
+Background alerts share the terminal's SSH connection for the same saved server. When the terminal closes, the monitor switches to its own lightweight connection. A bell during the switch can be missed. The temporary `alert-bell` hook needs Bash, `mkfifo`, `mktemp` and tmux bell monitoring on the server. It sends no pane output.
+
+In Balanced mode, the terminal stops regular probes and releases CPU and Wi-Fi locks as soon as you leave the app, unless a file transfer is active. It can still reconnect for one minute. After five minutes without a bell, the monitor checks the socket unless the terminal already maintains it. Switching networks restarts monitoring. Retries back off to once every 30 minutes. Android may delay delivery during sleep. Missed events are not replayed.
+
+The **Alerts** tab separately shows tmux window flags:
 
 | Flag | Color | Meaning |
 |------|-------|---------|
@@ -127,6 +135,16 @@ Choose from three exclusive modes in the terminal options menu:
 - **Normal** — Key input and live view (default).
 - **Scroll Send** — Drag to send scroll (wheel / PgUp / PgDn) to the app running in the pane. Local scrolling and text selection are disabled.
 - **Select** — Browse history and select text. Terminal updates are buffered while you select, so content won't jump. Selected text copies to system clipboard.
+
+### Inline images from omp
+
+Open the tmux pane in MuxPod before asking omp to display an image. If omp shows a text label instead, start it in that pane with:
+
+```sh
+PI_FORCE_IMAGE_PROTOCOL=kitty PI_KITTY_PLACEHOLDERS=1 PI_NO_KITTY_FILES=1 omp
+```
+
+MuxPod reads inline PNGs with Kitty Unicode placeholders from a tmux control client. The client streams live pane output over SSH and counts as attached, but `ignore-size` keeps it from resizing windows. MuxPod does not use the `read-only` flag because it can block keyboard input on tmux 3.8. No server helper is needed. Images sent before attachment or while disconnected are not in the tmux text history. Ask omp to send them again. File references, Sixel and iTerm2 images are not supported.
 
 ### ⚡ Connection Resilience
 

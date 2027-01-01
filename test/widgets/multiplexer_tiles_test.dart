@@ -319,5 +319,31 @@ void main() {
       await tester.longPress(find.text('Pane title'));
       expect(longPressed, isTrue);
     });
+
+    testWidgets('index badge stays readable at large text scale', (
+      tester,
+    ) async {
+      await tester.pumpWidget(
+        MaterialApp(
+          localizationsDelegates: AppLocalizations.localizationsDelegates,
+          supportedLocales: AppLocalizations.supportedLocales,
+          home: MediaQuery(
+            data: const MediaQueryData(textScaler: TextScaler.linear(2)),
+            child: Scaffold(
+              body: MultiplexerPaneTile(
+                pane: pane,
+                paneTitle: 'Pane title',
+                subtitle: '120x40',
+                isActive: false,
+              ),
+            ),
+          ),
+        ),
+      );
+      await tester.pump();
+
+      expect(tester.takeException(), isNull);
+      expect(find.text('0'), findsOneWidget);
+    });
   });
 }

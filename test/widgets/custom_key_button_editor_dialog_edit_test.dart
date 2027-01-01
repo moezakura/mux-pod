@@ -3,6 +3,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'helpers/custom_key_button_dialog_open.dart';
 import 'package:flutter_muxpod/services/custom_keys/custom_key_button.dart';
 import 'package:flutter_muxpod/widgets/dialogs/custom_key_button_editor_dialog.dart';
+import 'package:flutter_muxpod/widgets/mux_sheet.dart';
 
 void main() {
   group('CustomKeyButtonEditorDialog', () {
@@ -22,33 +23,44 @@ void main() {
 
       // Pre-filled label.
       final labelField = tester.widget<TextField>(
-        find.byKey(const Key('label-field')),
+        find.descendant(
+          of: find.byKey(const Key('label-field')),
+          matching: find.byType(TextField),
+        ),
       );
       expect(labelField.controller!.text, 'My Button');
 
-      // Add a pause step.
       await tester.tap(find.text('+ Add step'));
+      await tester.pumpAndSettle();
+      await tester.ensureVisible(find.byKey(const Key('step-type-2')));
       await tester.pumpAndSettle();
       await tester.tap(find.byKey(const Key('step-type-2')));
       await tester.pumpAndSettle();
       await tester.tap(find.text('Pause').last);
       await tester.pumpAndSettle();
+      await tester.ensureVisible(find.byKey(const Key('step-value-2')));
+      await tester.pumpAndSettle();
       await tester.enterText(find.byKey(const Key('step-value-2')), '500');
 
-      // Add a key step.
       await tester.tap(find.text('+ Add step'));
+      await tester.pumpAndSettle();
+      await tester.ensureVisible(find.byKey(const Key('step-type-3')));
       await tester.pumpAndSettle();
       await tester.tap(find.byKey(const Key('step-type-3')));
       await tester.pumpAndSettle();
       await tester.tap(find.text('Key').last);
       await tester.pumpAndSettle();
+      await tester.ensureVisible(find.byKey(const Key('step-value-3')));
+      await tester.pumpAndSettle();
       await tester.enterText(find.byKey(const Key('step-value-3')), 'C-c');
 
-      // Reorder: move the pause step (index 2) up.
+      await tester.ensureVisible(find.byKey(const Key('step-up-2')));
+      await tester.pumpAndSettle();
       await tester.tap(find.byKey(const Key('step-up-2')));
       await tester.pumpAndSettle();
 
-      // Delete the 'b' step (now at index 2).
+      await tester.ensureVisible(find.byKey(const Key('step-delete-2')));
+      await tester.pumpAndSettle();
       await tester.tap(find.byKey(const Key('step-delete-2')));
       await tester.pumpAndSettle();
 
@@ -144,11 +156,12 @@ void main() {
 
       expect(find.text('Delete button?'), findsOneWidget);
 
+      final confirmSheet = find.ancestor(
+        of: find.text('Delete button?'),
+        matching: find.byType(MuxSheet),
+      );
       await tester.tap(
-        find.descendant(
-          of: find.byType(AlertDialog).last,
-          matching: find.text('Delete'),
-        ),
+        find.descendant(of: confirmSheet, matching: find.text('Delete')),
       );
       await tester.pumpAndSettle();
 
@@ -174,11 +187,12 @@ void main() {
 
       expect(find.text('Delete button?'), findsOneWidget);
 
+      final confirmSheet = find.ancestor(
+        of: find.text('Delete button?'),
+        matching: find.byType(MuxSheet),
+      );
       await tester.tap(
-        find.descendant(
-          of: find.byType(AlertDialog).last,
-          matching: find.text('Cancel'),
-        ),
+        find.descendant(of: confirmSheet, matching: find.text('Cancel')),
       );
       await tester.pumpAndSettle();
 

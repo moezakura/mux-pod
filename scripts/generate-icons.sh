@@ -17,7 +17,7 @@ rsvg-convert -w 1024 -h 1024 \
 # Step 2: フルアイコンPNG生成（背景付き）
 echo "[2/3] フルアイコンPNG生成..."
 rsvg-convert -w 1024 -h 1024 \
-  docs/logo/logo.svg \
+  assets/icon/icon.svg \
   -o assets/icon/icon.png
 
 # Step 3: flutter_launcher_icons 実行

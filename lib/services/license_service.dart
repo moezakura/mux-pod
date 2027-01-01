@@ -21,6 +21,11 @@ class LicenseService {
       );
       yield LicenseEntryWithLineBreaks(['UDEV Gothic NF'], udevLicense);
 
+      final geistLicense = await rootBundle.loadString(
+        'assets/fonts/Geist-OFL.txt',
+      );
+      yield LicenseEntryWithLineBreaks(['Geist'], geistLicense);
+
       // バンドルしたGoogle Fonts（実行時のネットワーク取得を回避）のライセンス
       const googleFonts = <String, String>{
         'JetBrains Mono': 'JetBrainsMono',

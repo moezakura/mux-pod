@@ -3,6 +3,8 @@ import 'dart:convert';
 
 import 'package:dartssh2/dartssh2.dart';
 
+import 'ssh_close.dart';
+
 // inventory: SSH-043
 /// managed PTY process（hidden herdr TUI ホスト用・[ SshClient.startManagedPty] の成果物）。
 ///
@@ -65,9 +67,7 @@ class ManagedPtyProcess {
     } catch (_) {
       // タイムアウトしても channel close で強制終了する。
     }
-    try {
-      _session.close();
-    } catch (_) {}
+    closeSessionQuietly(_session);
   }
 
   /// stdout / stderr の監視設置と完了検知（承認条件 10・11）。

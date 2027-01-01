@@ -17,6 +17,7 @@ Future<void> buildSettingsApp(
   TargetPlatform? platform,
   Locale? locale,
   Size size = const Size(390, 844),
+  TextScaler? textScaler,
 }) async {
   tester.view.physicalSize = size;
   tester.view.devicePixelRatio = 1.0;
@@ -29,6 +30,12 @@ Future<void> buildSettingsApp(
         // CJK ModeトグルのiOS限定表示を検証するためプラットフォームを上書きできる
         theme: platform == null ? null : ThemeData(platform: platform),
         locale: locale,
+        builder: textScaler == null
+            ? null
+            : (context, child) => MediaQuery(
+                data: MediaQuery.of(context).copyWith(textScaler: textScaler),
+                child: child!,
+              ),
         home: const SettingsScreen(),
       ),
     ),

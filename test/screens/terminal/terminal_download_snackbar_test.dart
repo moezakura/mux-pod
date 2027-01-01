@@ -2,7 +2,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:flutter_muxpod/l10n/l10n_lookup.dart';
 import 'package:flutter_muxpod/providers/download_provider.dart';
 import 'package:flutter_muxpod/screens/terminal/terminal_screen.dart';
-import 'package:flutter_muxpod/theme/design_colors.dart';
+import 'package:flutter_muxpod/theme/mux_tokens.dart';
 
 /// ダウンロード転送の SnackBar 報告仕様（T12）のユニットテスト。
 ///
@@ -83,7 +83,7 @@ void main() {
 
       expect(display, isNotNull);
       expect(display!.message, 'Download complete');
-      expect(display.backgroundColor, DesignColors.success);
+      expect(display.backgroundColor, MuxTokens.dark.ok);
     });
 
     test('completed（部分失敗）: 赤 + 集約（成功a/失敗b/スキップc）', () {
@@ -107,7 +107,7 @@ void main() {
         display!.message,
         'Download failed（1 succeeded, 1 failed, 1 skipped）',
       );
-      expect(display.backgroundColor, DesignColors.error);
+      expect(display.backgroundColor, MuxTokens.dark.bad);
     });
 
     test('cancelled: 中立（既定色）・キャンセル文言', () {
@@ -143,7 +143,7 @@ void main() {
         display!.message,
         'Download failed（0 succeeded, 1 failed, 1 skipped）',
       );
-      expect(display.backgroundColor, DesignColors.error);
+      expect(display.backgroundColor, MuxTokens.dark.bad);
     });
   });
 }

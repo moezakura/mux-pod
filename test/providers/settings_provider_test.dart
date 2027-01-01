@@ -166,6 +166,80 @@ void main() {
     });
   });
 
+  group('SettingsNotifier themeMode 永続化', () {
+    test('restores Ultra dimming only with the black theme', () async {
+      SharedPreferences.setMockInitialValues({
+        'settings_dark_mode': true,
+        'settings_amoled_mode': true,
+        'settings_ultra_dim': 65,
+      });
+      final container = ProviderContainer();
+      addTearDown(container.dispose);
+      final notifier = container.read(settingsProvider.notifier);
+      await notifier.reload();
+      expect(container.read(settingsProvider).ultraDim, 65);
+      await notifier.setDarkMode(true);
+      await notifier.reload();
+      expect(container.read(settingsProvider).ultraDim, 0);
+    });
+    test('setThemeMode で dark/amoled を保存し再起動相当の再読込で復元する', () async {
+      final container = ProviderContainer();
+      addTearDown(container.dispose);
+      await container.read(settingsProvider.notifier).reload();
+
+      await container
+          .read(settingsProvider.notifier)
+          .setThemeMode(AppThemeMode.amoled);
+
+      expect(container.read(settingsProvider).themeMode, AppThemeMode.amoled);
+      final prefs = await SharedPreferences.getInstance();
+      expect(prefs.getBool('settings_dark_mode'), isTrue);
+      expect(prefs.getBool('settings_amoled_mode'), isTrue);
+
+      final restarted = ProviderContainer();
+      addTearDown(restarted.dispose);
+      await restarted.read(settingsProvider.notifier).reload();
+      expect(restarted.read(settingsProvider).themeMode, AppThemeMode.amoled);
+    });
+
+    test('light へ戻すと AMOLED フラグを消して旧来のライトを保つ', () async {
+      final container = ProviderContainer();
+      addTearDown(container.dispose);
+      await container.read(settingsProvider.notifier).reload();
+      await container
+          .read(settingsProvider.notifier)
+          .setThemeMode(AppThemeMode.amoled);
+
+      await container
+          .read(settingsProvider.notifier)
+          .setThemeMode(AppThemeMode.light);
+
+      final settings = container.read(settingsProvider);
+      expect(settings.darkMode, isFalse);
+      expect(settings.amoledMode, isFalse);
+      expect(settings.themeMode, AppThemeMode.light);
+      final prefs = await SharedPreferences.getInstance();
+      expect(prefs.getBool('settings_dark_mode'), isFalse);
+      expect(prefs.getBool('settings_amoled_mode'), isFalse);
+    });
+
+    test('setDarkMode(false) は AMOLED を解除する', () async {
+      final container = ProviderContainer();
+      addTearDown(container.dispose);
+      await container.read(settingsProvider.notifier).reload();
+      await container
+          .read(settingsProvider.notifier)
+          .setThemeMode(AppThemeMode.amoled);
+
+      await container.read(settingsProvider.notifier).setDarkMode(false);
+
+      final settings = container.read(settingsProvider);
+      expect(settings.darkMode, isFalse);
+      expect(settings.amoledMode, isFalse);
+      expect(settings.themeMode, AppThemeMode.light);
+    });
+  });
+
   group('SettingsNotifier language 永続化', () {
     test('未保存時はデフォルト "system" になる', () async {
       final container = ProviderContainer();

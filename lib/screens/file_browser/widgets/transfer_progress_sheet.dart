@@ -1,186 +1,160 @@
+import 'dart:ui' as ui;
+
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../l10n/l10n_ext.dart';
 import '../../../providers/download_provider.dart';
 import '../../../services/sftp/transfer_progress.dart';
-import '../../../theme/design_colors.dart';
+import '../../../theme/mux_tokens.dart';
 import '../../../widgets/file_transfer/transfer_progress_row.dart';
+import '../../../widgets/mux_button.dart';
+import '../../../widgets/mux_sheet.dart';
 
-/// ダウンロード進捗シートを表示する。
-///
-/// - ヘッダー: 全体進捗（`fraction`・サイズ未知は不定表示）+ 件数（処理済み n / 全件）
-///   + 全体速度（`state.speedLabel`）。
-/// - 各アイテムは基盤 [TransferProgressRow]（label・バー・bytes・速度・キャンセル）を使用。
-///   失敗アイテムは赤字のエラー表記・スキップは「スキップ」表記を付加。
-/// - シート単位のキャンセルボタン → `downloadProvider.cancel()`。
-/// - phase が downloading 以外（completed / cancelled / error）に遷移したら自動で閉じる。
-/// - シートを閉じても転送は継続する（downloadProvider は非 AutoDispose・報告は
-///   terminal_screen の常駐 SnackBar が担う）。
 Future<void> showTransferProgressSheet(BuildContext context) {
-  return showModalBottomSheet<void>(
-    context: context,
-    isScrollControlled: true,
-    useSafeArea: true,
-    backgroundColor: Theme.of(context).colorScheme.surface,
-    shape: const RoundedRectangleBorder(
-      borderRadius: BorderRadius.vertical(top: Radius.circular(16)),
-    ),
-    builder: (sheetContext) => const _TransferProgressSheet(),
+  return showMuxSheet<void>(
+    context,
+    builder: (sheetContext, controller) =>
+        _TransferProgressSheet(controller: controller),
   );
 }
 
 class _TransferProgressSheet extends ConsumerWidget {
-  const _TransferProgressSheet();
+  const _TransferProgressSheet({required this.controller});
+
+  final MuxSheetController controller;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final state = ref.watch(downloadProvider);
+    final tokens = context.mux;
+    final l10n = context.l10n;
 
-    // 転送終了（completed / cancelled / error）でシートを自動クローズ。
-    // ビルド中の pop を避けるため post-frame で実施し、already-mounted を防止する。
     if (state.phase == DownloadPhase.completed ||
         state.phase == DownloadPhase.cancelled ||
         state.phase == DownloadPhase.error) {
       WidgetsBinding.instance.addPostFrameCallback((_) {
-        if (context.mounted && Navigator.of(context).canPop()) {
-          Navigator.of(context).pop();
+        if (context.mounted && !controller.isClosed) {
+          controller.close();
         }
       });
     }
 
-    final l10n = context.l10n;
     final total = state.items.length;
     final done = state.completedCount + state.failedCount + state.skippedCount;
+    final tabular = [ui.FontFeature.tabularFigures()];
 
-    return SafeArea(
-      child: Padding(
-        padding: const EdgeInsets.only(bottom: 16),
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            // ドラッグハンドル
-            Center(
-              child: Container(
-                width: 40,
-                height: 4,
-                margin: const EdgeInsets.symmetric(vertical: 12),
-                decoration: BoxDecoration(
-                  color: Theme.of(context).colorScheme.outlineVariant,
-                  borderRadius: BorderRadius.circular(2),
+    return MuxSheet(
+      padding: EdgeInsets.zero,
+      foot: MuxButton(
+        label: l10n.fileTransferCancel,
+        icon: Icons.close,
+        expanded: true,
+        minHeight: 50,
+        onPressed: () {
+          ref.read(downloadProvider.notifier).cancel();
+        },
+      ),
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          const SizedBox(height: MuxSpacing.gapSm),
+          Padding(
+            padding: const EdgeInsets.symmetric(horizontal: MuxSpacing.pagePad),
+            child: Row(
+              children: [
+                Expanded(
+                  child: Text(
+                    state.phase == DownloadPhase.exporting
+                        ? l10n.fileDownloadExporting
+                        : l10n.fileDownload,
+                    style: tokens.textSub.copyWith(
+                      color: tokens.t1,
+                      fontWeight: FontWeight.w600,
+                    ),
+                  ),
                 ),
-              ),
+                const SizedBox(width: MuxSpacing.gapSm),
+                Text(
+                  l10n.fileTransferOf('$done', '$total'),
+                  style: tokens.textMeta.copyWith(
+                    color: tokens.t3,
+                    fontFeatures: tabular,
+                  ),
+                ),
+              ],
             ),
-            // ヘッダー: タイトル + 件数 + 全体速度
-            Padding(
-              padding: const EdgeInsets.symmetric(horizontal: 20),
-              child: Row(
-                children: [
-                  Expanded(
-                    child: Text(
-                      // exporting 中（単一 Save-As 待ち）は見出しを差し替える
-                      // （fileDownloadExporting キーの実使用・M3）。
-                      state.phase == DownloadPhase.exporting
-                          ? l10n.fileDownloadExporting
-                          : l10n.fileDownload,
-                      style: Theme.of(context).textTheme.titleMedium,
+          ),
+          const SizedBox(height: MuxSpacing.gapSm),
+          Padding(
+            padding: const EdgeInsets.symmetric(horizontal: MuxSpacing.pagePad),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                LinearProgressIndicator(
+                  value: state.fraction,
+                  minHeight: 6,
+                  color: tokens.accent,
+                  backgroundColor: tokens.fill2,
+                  borderRadius: BorderRadius.circular(MuxRadii.rChip),
+                ),
+                const SizedBox(height: MuxSpacing.gapSm),
+                Align(
+                  alignment: Alignment.centerRight,
+                  child: Text(
+                    state.speedLabel,
+                    style: tokens.textMeta.copyWith(
+                      color: tokens.t3,
+                      fontFeatures: tabular,
                     ),
                   ),
-                  Text(
-                    l10n.fileTransferOf('$done', '$total'),
-                    style: Theme.of(context).textTheme.titleSmall,
-                  ),
-                ],
-              ),
+                ),
+              ],
             ),
-            const SizedBox(height: 8),
-            Padding(
-              padding: const EdgeInsets.symmetric(horizontal: 20),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.stretch,
-                children: [
-                  // 全体進捗（fraction null＝サイズ未知は不定表示）
-                  LinearProgressIndicator(
-                    value: state.fraction,
-                    minHeight: 6,
-                    borderRadius: BorderRadius.circular(3),
-                  ),
-                  const SizedBox(height: 6),
-                  // 全体速度
-                  Align(
-                    alignment: Alignment.centerRight,
-                    child: Text(
-                      state.speedLabel,
-                      style: Theme.of(context).textTheme.bodySmall,
-                    ),
-                  ),
-                ],
-              ),
-            ),
-            const SizedBox(height: 8),
-            const Divider(height: 1),
-            // アイテム一覧（基盤 TransferProgressRow を使用）
-            Flexible(
-              child: ListView.builder(
-                shrinkWrap: true,
-                padding: EdgeInsets.zero,
-                itemCount: state.items.length,
-                itemBuilder: (context, index) {
-                  final item = state.items[index];
-                  return _buildItemRow(context, item);
-                },
-              ),
-            ),
-            const Divider(height: 1),
-            // シート単位のキャンセル
-            Padding(
-              padding: const EdgeInsets.fromLTRB(20, 8, 20, 0),
-              child: OutlinedButton.icon(
-                onPressed: () {
-                  ref.read(downloadProvider.notifier).cancel();
-                },
-                icon: const Icon(Icons.close, size: 18),
-                label: Text(l10n.fileTransferCancel),
-              ),
-            ),
-          ],
-        ),
+          ),
+          const SizedBox(height: MuxSpacing.gapSm),
+          Container(height: 1, color: tokens.l1),
+          for (final item in state.items) _buildItemRow(context, item),
+          Container(height: 1, color: tokens.l1),
+          const SizedBox(height: MuxSpacing.gapSm),
+        ],
       ),
     );
   }
 
   Widget _buildItemRow(BuildContext context, DownloadItemState item) {
     final l10n = context.l10n;
+    final tokens = context.mux;
 
-    Widget row = TransferProgressRow(
+    final row = TransferProgressRow(
       progress: TransferProgress(
         doneBytes: item.bytesReceived,
         totalBytes: item.totalBytes,
       ),
-      label: item.isSkipped
-          ? '${item.name}（${l10n.fileSkipAction}）'
-          : item.name,
+      label: item.isSkipped ? l10n.fileSkippedLabel(item.name) : item.name,
     );
 
-    // 失敗アイテム: 赤字のエラー表記を付加（エラー赤字・L2-2）。
-    if (item.isError) {
-      row = Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          row,
-          Padding(
-            padding: const EdgeInsets.fromLTRB(16, 0, 16, 8),
-            child: Text(
-              item.errorMessage ?? l10n.fileDownloadError,
-              maxLines: 2,
-              overflow: TextOverflow.ellipsis,
-              style: TextStyle(color: DesignColors.error, fontSize: 12),
-            ),
+    if (!item.isError) return row;
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        row,
+        Padding(
+          padding: const EdgeInsets.fromLTRB(
+            MuxSpacing.pagePad,
+            0,
+            MuxSpacing.pagePad,
+            MuxSpacing.gapSm,
           ),
-        ],
-      );
-    }
-    return row;
+          child: Text(
+            item.errorMessage ?? l10n.fileDownloadError,
+            maxLines: 4,
+            overflow: TextOverflow.ellipsis,
+            style: tokens.textMeta.copyWith(color: tokens.badInk),
+          ),
+        ),
+      ],
+    );
   }
 }

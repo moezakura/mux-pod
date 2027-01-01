@@ -1,15 +1,14 @@
-// ignore_for_file: deprecated_member_use
-
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../l10n/l10n_ext.dart';
 import '../../../providers/settings_provider.dart';
+import '../../../widgets/mux_sheet.dart';
 
-/// 「自動」を表すダイアログ内のsentinel値（プリセットに含まれない）。
+/// 「自動」を表すシート内のsentinel値（プリセットに含まれない）。
 const int _autoValue = 0;
 
-/// SSH キープアライブのプローブタイムアウト選択ダイアログ（自動 / 5〜60 秒）。
+/// SSH キープアライブのプローブタイムアウト選択シート（自動 / 5〜60 秒）。
 ///
 /// 選択は `setKeepAliveTimeoutSeconds` 経由で SharedPreferences
 /// （settings_keep_alive_timeout）へ永続化される。「自動」は null（未設定）。
@@ -19,40 +18,26 @@ Future<void> showKeepAliveTimeoutPicker(
   int? current,
 ) async {
   final l10n = context.l10n;
-  showDialog(
-    context: context,
-    builder: (ctx) => SimpleDialog(
-      title: Text(l10n.settingsKeepAliveTimeout),
-      children: [
-        RadioListTile<int>(
-          title: Text(l10n.settingsKeepAliveAuto),
-          subtitle: Text(l10n.settingsKeepAliveTimeoutDescription),
-          value: _autoValue,
-          groupValue: current ?? _autoValue,
-          onChanged: (v) {
-            if (v != null) {
-              ref
-                  .read(settingsProvider.notifier)
-                  .setKeepAliveTimeoutSeconds(null);
-            }
-            Navigator.pop(ctx);
-          },
+  final selected = await showMuxChoiceSheet<int>(
+    context,
+    title: l10n.settingsKeepAliveTimeout,
+    selected: current ?? _autoValue,
+    choices: [
+      MuxChoice(
+        value: _autoValue,
+        label: l10n.settingsKeepAliveAuto,
+        subtitle: l10n.settingsKeepAliveTimeoutDescription,
+      ),
+      for (final seconds in keepAliveTimeoutPresets)
+        MuxChoice(
+          value: seconds,
+          label: l10n.settingsKeepAliveSeconds(seconds),
         ),
-        for (final seconds in keepAliveTimeoutPresets)
-          RadioListTile<int>(
-            title: Text(l10n.settingsKeepAliveSeconds(seconds)),
-            value: seconds,
-            groupValue: current ?? _autoValue,
-            onChanged: (v) {
-              if (v != null) {
-                ref
-                    .read(settingsProvider.notifier)
-                    .setKeepAliveTimeoutSeconds(v);
-              }
-              Navigator.pop(ctx);
-            },
-          ),
-      ],
-    ),
+    ],
   );
+  if (selected != null) {
+    ref
+        .read(settingsProvider.notifier)
+        .setKeepAliveTimeoutSeconds(selected == _autoValue ? null : selected);
+  }
 }

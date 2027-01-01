@@ -4,7 +4,7 @@ import 'package:flutter_muxpod/screens/terminal/terminal_screen.dart';
 import 'package:flutter_muxpod/screens/terminal/widgets/ansi_text_view.dart';
 import 'package:flutter_muxpod/services/herdr/caret/herdr_caret_snapshot.dart';
 import 'package:flutter_muxpod/services/herdr/caret/herdr_caret_snapshot_reader.dart';
-import 'package:flutter_muxpod/theme/design_colors.dart';
+import 'package:flutter_muxpod/theme/mux_tokens.dart';
 import '../../helpers/terminal_test_scaffold.dart';
 import 'helpers/herdr_snapshot_fixtures.dart';
 import 'helpers/herdr_layout_fixtures.dart';
@@ -55,7 +55,7 @@ HerdrCaretSnapshot _caretAt({
 Finder inTextViewCaret() => find.descendant(
   of: find.byType(AnsiTextView),
   matching: find.byWidgetPredicate(
-    (w) => w is ColoredBox && w.color == DesignColors.primary,
+    (w) => w is ColoredBox && w.color == MuxTokens.light.accent,
   ),
 );
 

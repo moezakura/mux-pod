@@ -13,11 +13,13 @@ enum NetworkKind { mobile, wifi, unknown }
 class PowerDecision {
   const PowerDecision({
     required this.maintainConnection,
+    required this.probe,
     required this.holdCpu,
     required this.holdWifi,
     this.remainingGrace,
   });
   final bool maintainConnection;
+  final bool probe;
   final bool holdCpu;
   final bool holdWifi;
   final Duration? remainingGrace;
@@ -36,19 +38,26 @@ PowerDecision decidePower({
 }) {
   final remaining = grace - backgroundElapsed;
   final inGrace = mode == BackgroundMode.balanced && remaining > Duration.zero;
+  // Offline is a pause, not an opt-out: preserve pending reconnects where
+  // the policy stays enabled. Balanced grace uses the original deadline.
+  final priority = mode == BackgroundMode.connection;
   final maintain =
-      online &&
-      (foreground ||
-          transferring ||
-          mode == BackgroundMode.connection ||
-          inGrace);
+      foreground || transferring || priority || (online && inGrace);
   final hold =
       online &&
-      (transferring || (!foreground && maintain && connectedOrConnecting));
+      (transferring || (!foreground && priority && connectedOrConnecting));
   return PowerDecision(
     maintainConnection: maintain,
+    probe: online && (foreground || transferring || priority),
     holdCpu: hold,
     holdWifi: hold && network == NetworkKind.wifi,
-    remainingGrace: !foreground && inGrace ? remaining : null,
+    remainingGrace:
+        !foreground &&
+            inGrace &&
+            online &&
+            !transferring &&
+            connectedOrConnecting
+        ? remaining
+        : null,
   );
 }

@@ -38,6 +38,7 @@ class ConnectionSessionOperations {
     Future<SshClient> Function(Connection connection)? factory,
     required AppLocalizations l10n,
     int? globalKeepAliveTimeoutSeconds,
+    bool acceptNewHostKeys = true,
   }) async {
     if (factory != null) return factory(connection);
     final storage = SecureStorageService();
@@ -61,6 +62,7 @@ class ConnectionSessionOperations {
         privateKey: privateKey,
         passphrase: passphrase,
         multiplexer: connection.multiplexer,
+        acceptNewHostKeys: acceptNewHostKeys,
         proxy: proxyOptions,
         keepAliveTimeoutSeconds: keepAliveTimeoutSeconds,
       );
@@ -69,20 +71,28 @@ class ConnectionSessionOperations {
       options = SshConnectOptions(
         password: password,
         multiplexer: connection.multiplexer,
+        acceptNewHostKeys: acceptNewHostKeys,
         proxy: proxyOptions,
         keepAliveTimeoutSeconds: keepAliveTimeoutSeconds,
       );
     }
     final sshClient = SshClient();
-    await sshClient.connect(
-      host: connection.host,
-      port: connection.port,
-      username: connection.username,
-      options: options,
-      lightweight: true,
-      l10n: l10n,
-    );
-    return sshClient;
+    try {
+      await sshClient
+          .connect(
+            host: connection.host,
+            port: connection.port,
+            username: connection.username,
+            options: options,
+            lightweight: true,
+            l10n: l10n,
+          )
+          .timeout(Duration(seconds: options.timeout));
+      return sshClient;
+    } catch (_) {
+      await sshClient.dispose();
+      rethrow;
+    }
   }
 
   /// tmux: セッション一覧（`list-sessions`）を取得する。

@@ -185,7 +185,10 @@ class SpecialKeysDirectInputEngine {
     // リセットする。入力欄にテキストを残さないためiOSの自動補正（".."→"‥"
     // 等）が働かず、IME確定時の重複挿入もcomposingテキストとの比較で除去される。
     if (_cjkMode) {
-      if (actualText.isEmpty) return;
+      if (actualText.isEmpty) {
+        _lastComposingText = null;
+        return;
+      }
 
       // 外付けキーボードの二重入力防止: _handleKeyEventで処理済みならスキップ
       if (_isRecentKeyEventHandled()) {
@@ -340,6 +343,7 @@ class SpecialKeysDirectInputEngine {
   /// PostFrameCallbackでcontrollerが上書きされていれば再度sentinelにリセットする。
   void resetToSentinel() {
     _sentText = '';
+    _lastComposingText = null;
     _isResettingController = true;
     _directInputController.value = TextEditingValue(
       text: _sentinel,
@@ -370,6 +374,7 @@ class SpecialKeysDirectInputEngine {
     _directInputController.clear();
     _isResettingController = false;
     _sentText = '';
+    _lastComposingText = null;
   }
 
   /// 二重入力防止: _handleKeyEventで処理したことをマーク

@@ -1,7 +1,8 @@
 import 'package:flutter/material.dart';
-import 'package:google_fonts/google_fonts.dart';
 
 import '../services/terminal/tmux_key_display.dart';
+import '../theme/mux_tokens.dart';
+import 'mux_glass.dart';
 
 /// キーオーバーレイの状態管理
 ///
@@ -46,6 +47,7 @@ class _KeyOverlayWidgetState extends State<KeyOverlayWidget>
     with SingleTickerProviderStateMixin {
   late final AnimationController _pulseController;
   late final Animation<double> _pulseAnimation;
+  bool _reduceMotion = false;
 
   @override
   void initState() {
@@ -65,6 +67,16 @@ class _KeyOverlayWidgetState extends State<KeyOverlayWidget>
   }
 
   @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    _reduceMotion = MediaQuery.disableAnimationsOf(context);
+    if (_reduceMotion) {
+      _pulseController.stop();
+      _pulseController.value = 0;
+    }
+  }
+
+  @override
   void didUpdateWidget(KeyOverlayWidget oldWidget) {
     super.didUpdateWidget(oldWidget);
     if (oldWidget.overlayState != widget.overlayState) {
@@ -81,7 +93,7 @@ class _KeyOverlayWidgetState extends State<KeyOverlayWidget>
   }
 
   void _onStateChanged() {
-    if (widget.overlayState.pulse) {
+    if (widget.overlayState.pulse && !_reduceMotion) {
       _pulseController.forward(from: 0);
     }
     setState(() {});
@@ -93,7 +105,11 @@ class _KeyOverlayWidgetState extends State<KeyOverlayWidget>
 
     if (widget.position == KeyOverlayPosition.center) {
       return Positioned.fill(
-        child: IgnorePointer(child: Center(child: _buildOverlay(text))),
+        child: IgnorePointer(
+          child: ExcludeSemantics(
+            child: Center(child: _buildOverlay(context, text)),
+          ),
+        ),
       );
     }
 
@@ -102,32 +118,41 @@ class _KeyOverlayWidgetState extends State<KeyOverlayWidget>
       bottom: widget.position == KeyOverlayPosition.aboveKeyboard ? 8 : null,
       left: 0,
       right: 0,
-      child: IgnorePointer(child: Center(child: _buildOverlay(text))),
+      child: IgnorePointer(
+        child: ExcludeSemantics(
+          child: Center(child: _buildOverlay(context, text)),
+        ),
+      ),
     );
   }
 
-  Widget _buildOverlay(String? text) {
+  Widget _buildOverlay(BuildContext context, String? text) {
+    final tokens = context.mux;
     return AnimatedOpacity(
       opacity: text != null ? 1.0 : 0.0,
       duration: const Duration(milliseconds: 200),
       child: text != null
           ? ScaleTransition(
               scale: _pulseAnimation,
-              child: Container(
-                padding: const EdgeInsets.symmetric(
-                  horizontal: 16,
-                  vertical: 8,
-                ),
-                decoration: BoxDecoration(
-                  color: const Color(0xFF2A2B35).withValues(alpha: 0.85),
-                  borderRadius: BorderRadius.circular(10),
-                ),
-                child: Text(
-                  text,
-                  style: GoogleFonts.jetBrainsMono(
-                    fontSize: 16,
-                    fontWeight: FontWeight.bold,
-                    color: Colors.white,
+              child: MuxGlass(
+                borderRadius: BorderRadius.circular(10),
+                border: Border.all(color: tokens.l1),
+                child: Padding(
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 16,
+                    vertical: 8,
+                  ),
+                  child: Text(
+                    text,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    textAlign: TextAlign.center,
+                    style: tokens.textTitle.copyWith(
+                      fontFamily: 'monospace',
+                      fontSize: 16,
+                      fontWeight: FontWeight.bold,
+                      color: tokens.t1,
+                    ),
                   ),
                 ),
               ),

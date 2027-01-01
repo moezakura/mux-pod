@@ -8,6 +8,7 @@ import '../../l10n/app_localizations.dart';
 import '../tmux/tmux_backend.dart';
 import 'pending_shell_command.dart';
 import 'persistent_shell_error.dart';
+import 'ssh_close.dart';
 import 'shell_marker_protocol.dart';
 import 'shell_marker_scanner.dart';
 import 'shell_output_parser.dart';
@@ -253,7 +254,7 @@ class PersistentShell implements TmuxInputTransport {
     await _stdoutSubscription?.cancel();
     _stdoutSubscription = null;
 
-    _session?.close();
+    closeSessionQuietly(_session);
     _session = null;
 
     _sharedScanner.reset();
@@ -384,10 +385,14 @@ class PersistentShell implements TmuxInputTransport {
     }
     _pendingCommand = null;
 
-    await _stdoutSubscription?.cancel();
+    try {
+      await _stdoutSubscription?.cancel();
+    } catch (_) {}
     _stdoutSubscription = null;
 
-    _session?.close();
+    try {
+      closeSessionQuietly(_session);
+    } catch (_) {}
     _session = null;
 
     _sharedScanner.reset();

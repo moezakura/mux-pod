@@ -17,6 +17,7 @@ class AnsiGestureEngine {
 
   /// ホールド+スワイプ用の状態
   bool _isLongPressing = false;
+  bool _longPressSwiped = false;
   Offset? _longPressStartPosition;
   String? _lastSwipeDirection;
   static const double _swipeThreshold = 30.0;
@@ -169,6 +170,7 @@ class AnsiGestureEngine {
 
   void onLongPressStart(LongPressStartDetails details) {
     _isLongPressing = true;
+    _longPressSwiped = false;
     _longPressStartPosition = details.localPosition;
     _lastSwipeDirection = null;
     host.notifyChanged();
@@ -199,6 +201,7 @@ class AnsiGestureEngine {
     }
 
     if (direction != null) {
+      _longPressSwiped = true;
       _lastSwipeDirection = direction;
       host.notifyChanged();
       host.onArrowSwipe?.call(direction);
@@ -216,10 +219,14 @@ class AnsiGestureEngine {
   }
 
   void onLongPressEnd(LongPressEndDetails details) {
+    final shouldFireBlank =
+        !_longPressSwiped && host.mode == TerminalMode.normal;
     _isLongPressing = false;
+    _longPressSwiped = false;
     _longPressStartPosition = null;
     _lastSwipeDirection = null;
     host.notifyChanged();
+    if (shouldFireBlank) host.onBlankLongPress?.call();
   }
 
   // === オーバーレイ表示用の状態 getter ===
@@ -305,6 +312,9 @@ abstract class AnsiGestureHost {
 
   /// ホールド+スワイプで矢印キー入力時のコールバック（ライブ参照）。
   void Function(String direction)? get onArrowSwipe;
+
+  /// 通常モードの空白長押し（スワイプなし）で開くアクションのコールバック。
+  VoidCallback? get onBlankLongPress;
 
   /// scrollSend のドラッグ累積ティック通知コールバック（ライブ参照）。
   void Function(int ticks)? get onScrollSendTicks;

@@ -2,6 +2,8 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../l10n/l10n_ext.dart';
+import '../../../widgets/mux_badge.dart';
+import '../../../widgets/mux_row.dart';
 import '../update_controller.dart';
 import 'update_screen.dart';
 
@@ -24,17 +26,33 @@ class UpdateSettingsTile extends ConsumerWidget {
       UpdatePhase.ready,
       UpdatePhase.installing,
     }.contains(state.phase);
+    final failed = state.phase == UpdatePhase.failed;
+    final subtitle = failed
+        ? l10n.updaterFailed
+        : hasUpdate
+        ? l10n.updaterAvailable(tag)
+        : l10n.updaterCheckNow;
 
-    return ListTile(
-      leading: Badge(
-        isLabelVisible: hasUpdate,
-        child: const Icon(Icons.system_update),
+    return MuxRow(
+      leading: Stack(
+        clipBehavior: Clip.none,
+        children: [
+          const Icon(Icons.system_update),
+          if (hasUpdate || failed)
+            Positioned(
+              top: -2,
+              right: -2,
+              child: MuxStatusDot(tone: failed ? MuxTone.bad : MuxTone.accent),
+            ),
+        ],
       ),
-      title: Text(l10n.updaterTitle),
-      subtitle: Text(
-        hasUpdate ? l10n.updaterAvailable(tag) : l10n.updaterCheckNow,
+      title: l10n.updaterTitle,
+      subtitle: subtitle,
+      showChevron: true,
+      onTap: () => Navigator.push(
+        context,
+        UpdateScreen.route(backLabel: l10n.settingsCategoryAbout),
       ),
-      onTap: () => Navigator.push(context, UpdateScreen.route()),
     );
   }
 }

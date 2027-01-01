@@ -1,53 +1,40 @@
-// ignore_for_file: deprecated_member_use
-
-import 'package:flutter/material.dart';
+import 'package:flutter/widgets.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../l10n/l10n_ext.dart';
 import '../../../providers/settings_provider.dart';
+import '../../../widgets/mux_sheet.dart';
 
-/// 調整モード選択ダイアログ（RadioListTile 使用のため限定 ignore）。
+/// 調整モード選択ダイアログ。
 Future<void> showAdjustModePicker(
   BuildContext context,
   WidgetRef ref,
   String current,
 ) async {
   final l10n = context.l10n;
-  showDialog(
-    context: context,
-    builder: (ctx) => SimpleDialog(
-      title: Text(l10n.settingsAdjustMode),
-      children: [
-        for (final entry in [
-          (
-            'none',
-            l10n.settingsAdjustModeNone,
-            l10n.settingsAdjustModeNoneDescription,
-          ),
-          (
-            'autoFit',
-            l10n.settingsAdjustModeAutoFit,
-            l10n.settingsAdjustModeAutoFitDescription,
-          ),
-          (
-            'autoResize',
-            l10n.settingsAdjustModeAutoResize,
-            l10n.settingsAdjustModeAutoResizeDescription,
-          ),
-        ])
-          RadioListTile<String>(
-            title: Text(entry.$2),
-            subtitle: Text(entry.$3),
-            value: entry.$1,
-            groupValue: current,
-            onChanged: (v) {
-              if (v != null) {
-                ref.read(settingsProvider.notifier).setAdjustMode(v);
-              }
-              Navigator.pop(ctx);
-            },
-          ),
-      ],
-    ),
+  final result = await showMuxChoiceSheet<String>(
+    context,
+    title: l10n.settingsAdjustMode,
+    selected: current,
+    choices: [
+      MuxChoice(
+        value: 'none',
+        label: l10n.settingsAdjustModeNone,
+        subtitle: l10n.settingsAdjustModeNoneDescription,
+      ),
+      MuxChoice(
+        value: 'autoFit',
+        label: l10n.settingsAdjustModeAutoFit,
+        subtitle: l10n.settingsAdjustModeAutoFitDescription,
+      ),
+      MuxChoice(
+        value: 'autoResize',
+        label: l10n.settingsAdjustModeAutoResize,
+        subtitle: l10n.settingsAdjustModeAutoResizeDescription,
+      ),
+    ],
   );
+  if (result != null) {
+    await ref.read(settingsProvider.notifier).setAdjustMode(result);
+  }
 }

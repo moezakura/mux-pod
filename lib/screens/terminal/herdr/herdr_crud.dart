@@ -1,10 +1,8 @@
-import 'package:flutter/material.dart';
-
 import '../../../l10n/l10n_ext.dart';
 import '../../../services/backend/domain/multiplexer_session.dart';
 import '../../../services/backend/domain/multiplexer_window.dart';
 import '../../../services/backend/domain/pane_writer.dart';
-import '../../../theme/design_colors.dart';
+import '../../../widgets/mux_sheet.dart';
 import 'herdr_types.dart';
 
 /// herdr の pane/tab CRUD（close / rename / zoom / create tab）と確認ダイアログ。
@@ -20,65 +18,27 @@ class HerdrCrudFlow {
     required bool isLastPane,
     required bool isLastTab,
   }) {
-    final isDark = Theme.of(_host.context).brightness == Brightness.dark;
-    showDialog(
-      context: _host.context,
-      builder: (dialogContext) {
-        final String message;
-        if (isLastPane && isLastTab) {
-          message = _host.context.l10n.termClosePaneHerdrLastBoth;
-        } else if (isLastPane) {
-          message = _host.context.l10n.termClosePaneHerdrLast;
-        } else {
-          message = _host.context.l10n.termClosePaneConfirm(paneTitle);
-        }
-        return AlertDialog(
-          backgroundColor: isDark
-              ? DesignColors.surfaceDark
-              : DesignColors.surfaceLight,
-          title: Text(
-            _host.context.l10n.termClosePaneTitle,
-            style: TextStyle(
-              color: isDark
-                  ? DesignColors.textPrimary
-                  : DesignColors.textPrimaryLight,
-            ),
-          ),
-          content: Text(
-            message,
-            style: TextStyle(
-              color: isDark
-                  ? DesignColors.textSecondary
-                  : DesignColors.textSecondaryLight,
-            ),
-          ),
-          actions: [
-            TextButton(
-              onPressed: () => Navigator.pop(dialogContext),
-              child: Text(
-                _host.context.l10n.termCancel,
-                style: TextStyle(
-                  color: isDark
-                      ? DesignColors.textSecondary
-                      : DesignColors.textSecondaryLight,
-                ),
-              ),
-            ),
-            ElevatedButton(
-              onPressed: () {
-                Navigator.pop(dialogContext);
-                killPane(paneId: paneId);
-              },
-              style: ElevatedButton.styleFrom(
-                backgroundColor: DesignColors.error,
-                foregroundColor: Colors.white,
-              ),
-              child: Text(_host.context.l10n.termClose),
-            ),
-          ],
-        );
-      },
-    );
+    final context = _host.context;
+    final l10n = context.l10n;
+    final String message;
+    if (isLastPane && isLastTab) {
+      message = l10n.termClosePaneHerdrLastBoth;
+    } else if (isLastPane) {
+      message = l10n.termClosePaneHerdrLast;
+    } else {
+      message = l10n.termClosePaneConfirm(paneTitle);
+    }
+    showMuxConfirm(
+      context,
+      title: l10n.termClosePaneTitle,
+      message: message,
+      confirmLabel: l10n.termClose,
+      cancelLabel: l10n.termCancel,
+      destructive: true,
+    ).then((confirmed) {
+      if (!confirmed) return;
+      killPane(paneId: paneId);
+    });
   }
 
   /// herdr の pane を閉じる（`PaneWriter.closePane`）。成功後は単一経路で同期。
@@ -218,58 +178,22 @@ class HerdrCrudFlow {
   }) {
     final tabId = tab.id;
     if (tabId == null) return;
-    final isDark = Theme.of(_host.context).brightness == Brightness.dark;
+    final context = _host.context;
+    final l10n = context.l10n;
     final message = isLastTab
-        ? _host.context.l10n.termCloseTabLast
-        : _host.context.l10n.termCloseTabConfirm(tab.name);
-    showDialog(
-      context: _host.context,
-      builder: (dialogContext) => AlertDialog(
-        backgroundColor: isDark
-            ? DesignColors.surfaceDark
-            : DesignColors.surfaceLight,
-        title: Text(
-          _host.context.l10n.termCloseTabTitle,
-          style: TextStyle(
-            color: isDark
-                ? DesignColors.textPrimary
-                : DesignColors.textPrimaryLight,
-          ),
-        ),
-        content: Text(
-          message,
-          style: TextStyle(
-            color: isDark
-                ? DesignColors.textSecondary
-                : DesignColors.textSecondaryLight,
-          ),
-        ),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.pop(dialogContext),
-            child: Text(
-              _host.context.l10n.termCancel,
-              style: TextStyle(
-                color: isDark
-                    ? DesignColors.textSecondary
-                    : DesignColors.textSecondaryLight,
-              ),
-            ),
-          ),
-          ElevatedButton(
-            onPressed: () {
-              Navigator.pop(dialogContext);
-              closeTab(tabId: tabId);
-            },
-            style: ElevatedButton.styleFrom(
-              backgroundColor: DesignColors.error,
-              foregroundColor: Colors.white,
-            ),
-            child: Text(_host.context.l10n.termClose),
-          ),
-        ],
-      ),
-    );
+        ? l10n.termCloseTabLast
+        : l10n.termCloseTabConfirm(tab.name);
+    showMuxConfirm(
+      context,
+      title: l10n.termCloseTabTitle,
+      message: message,
+      confirmLabel: l10n.termClose,
+      cancelLabel: l10n.termCancel,
+      destructive: true,
+    ).then((confirmed) {
+      if (!confirmed) return;
+      closeTab(tabId: tabId);
+    });
   }
 
   /// tab を閉じる（`PaneWriter.closeTab`）。

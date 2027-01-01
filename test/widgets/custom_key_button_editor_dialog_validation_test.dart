@@ -81,6 +81,27 @@ void main() {
       expect(result, isNull);
     });
 
+    testWidgets('editing a field clears the stale validation error', (
+      tester,
+    ) async {
+      await openDialog(
+        tester,
+        initialLabel: '',
+        initialSteps: const [
+          CustomKeyStep(type: CustomKeyStepType.text, value: 'hello'),
+        ],
+        onResult: (_) {},
+      );
+
+      await tester.tap(find.text('Save'));
+      await tester.pumpAndSettle();
+      expect(find.text('Label is required'), findsOneWidget);
+
+      await tester.enterText(find.byKey(const Key('label-field')), 'Valid');
+      await tester.pump();
+      expect(find.text('Label is required'), findsNothing);
+    });
+
     testWidgets('empty text step value shows error and keeps dialog open', (
       tester,
     ) async {

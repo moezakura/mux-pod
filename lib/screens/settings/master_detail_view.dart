@@ -2,20 +2,14 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../l10n/l10n_ext.dart';
+import '../../theme/mux_tokens.dart';
+import '../../widgets/mux_top_bar.dart';
 import 'categories/settings_category_body.dart';
 import 'search/settings_search_content_switcher.dart';
 import 'widgets/settings_search_field.dart';
 import 'search/settings_search_provider.dart';
 import 'settings_category.dart';
-import 'widgets/settings_app_bar_title.dart';
 
-/// タブレット（>=600dp）のマスター / ディテール2ペイン。
-///
-/// 左ペイン280: 検索フィールド（Column 上部に固定）+ カテゴリ一覧。
-/// クエリ非空のときは左ペイン内の一覧を検索結果に置換し、右ペインは
-/// 選択カテゴリの詳細のまま（§4.4）。タップで右ペインを切替
-/// （push は発生しない = 戻るボタン非表示）。右ペインは IndexedStack に
-/// よりカテゴリ別のスクロール位置を保持する。
 class SettingsMasterDetailView extends ConsumerWidget {
   const SettingsMasterDetailView({super.key});
 
@@ -23,8 +17,17 @@ class SettingsMasterDetailView extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final selected = ref.watch(settingsCategoryProvider);
     final l10n = context.l10n;
+    final tokens = context.mux;
+    final canPop = ModalRoute.of(context)?.canPop ?? false;
+    final bottomInset =
+        MediaQuery.paddingOf(context).bottom + MuxSpacing.gapLg * 2;
     return Scaffold(
-      appBar: AppBar(title: SettingsAppBarTitle(text: l10n.settingsTitle)),
+      appBar: MuxTopBar(
+        title: l10n.settingsTitle,
+        leading: canPop
+            ? MuxTopBarBackButton(label: l10n.settingsGroupTerminal)
+            : null,
+      ),
       body: Row(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
@@ -33,29 +36,43 @@ class SettingsMasterDetailView extends ConsumerWidget {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
-                const SettingsSearchField(),
-                // 左ペインは固定高さ（Expanded）のため、検索結果が多ヒットでも
-                // overflow しないようスクロール可能にする（#T-1）。
+                DecoratedBox(
+                  decoration: BoxDecoration(
+                    border: Border(
+                      bottom: BorderSide(color: tokens.l1, width: 1),
+                    ),
+                  ),
+                  child: const SettingsSearchField(),
+                ),
                 Expanded(
                   child: SingleChildScrollView(
+                    padding: EdgeInsets.only(bottom: bottomInset),
                     child: SettingsSearchContentSwitcher(
+                      selectedCategory: selected,
                       onResultTap: (context, item) {
-                        // タブレット: カテゴリ選択 + クエリ clear（§4.4）
+                        FocusManager.instance.primaryFocus?.unfocus();
+                        ref
+                            .read(settingsSearchTargetProvider.notifier)
+                            .show(SettingsSearchTarget(item.category, item.id));
                         ref
                             .read(settingsCategoryProvider.notifier)
                             .select(item.category);
                         ref.read(settingsSearchProvider.notifier).clear();
                       },
-                      onCategorySelected: (category) => ref
-                          .read(settingsCategoryProvider.notifier)
-                          .select(category),
+                      onCategorySelected: (category) {
+                        FocusManager.instance.primaryFocus?.unfocus();
+                        ref.read(settingsSearchTargetProvider.notifier).clear();
+                        ref
+                            .read(settingsCategoryProvider.notifier)
+                            .select(category);
+                      },
                     ),
                   ),
                 ),
               ],
             ),
           ),
-          const VerticalDivider(width: 1),
+          VerticalDivider(width: 1, thickness: 1, color: context.mux.l1),
           Expanded(
             child: IndexedStack(
               index: selected.index,

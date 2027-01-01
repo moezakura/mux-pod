@@ -4,6 +4,7 @@ import 'dart:typed_data';
 import 'package:dartssh2/dartssh2.dart';
 
 import '../../l10n/app_localizations.dart';
+import 'ssh_close.dart';
 import 'ssh_models.dart';
 import 'ssh_proxy_connection_error.dart';
 
@@ -157,7 +158,7 @@ class SshProxyTunneler {
           );
         } catch (e) {
           // socket は未登録（built 未追加）のためここで閉じる
-          socket.close();
+          closeSocketQuietly(socket);
           rethrow;
         }
         built.add((socket: socket, client: client));
@@ -231,8 +232,8 @@ class SshProxyTunneler {
       // hop client の close は dartssh2 上で transport close → 全チャネル
       // （間の forward channel 含む）も閉じる。
       for (final entry in built.reversed) {
-        entry.client.close();
-        entry.socket.close();
+        closeClientQuietly(entry.client);
+        closeSocketQuietly(entry.socket);
       }
       if (e is SshProxyConnectionError) rethrow;
       if (currentHopIndex != null && currentHop != null) {

@@ -4,6 +4,8 @@ import '../../../l10n/l10n_ext.dart';
 import '../../../services/backend/domain/pane_writer.dart';
 import '../../../services/connection_error.dart';
 import '../../../services/herdr/herdr_errors.dart';
+import '../../../widgets/mux_badge.dart';
+import '../../../widgets/mux_toast.dart';
 
 /// H4: herdr SnackBar 系は **HEAD と同一（多重抑止なし）**。
 /// dedup を追加すると文言/回数テスト（herdr UI・remaining_contracts）が壊れる。
@@ -16,22 +18,18 @@ void herdrShowError(
   String message, {
   required VoidCallback retry,
 }) {
-  ScaffoldMessenger.of(context).showSnackBar(
-    SnackBar(
-      content: Text(message),
-      backgroundColor: Colors.red,
-      action: SnackBarAction(
-        label: context.l10n.termRetry,
-        textColor: Colors.white,
-        onPressed: retry,
-      ),
-    ),
+  showMuxToast(
+    context,
+    message: message,
+    tone: MuxTone.bad,
+    actionLabel: context.l10n.termRetry,
+    onAction: retry,
   );
 }
 
 /// mutation の結果 SnackBar（プレーン通知。分類別の文言は呼び出し側が組み立てる）。
 void herdrShowMutation(BuildContext context, String message) {
-  ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(message)));
+  showMuxToast(context, message: message, tone: MuxTone.warn);
 }
 
 /// target-not-found の通知（SnackBar「対象が消えました。再同期しました」）。

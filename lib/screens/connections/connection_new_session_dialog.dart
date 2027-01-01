@@ -1,14 +1,15 @@
 import 'package:flutter/material.dart';
-import 'package:google_fonts/google_fonts.dart';
 
 import '../../l10n/l10n_ext.dart';
-import '../../theme/design_colors.dart';
+import '../../widgets/mux_button.dart';
+import '../../widgets/mux_sheet.dart';
+import '../../widgets/mux_text_field.dart';
 
 /// 新規セッション/ワークスペース名入力ダイアログ
 ///
 /// 元は接続一覧シェルの private `_NewSessionDialog`。接続カードの State
-/// （`New Session` / `New Workspace` ボタン）から `showDialog<String>` で
-/// 表示され、入力名を返す。
+/// （`New Session` / `New Workspace` ボタン）からシートとして表示され、
+/// 入力名を返す。
 class NewSessionDialog extends StatefulWidget {
   final List<String> existingSessionNames;
 
@@ -43,7 +44,7 @@ class NewSessionDialogState extends State<NewSessionDialog> {
   }
 
   String? _validateSessionName(String? value) {
-    if (value == null || value.isEmpty) {
+    if (value == null || value.trim().isEmpty) {
       return context.l10n.connSessionNameRequired;
     }
     if (!RegExp(r'^[a-zA-Z0-9_.-]+$').hasMatch(value)) {
@@ -63,60 +64,38 @@ class NewSessionDialogState extends State<NewSessionDialog> {
 
   @override
   Widget build(BuildContext context) {
-    final isDark = Theme.of(context).brightness == Brightness.dark;
-    final colorScheme = Theme.of(context).colorScheme;
-    return AlertDialog(
-      title: Text(
-        context.l10n.connNewSession,
-        style: GoogleFonts.spaceGrotesk(fontWeight: FontWeight.w700),
+    final l10n = context.l10n;
+    return MuxSheet(
+      title: l10n.connNewSession,
+      cancelLabel: l10n.connCancel,
+      onCancel: () => Navigator.pop(context),
+      foot: MuxButton(
+        label: l10n.connCreate,
+        variant: MuxButtonVariant.primary,
+        expanded: true,
+        minHeight: 50,
+        onPressed: _submit,
       ),
-      content: Form(
+      child: Form(
         key: _formKey,
-        child: TextFormField(
-          controller: _nameController,
-          autofocus: true,
-          decoration: InputDecoration(
-            labelText: context.l10n.connSessionNameLabel,
-            hintText: 'session-1',
-            hintStyle: GoogleFonts.jetBrainsMono(
-              fontSize: 14,
-              color: isDark
-                  ? DesignColors.textMuted
-                  : DesignColors.textMutedLight,
-            ),
-            filled: true,
-            fillColor: isDark
-                ? DesignColors.inputDark
-                : DesignColors.inputLight,
-            border: OutlineInputBorder(
-              borderRadius: BorderRadius.circular(12),
-              borderSide: BorderSide.none,
-            ),
-            focusedBorder: OutlineInputBorder(
-              borderRadius: BorderRadius.circular(12),
-              borderSide: BorderSide(color: colorScheme.primary),
-            ),
-            errorBorder: OutlineInputBorder(
-              borderRadius: BorderRadius.circular(12),
-              borderSide: const BorderSide(color: DesignColors.error),
-            ),
-            focusedErrorBorder: OutlineInputBorder(
-              borderRadius: BorderRadius.circular(12),
-              borderSide: const BorderSide(color: DesignColors.error),
-            ),
-          ),
-          style: GoogleFonts.jetBrainsMono(fontSize: 14),
+        child: FormField<String>(
+          initialValue: _nameController.text,
+          autovalidateMode: AutovalidateMode.onUserInteraction,
           validator: _validateSessionName,
-          onFieldSubmitted: (_) => _submit(),
+          builder: (field) => MuxTextField(
+            controller: _nameController,
+            label: l10n.connSessionNameLabel,
+            hintText: 'session-1',
+            autofocus: true,
+            autocorrect: false,
+            enableSuggestions: false,
+            textInputAction: TextInputAction.done,
+            errorText: field.errorText,
+            onChanged: field.didChange,
+            onSubmitted: (_) => _submit(),
+          ),
         ),
       ),
-      actions: [
-        TextButton(
-          onPressed: () => Navigator.pop(context),
-          child: Text(context.l10n.connCancel),
-        ),
-        FilledButton(onPressed: _submit, child: Text(context.l10n.connCreate)),
-      ],
     );
   }
 }

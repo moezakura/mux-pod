@@ -1,8 +1,9 @@
 import 'package:flutter/material.dart';
-import 'package:google_fonts/google_fonts.dart';
 
-import '../../theme/design_colors.dart';
 import '../../l10n/l10n_ext.dart';
+import '../../widgets/mux_button.dart';
+import '../../widgets/mux_sheet.dart';
+import '../../widgets/mux_text_field.dart';
 
 /// herdr の pane / tab ラベル入力ダイアログ（Q-02/Q-05: rename 解禁）。
 ///
@@ -45,8 +46,8 @@ class HerdrLabelInputDialog extends StatefulWidget {
 }
 
 class HerdrLabelInputDialogState extends State<HerdrLabelInputDialog> {
-  final _formKey = GlobalKey<FormState>();
   late final TextEditingController _nameController;
+  String? _errorText;
 
   @override
   void initState() {
@@ -72,68 +73,54 @@ class HerdrLabelInputDialogState extends State<HerdrLabelInputDialog> {
   }
 
   void _submit() {
-    if (_formKey.currentState!.validate()) {
-      Navigator.pop(context, _nameController.text.trim());
+    final error = _validateLabel(_nameController.text);
+    if (error != null) {
+      setState(() => _errorText = error);
+      return;
     }
+    Navigator.pop(context, _nameController.text.trim());
   }
 
   @override
   Widget build(BuildContext context) {
-    final isDark = Theme.of(context).brightness == Brightness.dark;
-    final colorScheme = Theme.of(context).colorScheme;
-    return AlertDialog(
-      title: Text(
-        widget.title,
-        style: GoogleFonts.spaceGrotesk(fontWeight: FontWeight.w700),
-      ),
-      content: Form(
-        key: _formKey,
-        child: TextFormField(
-          controller: _nameController,
-          autofocus: true,
-          maxLength: 100,
-          decoration: InputDecoration(
-            labelText: widget.labelText,
-            hintText: widget.hintText,
-            hintStyle: GoogleFonts.jetBrainsMono(
-              fontSize: 14,
-              color: isDark
-                  ? DesignColors.textMuted
-                  : DesignColors.textMutedLight,
-            ),
-            filled: true,
-            fillColor: isDark
-                ? DesignColors.inputDark
-                : DesignColors.inputLight,
-            border: OutlineInputBorder(
-              borderRadius: BorderRadius.circular(12),
-              borderSide: BorderSide.none,
-            ),
-            focusedBorder: OutlineInputBorder(
-              borderRadius: BorderRadius.circular(12),
-              borderSide: BorderSide(color: colorScheme.primary),
-            ),
-            errorBorder: OutlineInputBorder(
-              borderRadius: BorderRadius.circular(12),
-              borderSide: const BorderSide(color: DesignColors.error),
-            ),
-            focusedErrorBorder: OutlineInputBorder(
-              borderRadius: BorderRadius.circular(12),
-              borderSide: const BorderSide(color: DesignColors.error),
+    return MuxSheet(
+      title: widget.title,
+      showGrabber: false,
+      foot: Row(
+        children: [
+          Expanded(
+            child: MuxButton(
+              label: context.l10n.termCancel,
+              variant: MuxButtonVariant.quiet,
+              expanded: true,
+              minHeight: 50,
+              onPressed: () => Navigator.pop(context),
             ),
           ),
-          style: GoogleFonts.jetBrainsMono(fontSize: 14),
-          validator: _validateLabel,
-          onFieldSubmitted: (_) => _submit(),
-        ),
+          const SizedBox(width: 12),
+          Expanded(
+            child: MuxButton(
+              label: widget.confirmLabel,
+              variant: MuxButtonVariant.primary,
+              expanded: true,
+              minHeight: 50,
+              onPressed: _submit,
+            ),
+          ),
+        ],
       ),
-      actions: [
-        TextButton(
-          onPressed: () => Navigator.pop(context),
-          child: Text(context.l10n.termCancel),
-        ),
-        FilledButton(onPressed: _submit, child: Text(widget.confirmLabel)),
-      ],
+      child: MuxTextField(
+        controller: _nameController,
+        autofocus: true,
+        maxLength: 100,
+        label: widget.labelText,
+        hintText: widget.hintText,
+        errorText: _errorText,
+        onChanged: (_) {
+          if (_errorText != null) setState(() => _errorText = null);
+        },
+        onSubmitted: (_) => _submit(),
+      ),
     );
   }
 }

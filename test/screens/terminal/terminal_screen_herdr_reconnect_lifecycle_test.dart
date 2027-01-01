@@ -196,6 +196,58 @@ void main() {
         await tester.pump(const Duration(milliseconds: 750));
       },
     );
+    testWidgets('route visibility does not clear herdr server-down suspension', (
+      tester,
+    ) async {
+      final client = await TerminalTestScaffold.pumpTerminalScreen(
+        tester,
+        connection: herdrConnection(),
+        sessionName: 'lab-ws1',
+        execOutputs: {
+          'herdr api snapshot': kHerdrSnapshotFixture,
+          'herdr pane read':
+              '{"error":{"code":"connection_refused","message":"connect refused"}}',
+        },
+        execExitCodes: {'herdr pane read': 1},
+        settle: false,
+      );
+      await tester.pump(const Duration(milliseconds: 200));
+      final readsAfterDown = client.execCommands
+          .where((c) => c.contains('herdr pane read'))
+          .length;
+      await tester.pump(const Duration(milliseconds: 500));
+      expect(
+        client.execCommands.where((c) => c.contains('herdr pane read')).length,
+        readsAfterDown,
+      );
+
+      final navigator = Navigator.of(
+        tester.element(find.byType(TerminalScreen)),
+      );
+      navigator.push(
+        PageRouteBuilder<void>(
+          opaque: true,
+          transitionDuration: Duration.zero,
+          reverseTransitionDuration: Duration.zero,
+          pageBuilder: (_, _, _) => const Scaffold(body: Text('covered')),
+        ),
+      );
+      await tester.pump();
+      await tester.pump();
+      navigator.pop();
+      await tester.pump();
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 500));
+
+      expect(
+        client.execCommands.where((c) => c.contains('herdr pane read')).length,
+        readsAfterDown,
+        reason: 'route pop must not resume a server-down suspended herdr poll',
+      );
+      await tester.pump(const Duration(seconds: 4));
+      await tester.pump(const Duration(milliseconds: 750));
+    });
+
     testWidgets(
       'herdr lifecycle: dispose cleans up snapshot cache and ring buffer '
       'without exceptions (T9b)',

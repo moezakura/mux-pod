@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:flutter_muxpod/theme/mux_tokens.dart';
 import '../../helpers/terminal_test_scaffold.dart';
 import 'helpers/herdr_snapshot_fixtures.dart';
 import 'helpers/herdr_layout_fixtures.dart';
@@ -177,8 +178,8 @@ void main() {
         return (container.decoration as BoxDecoration).color;
       }
 
-      expect(paneColorOf('w1:p1'), isNot(Colors.black45));
-      expect(paneColorOf('w1:p2'), Colors.black45);
+      expect(paneColorOf('w1:p1'), isNot(MuxTokens.light.l2));
+      expect(paneColorOf('w1:p2'), MuxTokens.light.l2);
 
       await tester.pump(const Duration(milliseconds: 200));
     });

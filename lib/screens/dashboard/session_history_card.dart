@@ -1,17 +1,18 @@
+import 'dart:ui' as ui;
+
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:google_fonts/google_fonts.dart';
 
 import '../../l10n/app_localizations.dart';
 import '../../l10n/l10n_ext.dart';
 import '../../providers/active_session_provider.dart';
 import '../../providers/connection_provider.dart';
 import '../../providers/key_provider.dart';
-import '../../theme/design_colors.dart';
+import '../../theme/mux_tokens.dart';
+import '../../widgets/mux_badge.dart';
+import '../../widgets/mux_press.dart';
+import '../../widgets/mux_sheet.dart' show showMuxConfirm;
 
-/// セッション履歴カード 1 枚分（dashboard 画面内部用）。
-///
-/// Dismissible のスワイプ削除・破損キー警告バッジ・相対時刻表示を保持する。
 class SessionHistoryCard extends ConsumerWidget {
   final ActiveSession session;
   final VoidCallback onTap;
@@ -26,11 +27,9 @@ class SessionHistoryCard extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final isDark = Theme.of(context).brightness == Brightness.dark;
-    final colorScheme = Theme.of(context).colorScheme;
+    final tokens = context.mux;
     final isAttached = session.isAttached;
 
-    // このセッションの接続が破損キー（秘密鍵を読み出せない鍵）を参照しているか
     final connectionsState = ref.watch(connectionsProvider);
     String? connectionKeyId;
     for (final c in connectionsState.connections) {
@@ -41,262 +40,194 @@ class SessionHistoryCard extends ConsumerWidget {
     }
     final keysState = ref.watch(keysProvider);
     final hasDamagedKey = isKeyDamaged(keysState, connectionKeyId);
+    final compact =
+        MediaQuery.sizeOf(context).width < 360 ||
+        MediaQuery.textScalerOf(context).scale(13) > 18;
+    final relativeTime = _formatRelativeTime(
+      context.l10n,
+      session.lastAccessedAt ?? session.connectedAt,
+    );
+    final windowsMeta = _formatWindowsMeta(context);
 
     return Dismissible(
       key: Key(session.key),
       direction: DismissDirection.endToStart,
       background: Container(
         alignment: Alignment.centerRight,
-        padding: const EdgeInsets.only(right: 20),
-        decoration: BoxDecoration(
-          color: DesignColors.error.withValues(alpha: 0.2),
-          borderRadius: BorderRadius.circular(12),
-        ),
-        child: Column(
-          mainAxisAlignment: MainAxisAlignment.center,
+        padding: const EdgeInsets.only(right: 24),
+        color: tokens.badTint,
+        child: Row(
+          mainAxisSize: MainAxisSize.min,
           children: [
-            const Icon(Icons.delete_outline, color: DesignColors.error),
-            const SizedBox(height: 4),
+            Icon(Icons.delete_outline, size: 20, color: tokens.bad),
+            const SizedBox(width: MuxSpacing.gapSm),
             Text(
               context.l10n.dashRemove,
-              style: GoogleFonts.spaceGrotesk(
-                fontSize: 11,
-                color: DesignColors.error,
+              style: tokens.textSub.copyWith(
+                color: tokens.badInk,
+                fontWeight: FontWeight.w500,
               ),
             ),
           ],
         ),
       ),
-      confirmDismiss: (direction) async {
-        return await showDialog<bool>(
-              context: context,
-              builder: (dialogContext) {
-                final dialogColorScheme = Theme.of(dialogContext).colorScheme;
-                return AlertDialog(
-                  backgroundColor: dialogColorScheme.surface,
-                  title: Text(
-                    dialogContext.l10n.dashRemoveFromHistoryTitle,
-                    style: GoogleFonts.spaceGrotesk(
-                      fontWeight: FontWeight.w700,
-                      color: dialogColorScheme.onSurface,
-                    ),
-                  ),
-                  content: Text(
-                    dialogContext.l10n.dashRemoveFromHistoryMessage(
-                      session.sessionName,
-                    ),
-                    style: GoogleFonts.spaceGrotesk(
-                      color: dialogColorScheme.onSurfaceVariant,
-                    ),
-                  ),
-                  actions: [
-                    TextButton(
-                      onPressed: () => Navigator.pop(dialogContext, false),
-                      child: Text(dialogContext.l10n.appCancel),
-                    ),
-                    TextButton(
-                      onPressed: () => Navigator.pop(dialogContext, true),
-                      style: TextButton.styleFrom(
-                        foregroundColor: DesignColors.error,
-                      ),
-                      child: Text(dialogContext.l10n.dashRemove),
-                    ),
-                  ],
-                );
-              },
-            ) ??
-            false;
-      },
+      confirmDismiss: (direction) => showMuxConfirm(
+        context,
+        title: context.l10n.dashRemoveFromHistoryTitle,
+        message: context.l10n.dashRemoveFromHistoryMessage(session.sessionName),
+        confirmLabel: context.l10n.dashRemove,
+        cancelLabel: context.l10n.appCancel,
+        destructive: true,
+      ),
       onDismissed: (_) => onRemove(),
-      child: InkWell(
+      child: MuxPress(
         onTap: onTap,
-        borderRadius: BorderRadius.circular(12),
-        child: Container(
-          padding: const EdgeInsets.all(16),
-          decoration: BoxDecoration(
-            color: isDark
-                ? DesignColors.surfaceDark
-                : DesignColors.surfaceLight,
-            borderRadius: BorderRadius.circular(12),
-            border: Border.all(
-              color: isDark
-                  ? DesignColors.borderDark
-                  : DesignColors.borderLight,
-            ),
-            boxShadow: [
-              BoxShadow(
-                color: Colors.black.withValues(alpha: isDark ? 0.2 : 0.1),
-                blurRadius: 8,
-                offset: const Offset(0, 2),
-              ),
-            ],
-          ),
-          child: Row(
-            children: [
-              // Terminal Icon
-              Container(
-                width: 48,
-                height: 48,
-                decoration: BoxDecoration(
-                  color: isAttached
-                      ? (isDark
-                            ? DesignColors.connectingCardDark
-                            : DesignColors.connectingCardLight)
-                      : (isDark
-                            ? DesignColors.borderDark
-                            : DesignColors.borderLight),
-                  borderRadius: BorderRadius.circular(12),
-                  border: Border.all(
-                    color: isAttached
-                        ? (isDark
-                              ? DesignColors.connectingCardBorderDark
-                              : DesignColors.connectingCardBorderLight)
-                        : Colors.transparent,
-                  ),
-                ),
-                child: Icon(
-                  Icons.terminal,
-                  size: 24,
-                  color: isAttached
-                      ? DesignColors.primary
-                      : (isDark
-                            ? DesignColors.textSecondary
-                            : DesignColors.textSecondaryLight),
-                ),
-              ),
-              const SizedBox(width: 16),
-              // Session Info
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    // Session Name with Connection Name
-                    Row(
-                      children: [
-                        Flexible(
-                          child: Text(
-                            '${session.connectionName}: ${session.sessionName}',
-                            style: GoogleFonts.spaceGrotesk(
-                              fontSize: 16,
-                              fontWeight: FontWeight.w700,
-                              color: colorScheme.onSurface,
-                              letterSpacing: 0.3,
+        borderRadius: 0,
+        child: ConstrainedBox(
+          constraints: const BoxConstraints(minHeight: MuxSizes.rowLg),
+          child: Padding(
+            padding: const EdgeInsets.fromLTRB(28, 8, 24, 8),
+            child: Row(
+              children: [
+                Icon(Icons.terminal, size: 20, color: tokens.t2),
+                const SizedBox(width: 14),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      Row(
+                        children: [
+                          Flexible(
+                            child: Text(
+                              '${session.connectionName}: ${session.sessionName}',
+                              maxLines: 2,
+                              overflow: TextOverflow.ellipsis,
+                              style: tokens.textTitle,
                             ),
-                            maxLines: 1,
-                            overflow: TextOverflow.ellipsis,
                           ),
-                        ),
-                        if (hasDamagedKey) ...[
-                          const SizedBox(width: 6),
-                          Icon(
-                            Icons.warning_amber,
-                            size: 16,
-                            color: colorScheme.error,
+                          if (hasDamagedKey) ...[
+                            const SizedBox(width: MuxSpacing.gapSm),
+                            Icon(
+                              Icons.warning_amber,
+                              size: 16,
+                              color: tokens.bad,
+                            ),
+                          ],
+                        ],
+                      ),
+                      const SizedBox(height: MuxSpacing.gapXs),
+                      Row(
+                        children: [
+                          MuxStatusDot(
+                            tone: isAttached ? MuxTone.ok : MuxTone.muted,
+                            semanticLabel: isAttached
+                                ? context.l10n.connAttached
+                                : context.l10n.connDetached,
+                          ),
+                          const SizedBox(width: MuxSpacing.gapSm),
+                          Flexible(
+                            child: Text(
+                              session.host,
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                              style: tokens.textMeta,
+                            ),
                           ),
                         ],
-                      ],
-                    ),
-                    const SizedBox(height: 4),
-                    // Host and relative time
-                    Row(
-                      children: [
-                        Flexible(
-                          child: Text(
-                            session.host,
-                            style: GoogleFonts.jetBrainsMono(
-                              fontSize: 12,
-                              color: isDark
-                                  ? DesignColors.textMuted
-                                  : DesignColors.textMutedLight,
-                            ),
-                            maxLines: 1,
-                            overflow: TextOverflow.ellipsis,
-                          ),
-                        ),
-                        Text(
-                          ' • ',
-                          style: GoogleFonts.jetBrainsMono(
-                            fontSize: 12,
-                            color: isDark
-                                ? DesignColors.textMuted
-                                : DesignColors.textMutedLight,
-                          ),
-                        ),
-                        Text(
-                          _formatRelativeTime(
-                            context.l10n,
-                            session.lastAccessedAt ?? session.connectedAt,
-                          ),
-                          style: GoogleFonts.jetBrainsMono(
-                            fontSize: 12,
-                            color: isDark
-                                ? DesignColors.textMuted
-                                : DesignColors.textMutedLight,
-                          ),
+                      ),
+                      if (hasDamagedKey) ...[
+                        const SizedBox(height: MuxSpacing.gapSm),
+                        MuxBadge(
+                          label: context.l10n.dashDamagedKeyInUse,
+                          tone: MuxTone.bad,
                         ),
                       ],
-                    ),
-                    if (hasDamagedKey) ...[
-                      const SizedBox(height: 4),
-                      _buildDamagedKeyBadge(context),
-                    ],
-                    const SizedBox(height: 4),
-                    // Window count and last position
-                    Row(
-                      children: [
-                        Text(
-                          context.l10n.appWindowCount(session.windowCount),
-                          style: GoogleFonts.jetBrainsMono(
-                            fontSize: 11,
-                            color: isDark
-                                ? DesignColors.textMuted
-                                : DesignColors.textMutedLight,
-                          ),
-                        ),
-                        if (session.lastPaneId != null) ...[
-                          Text(
-                            ' • ',
-                            style: GoogleFonts.jetBrainsMono(
-                              fontSize: 11,
-                              color: isDark
-                                  ? DesignColors.textMuted
-                                  : DesignColors.textMutedLight,
-                            ),
-                          ),
-                          Icon(
-                            Icons.history,
-                            size: 12,
-                            color: DesignColors.primary.withValues(alpha: 0.7),
-                          ),
-                          const SizedBox(width: 2),
-                          Text(
-                            context.l10n.dashLastWindow(
-                              session.lastWindowIndex ?? 0,
-                            ),
-                            style: GoogleFonts.jetBrainsMono(
-                              fontSize: 10,
-                              color: DesignColors.primary.withValues(
-                                alpha: 0.7,
+                      if (compact) ...[
+                        const SizedBox(height: MuxSpacing.gapSm),
+                        Wrap(
+                          crossAxisAlignment: WrapCrossAlignment.center,
+                          spacing: MuxSpacing.gapSm,
+                          runSpacing: MuxSpacing.gapXs,
+                          children: [
+                            Text(
+                              relativeTime,
+                              maxLines: 2,
+                              overflow: TextOverflow.ellipsis,
+                              style: tokens.textMeta.copyWith(
+                                fontFeatures: const [
+                                  ui.FontFeature.tabularFigures(),
+                                ],
                               ),
                             ),
+                            Text(
+                              windowsMeta,
+                              maxLines: 2,
+                              overflow: TextOverflow.ellipsis,
+                              style: tokens.textCap.copyWith(
+                                color: tokens.t3,
+                                fontFeatures: const [
+                                  ui.FontFeature.tabularFigures(),
+                                ],
+                              ),
+                            ),
+                          ],
+                        ),
+                      ],
+                    ],
+                  ),
+                ),
+                if (!compact) ...[
+                  const SizedBox(width: MuxSpacing.gapMd),
+                  ConstrainedBox(
+                    constraints: const BoxConstraints(maxWidth: 96),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.end,
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        Text(
+                          relativeTime,
+                          maxLines: 2,
+                          overflow: TextOverflow.ellipsis,
+                          textAlign: TextAlign.end,
+                          style: tokens.textMeta.copyWith(
+                            fontFeatures: const [
+                              ui.FontFeature.tabularFigures(),
+                            ],
                           ),
-                        ],
+                        ),
+                        const SizedBox(height: MuxSpacing.gapXs),
+                        Text(
+                          windowsMeta,
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          textAlign: TextAlign.end,
+                          style: tokens.textCap.copyWith(
+                            color: tokens.t3,
+                            fontFeatures: const [
+                              ui.FontFeature.tabularFigures(),
+                            ],
+                          ),
+                        ),
                       ],
                     ),
-                  ],
-                ),
-              ),
-              Icon(
-                Icons.chevron_right,
-                color: isDark
-                    ? DesignColors.textMuted
-                    : DesignColors.textMutedLight,
-              ),
-            ],
+                  ),
+                ],
+                const SizedBox(width: MuxSpacing.gapSm),
+                Icon(Icons.chevron_right, size: 16, color: tokens.t4),
+              ],
+            ),
           ),
         ),
       ),
     );
+  }
+
+  String _formatWindowsMeta(BuildContext context) {
+    final l10n = context.l10n;
+    final count = l10n.appWindowCount(session.windowCount);
+    if (session.lastPaneId == null) return count;
+    return '$count · ${l10n.dashLastWindow(session.lastWindowIndex ?? 0)}';
   }
 
   String _formatRelativeTime(AppLocalizations l10n, DateTime dateTime) {
@@ -314,24 +245,5 @@ class SessionHistoryCard extends ConsumerWidget {
     } else {
       return l10n.dashTimeWeeksAgo((diff.inDays / 7).floor());
     }
-  }
-
-  /// 破損キー使用中のバッジ
-  Widget _buildDamagedKeyBadge(BuildContext context) {
-    final colorScheme = Theme.of(context).colorScheme;
-    return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 1),
-      decoration: BoxDecoration(
-        color: colorScheme.errorContainer,
-        borderRadius: BorderRadius.circular(8),
-      ),
-      child: Text(
-        context.l10n.dashDamagedKeyInUse,
-        style: Theme.of(context).textTheme.labelSmall?.copyWith(
-          fontSize: 9,
-          color: colorScheme.onErrorContainer,
-        ),
-      ),
-    );
   }
 }

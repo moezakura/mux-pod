@@ -318,10 +318,11 @@ void main() {
         // 伝播する。再解決後のポーリング内容も差し替えておく。
         reader.failNextPoll = true;
         reader.pollContent = 'hello from p2\n';
-        // 失敗ポーリング → 強制再取得 → 再解決 → 切替コミット
+        // 適応型ポーリングの最大間隔（2000ms）を超えて必ず 1 回失敗させる。
+        await tester.pump(const Duration(milliseconds: 2100));
+        await tester.pump();
         await tester.pump(const Duration(milliseconds: 300));
-        // 切替後のブーストポーリングが新ターゲットを読み、内容が反映される
-        await tester.pump(const Duration(milliseconds: 300));
+        await tester.pump();
 
         final events = herdrSwitchEvents(tester);
         expect(

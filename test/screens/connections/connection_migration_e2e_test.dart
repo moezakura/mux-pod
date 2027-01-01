@@ -11,6 +11,8 @@ import 'package:flutter_muxpod/screens/connections/connection_form_screen.dart';
 import 'package:flutter_muxpod/services/backend/backend_type.dart';
 import 'package:flutter_muxpod/services/keychain/secure_storage.dart';
 import 'package:flutter_muxpod/services/ssh/ssh_client.dart';
+import 'package:flutter_muxpod/widgets/mux_button.dart';
+import 'package:flutter_muxpod/widgets/mux_text_field.dart';
 
 import '../../helpers/fake_ssh_client.dart';
 
@@ -103,15 +105,19 @@ void main() {
     await tester.pumpAndSettle();
 
     // 既存の multiplexer パスが読み込まれている
-    final multiplexerField = find.byType(TextFormField).at(4);
-    expect(
-      tester.widget<TextFormField>(multiplexerField).controller?.text,
-      '/legacy/tmux',
+    final multiplexerField = find.byWidgetPredicate(
+      (widget) =>
+          widget is MuxTextField && widget.controller?.text == '/legacy/tmux',
     );
+    expect(multiplexerField, findsOneWidget);
 
     // 4. パスを変更して保存
-    await tester.enterText(multiplexerField, '/new/tmux');
-    await tester.tap(find.text('Save'));
+    await tester.enterText(
+      find.descendant(of: multiplexerField, matching: find.byType(TextField)),
+      '/new/tmux',
+    );
+    await tester.pump();
+    await tester.tap(find.widgetWithText(MuxButton, 'Save'));
     await tester.pumpAndSettle();
 
     // 5. 再起動をシミュレートして再度読み込み

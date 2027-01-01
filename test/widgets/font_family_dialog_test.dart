@@ -1,9 +1,9 @@
-// ignore_for_file: deprecated_member_use
-
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:flutter_muxpod/l10n/app_localizations.dart';
 import 'package:flutter_muxpod/widgets/dialogs/font_family_dialog.dart';
+import 'package:flutter_muxpod/widgets/mux_row.dart';
+import 'package:flutter_muxpod/widgets/mux_sheet.dart';
 
 void main() {
   group('FontFamilyDialog', () {
@@ -34,14 +34,12 @@ void main() {
         ),
       );
 
-      // Find the selected radio button
-      final radioFira = find.byWidgetPredicate(
-        (widget) =>
-            widget is RadioListTile<String> &&
-            widget.value == 'Fira Code' &&
-            widget.groupValue == 'Fira Code',
+      final selectedRow = find.byWidgetPredicate(
+        (widget) => widget is MuxRow && widget.selected,
       );
-      expect(radioFira, findsOneWidget);
+      expect(selectedRow, findsOneWidget);
+      expect(tester.widget<MuxRow>(selectedRow).title, 'Fira Code');
+      expect(find.byIcon(Icons.check_rounded), findsOneWidget);
     });
 
     testWidgets('selecting a family returns the value', (tester) async {
@@ -55,9 +53,9 @@ void main() {
             body: Builder(
               builder: (context) => ElevatedButton(
                 onPressed: () async {
-                  selectedFamily = await showDialog<String>(
-                    context: context,
-                    builder: (context) =>
+                  selectedFamily = await showMuxSheet<String>(
+                    context,
+                    builder: (context, controller) =>
                         const FontFamilyDialog(currentFamily: 'JetBrains Mono'),
                   );
                 },
@@ -88,9 +86,9 @@ void main() {
             body: Builder(
               builder: (context) => ElevatedButton(
                 onPressed: () async {
-                  selectedFamily = await showDialog<String>(
-                    context: context,
-                    builder: (context) =>
+                  selectedFamily = await showMuxSheet<String>(
+                    context,
+                    builder: (context, controller) =>
                         const FontFamilyDialog(currentFamily: 'JetBrains Mono'),
                   );
                 },

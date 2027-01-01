@@ -5,10 +5,13 @@ import 'package:flutter/rendering.dart' show RenderParagraph;
 
 import '../../../../services/terminal/ansi_parser.dart';
 import '../../../../services/terminal/font_calculator.dart';
+import '../../../../services/terminal/kitty_diacritics.dart';
+import '../../../../theme/mux_tokens.dart';
 import '../../../../utils/external_links.dart';
 import 'ansi_display_model.dart';
 import 'ansi_link_probe.dart';
 import 'ansi_terminal_model.dart';
+import 'kitty_images.dart';
 
 /// ターミナルの 1 行レンダリング（P3-2）。
 ///
@@ -121,22 +124,90 @@ class _AnsiLineRowState extends State<AnsiLineRow>
 
   /// recognizer を生成した行（identical 判定による使い回しガード）。
   ParsedLine? _builtForLine;
+  Widget? _staticRow;
+
+  KittyImages? _kittyImages;
+  List<KittyPlaceholderCell> _kittyCells = const <KittyPlaceholderCell>[];
+  List<int> _kittyImageIds = const <int>[];
+  final Map<int, VoidCallback> _kittyListeners = <int, VoidCallback>{};
 
   @override
   void initState() {
     super.initState();
     widget.probeRegistry?.register(this);
+    _refreshKittyCells();
+  }
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    final nextImages = KittyImageScope.maybeOf(context);
+    if (!identical(nextImages, _kittyImages)) {
+      _unsubscribeKittyImages(_kittyImages);
+      _kittyImages = nextImages;
+      _subscribeKittyImages(_kittyImages);
+    }
+  }
+
+  void _refreshKittyCells() {
+    final cells = parseKittyPlaceholderCells(widget.line);
+    _kittyCells = cells;
+    if (cells.isEmpty) {
+      _kittyImageIds = const [];
+      return;
+    }
+    _kittyImageIds = cells
+        .map((cell) => cell.imageId)
+        .toSet()
+        .toList(growable: false);
+  }
+
+  void _subscribeKittyImages(KittyImages? images) {
+    if (images == null) return;
+    for (final imageId in _kittyImageIds) {
+      void listener() {
+        if (mounted) setState(() {});
+      }
+
+      _kittyListeners[imageId] = listener;
+      images.addImageListener(imageId, listener);
+    }
+  }
+
+  void _unsubscribeKittyImages(KittyImages? images) {
+    if (images != null) {
+      for (final entry in _kittyListeners.entries) {
+        images.removeImageListener(entry.key, entry.value);
+      }
+    }
+    _kittyListeners.clear();
   }
 
   @override
   void didUpdateWidget(AnsiLineRow oldWidget) {
     super.didUpdateWidget(oldWidget);
+    if (!identical(oldWidget.line, widget.line) ||
+        oldWidget.mode != widget.mode ||
+        oldWidget.baseTextStyle != widget.baseTextStyle ||
+        oldWidget.fontFamily != widget.fontFamily ||
+        oldWidget.fontSize != widget.fontSize ||
+        oldWidget.terminalWidth != widget.terminalWidth ||
+        oldWidget.lineHeight != widget.lineHeight ||
+        oldWidget.needsHorizontalScroll != widget.needsHorizontalScroll ||
+        oldWidget.content != widget.content) {
+      _staticRow = null;
+    }
     // 行 or モード変化で recognizer を作り直す（旧インスタンスは確実に
     // dispose。次の build で _ensureRecognizers が再生成する）。
     if (!identical(oldWidget.line, widget.line) ||
         oldWidget.mode != widget.mode) {
       _disposeRecognizers();
       _builtForLine = null;
+    }
+    if (!identical(oldWidget.line, widget.line)) {
+      _refreshKittyCells();
+      _unsubscribeKittyImages(_kittyImages);
+      _subscribeKittyImages(_kittyImages);
     }
     // プローブ登録先の付け替え。
     if (!identical(oldWidget.probeRegistry, widget.probeRegistry)) {
@@ -149,6 +220,8 @@ class _AnsiLineRowState extends State<AnsiLineRow>
   void dispose() {
     widget.probeRegistry?.unregister(this);
     _disposeRecognizers();
+    _unsubscribeKittyImages(_kittyImages);
+    _kittyImages = null;
     super.dispose();
   }
 
@@ -262,7 +335,8 @@ class _AnsiLineRowState extends State<AnsiLineRow>
   String? _urlAtTextOffset(int offset) {
     var start = 0;
     for (final segment in widget.line.segments) {
-      final end = start + segment.text.length;
+      final end =
+          start + replaceKittyPlaceholdersWithSpaces(segment.text).length;
       if (offset >= start && offset < end) {
         return segment.url;
       }
@@ -291,6 +365,10 @@ class _AnsiLineRowState extends State<AnsiLineRow>
         widget.showTerminalCursor &&
         widget.resolvedCaret.draw;
 
+    // Only cache static rows. Caret and image listeners repaint independently.
+    final cacheable = !isCaretRow && _kittyCells.isEmpty;
+    if (cacheable && _staticRow != null) return _staticRow!;
+
     // リンク行かつタップ可能モードのときのみ recognizer を用意する
     // （identical ガード内で 1 回だけ生成・点滅中は使い回し）。
     final wantsLinkSpan = _hasLinks && _linkTappable;
@@ -298,30 +376,7 @@ class _AnsiLineRowState extends State<AnsiLineRow>
       _ensureRecognizers();
     }
 
-    // リンク×キャレット行（M3）: 外側構築は resolver なし（キャッシュ経路）
-    // に留め、resolver 渡しは blink builder 内の lineToTextSpanWithCaret
-    // に限定する（二重構築回避・ツリー形状不変）。
-    final LinkTapResolver? outerResolver = wantsLinkSpan && !isCaretRow
-        ? _linkTapResolver
-        : null;
-
-    final textSpan = widget.content.parser.lineToTextSpan(
-      widget.line,
-      fontSize: widget.fontSize,
-      fontFamily: widget.fontFamily,
-      linkTapResolver: outerResolver,
-    );
-
-    // 各行のテキストウィジェット
-    Widget lineWidget = Text.rich(
-      textSpan,
-      style: widget.baseTextStyle,
-      textScaler: TextScaler.noScaling,
-      maxLines: 1,
-      softWrap: false,
-      overflow: TextOverflow.visible,
-    );
-
+    Widget lineWidget;
     // カーソル行: キャレットをStack+Positionedで「合成」せず、
     // テキストレイアウト内の正確な位置に直接挿入する（Issue #70 根本対応）。
     // キャレットはゼロ幅インライン要素として文字境界に置かれ、
@@ -330,7 +385,9 @@ class _AnsiLineRowState extends State<AnsiLineRow>
     // MuxPod 側カーソルを描画しない（draw ゲート）。
     if (isCaretRow) {
       // 行のプレーンテキストを取得
-      final lineText = widget.line.segments.map((s) => s.text).join();
+      final lineText = widget.line.segments
+          .map((s) => replaceKittyPlaceholdersWithSpaces(s.text))
+          .join();
 
       // 全角文字を考慮してカラム位置を文字オフセットに変換
       final lineDisplayWidth = FontCalculator.getTextDisplayWidth(lineText);
@@ -355,7 +412,10 @@ class _AnsiLineRowState extends State<AnsiLineRow>
               caretCharOffset: charOffset,
               padColumns: padColumns,
               caret: visible
-                  ? AnsiDisplayModel.caretSpan(widget.fontSize)
+                  ? AnsiDisplayModel.caretSpan(
+                      widget.fontSize,
+                      context.mux.accent,
+                    )
                   : null,
               // H2: blink off 相（caret == null → lineToTextSpan 委譲）でも
               // resolver が透過される（レンダラ実装）。on/off 両相で発火する。
@@ -368,6 +428,20 @@ class _AnsiLineRowState extends State<AnsiLineRow>
             overflow: TextOverflow.visible,
           );
         },
+      );
+    } else {
+      lineWidget = Text.rich(
+        widget.content.parser.lineToTextSpan(
+          widget.line,
+          fontSize: widget.fontSize,
+          fontFamily: widget.fontFamily,
+          linkTapResolver: wantsLinkSpan ? _linkTapResolver : null,
+        ),
+        style: widget.baseTextStyle,
+        textScaler: TextScaler.noScaling,
+        maxLines: 1,
+        softWrap: false,
+        overflow: TextOverflow.visible,
       );
     }
 
@@ -398,6 +472,37 @@ class _AnsiLineRowState extends State<AnsiLineRow>
       lineWidget = SizedBox(width: widget.terminalWidth, child: lineWidget);
     }
 
+    if (_kittyCells.isNotEmpty) {
+      final images = _kittyImages;
+      final cellWidth =
+          FontCalculator.measureCharWidthRatio(widget.fontFamily) *
+          widget.fontSize;
+      lineWidget = SizedBox(
+        width: widget.terminalWidth,
+        height: widget.lineHeight,
+        child: Stack(
+          clipBehavior: Clip.hardEdge,
+          children: [
+            lineWidget,
+            Positioned.fill(
+              child: IgnorePointer(
+                child: CustomPaint(
+                  painter: KittyImageStripPainter(
+                    images: images,
+                    revision: images?.revision ?? 0,
+                    cells: _kittyCells,
+                    cellWidth: cellWidth,
+                    cellHeight: widget.lineHeight,
+                  ),
+                ),
+              ),
+            ),
+          ],
+        ),
+      );
+    }
+
+    if (cacheable) _staticRow = lineWidget;
     return lineWidget;
   }
 }

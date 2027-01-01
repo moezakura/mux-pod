@@ -1,4 +1,6 @@
 // リスナー・ライフサイクル連携（session-lifecycle・移設元 L801-1034）。
+import 'dart:async';
+
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:wakelock_plus/wakelock_plus.dart';
 
@@ -21,6 +23,7 @@ class SessionLifecycle {
 
   final SessionEnv env;
   final SessionRuntimeController runtime;
+  bool _appResumePending = false;
 
   /// postFrame の初期化（`initState` 内 postFrame コールバック・移設元 L810-820）。
   ///
@@ -55,7 +58,14 @@ class SessionLifecycle {
               : env.host.context.l10n.termReconnectFailedTitle,
           body: env.host.context.l10n.termConnectionLostBody,
           detail: next.error!,
-          onRetry: () => env.ref.read(sshProvider.notifier).reconnectNow(),
+          onRetry: () async {
+            final retry = env.onRetryConnection;
+            if (retry != null) {
+              await retry();
+            } else {
+              await env.ref.read(sshProvider.notifier).reconnectNow();
+            }
+          },
         );
       }
       // 真の接続回復時（isConnected）のみ抑止状態をリセットしてパネルを閉じる。
@@ -117,8 +127,7 @@ class SessionLifecycle {
     }, fireImmediately: true);
 
     // 再接続成功時の処理
-    final sshNotifier = env.ref.read(sshProvider.notifier);
-    sshNotifier.onReconnectSuccess = env.onReconnectSuccess;
+    env.sshNotifier.onReconnectSuccess = env.onReconnectSuccess;
 
     // ダウンロード転送の SnackBar 報告リスナーを常駐登録
     env.afterListenersSetup?.call();
@@ -131,15 +140,63 @@ class SessionLifecycle {
   /// `_applyKeepScreenOn`（移設元 L933-942）。
   void applyKeepScreenOn() {
     final settings = env.ref.read(settingsProvider);
-    if (settings.keepScreenOn && !runtime.isInBackground) {
+    if (settings.keepScreenOn &&
+        !runtime.isInBackground &&
+        runtime.isRouteVisible) {
       WakelockPlus.enable();
     } else {
       WakelockPlus.disable();
     }
   }
 
+  void onRouteHidden() {
+    if (!runtime.isRouteVisible) return;
+    runtime.isRouteVisible = false;
+    env.onPausePolling?.call();
+    runtime.cancelPollTimers();
+    WakelockPlus.disable();
+  }
+
+  void onRouteVisible() {
+    if (runtime.isRouteVisible) return;
+    runtime.isRouteVisible = true;
+    if (env.host.isDisposed || runtime.isInBackground) return;
+    if (_appResumePending) {
+      _appResumePending = false;
+      _resumeAfterAppForeground();
+    } else {
+      runtime.startPolling();
+      if (runtime.backendKind != MultiplexerBackendKind.herdr) {
+        runtime.startTreeRefresh();
+      }
+      applyKeepScreenOn();
+    }
+    // The route was covered (e.g. Settings): polling was paused while hidden,
+    // so a stale connection must be verified/reconnected. If the connection is
+    // already down (or cached reconnect state is unavailable), run the same
+    // recovery as the Retry button, including full connectAndSetup fallback.
+    unawaited(_recoverConnectionOnRouteVisible());
+  }
+
+  Future<void> _recoverConnectionOnRouteVisible() async {
+    final ssh = env.ref.read(sshProvider);
+    if (ssh.isReconnecting) return;
+    final notifier = env.ref.read(sshProvider.notifier);
+    if (ssh.isConnected && notifier.client != null) {
+      await notifier.verifyOrReconnect();
+      return;
+    }
+    final retry = env.onRetryConnection;
+    if (retry != null) {
+      await retry();
+      return;
+    }
+    await notifier.verifyOrReconnect();
+  }
+
   /// `_pausePolling`（移設元 L908-917）。
   void pausePolling() {
+    _appResumePending = false;
     env.onPausePolling?.call();
     runtime.isInBackground = true;
     runtime.cancelPollTimers();
@@ -150,13 +207,20 @@ class SessionLifecycle {
   void resumePolling() {
     if (!runtime.isInBackground || env.host.isDisposed) return;
     runtime.isInBackground = false;
-    // herdr: tmux 専用のツリー更新は起動しない（A7）。server-down 停止状態からの
-    // 復帰は server 復旧を再検証して再開する。ここでは pollingSuspended 解除。
+    if (!runtime.isRouteVisible) {
+      _appResumePending = true;
+      applyKeepScreenOn();
+      return;
+    }
+    _appResumePending = false;
+    _resumeAfterAppForeground();
+  }
+
+  void _resumeAfterAppForeground() {
     runtime.resumePolling();
     runtime.startPolling();
-    // TERM-LIFE-013: tmux は 10 秒ごとのツリー更新を再開する（HEAD 同等）。
     if (runtime.backendKind != MultiplexerBackendKind.herdr) {
-      runtime.startTreeRefresh?.call();
+      runtime.startTreeRefresh();
     }
     env.onResumePolling?.call();
     applyKeepScreenOn();

@@ -1,5 +1,10 @@
 import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:flutter_muxpod/l10n/app_localizations.dart';
+import 'package:flutter_muxpod/screens/settings/settings_screen.dart';
+import 'package:flutter_muxpod/widgets/mux_row.dart';
+import 'package:flutter_muxpod/widgets/mux_top_bar.dart';
 
 import 'test_helpers.dart';
 
@@ -80,6 +85,66 @@ void main() {
       expect(find.text('操作'), findsOneWidget);
       expect(find.text('接続と転送'), findsOneWidget);
       expect(find.text('このアプリについて'), findsOneWidget);
+    });
+
+    testWidgets('category rows keep a comfortable touch height', (
+      tester,
+    ) async {
+      await buildSettingsApp(tester);
+
+      final row = find.ancestor(
+        of: find.text('Display'),
+        matching: find.byType(MuxRow),
+      );
+      expect(tester.getSize(row).height, greaterThanOrEqualTo(56));
+    });
+
+    testWidgets('root tab has no back affordance', (tester) async {
+      await buildSettingsApp(tester);
+
+      expect(find.byType(MuxTopBarBackButton), findsNothing);
+    });
+
+    testWidgets('pushed settings shows back and pops to its parent', (
+      tester,
+    ) async {
+      tester.view.physicalSize = const Size(390, 844);
+      tester.view.devicePixelRatio = 1.0;
+      addTearDown(tester.view.reset);
+
+      await tester.pumpWidget(
+        ProviderScope(
+          child: MaterialApp(
+            localizationsDelegates: AppLocalizations.localizationsDelegates,
+            supportedLocales: AppLocalizations.supportedLocales,
+            home: Builder(
+              builder: (context) => Scaffold(
+                body: Center(
+                  child: TextButton(
+                    onPressed: () => Navigator.of(context).push(
+                      MaterialPageRoute(builder: (_) => const SettingsScreen()),
+                    ),
+                    child: const Text('Open settings'),
+                  ),
+                ),
+              ),
+            ),
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      await tester.tap(find.text('Open settings'));
+      await tester.pumpAndSettle();
+
+      expect(find.byType(MuxTopBarBackButton), findsOneWidget);
+      expect(find.text('Terminal'), findsOneWidget);
+
+      await tester.tap(find.byType(MuxTopBarBackButton));
+      await tester.pumpAndSettle();
+
+      expect(find.byType(SettingsScreen), findsNothing);
+      expect(find.text('Open settings'), findsOneWidget);
     });
   });
 }

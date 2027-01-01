@@ -1,9 +1,9 @@
-// ignore_for_file: deprecated_member_use
-
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:flutter_muxpod/l10n/app_localizations.dart';
 import 'package:flutter_muxpod/widgets/dialogs/font_size_dialog.dart';
+import 'package:flutter_muxpod/widgets/mux_row.dart';
+import 'package:flutter_muxpod/widgets/mux_sheet.dart';
 
 void main() {
   group('FontSizeDialog', () {
@@ -34,14 +34,12 @@ void main() {
         ),
       );
 
-      // Find the selected radio button
-      final radio16 = find.byWidgetPredicate(
-        (widget) =>
-            widget is RadioListTile<double> &&
-            widget.value == 16.0 &&
-            widget.groupValue == 16.0,
+      final selectedRow = find.byWidgetPredicate(
+        (widget) => widget is MuxRow && widget.selected,
       );
-      expect(radio16, findsOneWidget);
+      expect(selectedRow, findsOneWidget);
+      expect(tester.widget<MuxRow>(selectedRow).title, '16');
+      expect(find.byIcon(Icons.check_rounded), findsOneWidget);
     });
 
     testWidgets('selecting a size returns the value', (tester) async {
@@ -55,9 +53,9 @@ void main() {
             body: Builder(
               builder: (context) => ElevatedButton(
                 onPressed: () async {
-                  selectedSize = await showDialog<double>(
-                    context: context,
-                    builder: (context) =>
+                  selectedSize = await showMuxSheet<double>(
+                    context,
+                    builder: (context, controller) =>
                         const FontSizeDialog(currentSize: 14.0),
                   );
                 },
@@ -88,9 +86,9 @@ void main() {
             body: Builder(
               builder: (context) => ElevatedButton(
                 onPressed: () async {
-                  selectedSize = await showDialog<double>(
-                    context: context,
-                    builder: (context) =>
+                  selectedSize = await showMuxSheet<double>(
+                    context,
+                    builder: (context, controller) =>
                         const FontSizeDialog(currentSize: 14.0),
                   );
                 },

@@ -1,7 +1,7 @@
 import 'package:flutter/material.dart';
 
 import '../../../services/tmux/pane_navigator.dart';
-import '../../../theme/design_colors.dart';
+import '../../../theme/mux_tokens.dart';
 
 /// ホールド+スワイプの視覚フィードバックオーバーレイ（P3-2・状態なし）。
 class AnsiSwipeOverlay extends StatelessWidget {
@@ -19,6 +19,9 @@ class AnsiSwipeOverlay extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final tokens = context.mux;
+    final activeColor = tokens.warn;
+    final inactiveColor = tokens.t1.withValues(alpha: 0.6);
     return Center(
       child: AnimatedOpacity(
         opacity: isLongPressing ? 1.0 : 0.0,
@@ -27,12 +30,11 @@ class AnsiSwipeOverlay extends StatelessWidget {
           width: 120,
           height: 120,
           decoration: BoxDecoration(
-            color: Colors.black.withValues(alpha: 0.7),
+            color: tokens.bg1.withValues(alpha: 0.7),
             borderRadius: BorderRadius.circular(16),
           ),
           child: Stack(
             children: [
-              // 上矢印
               Positioned(
                 top: 8,
                 left: 0,
@@ -41,11 +43,10 @@ class AnsiSwipeOverlay extends StatelessWidget {
                   Icons.arrow_drop_up,
                   size: 40,
                   color: lastSwipeDirection == 'Up'
-                      ? Colors.amber
-                      : Colors.white.withValues(alpha: 0.6),
+                      ? activeColor
+                      : inactiveColor,
                 ),
               ),
-              // 下矢印
               Positioned(
                 bottom: 8,
                 left: 0,
@@ -54,11 +55,10 @@ class AnsiSwipeOverlay extends StatelessWidget {
                   Icons.arrow_drop_down,
                   size: 40,
                   color: lastSwipeDirection == 'Down'
-                      ? Colors.amber
-                      : Colors.white.withValues(alpha: 0.6),
+                      ? activeColor
+                      : inactiveColor,
                 ),
               ),
-              // 左矢印
               Positioned(
                 left: 8,
                 top: 0,
@@ -67,11 +67,10 @@ class AnsiSwipeOverlay extends StatelessWidget {
                   Icons.arrow_left,
                   size: 40,
                   color: lastSwipeDirection == 'Left'
-                      ? Colors.amber
-                      : Colors.white.withValues(alpha: 0.6),
+                      ? activeColor
+                      : inactiveColor,
                 ),
               ),
-              // 右矢印
               Positioned(
                 right: 8,
                 top: 0,
@@ -80,17 +79,16 @@ class AnsiSwipeOverlay extends StatelessWidget {
                   Icons.arrow_right,
                   size: 40,
                   color: lastSwipeDirection == 'Right'
-                      ? Colors.amber
-                      : Colors.white.withValues(alpha: 0.6),
+                      ? activeColor
+                      : inactiveColor,
                 ),
               ),
-              // 中央の点
               Center(
                 child: Container(
                   width: 12,
                   height: 12,
                   decoration: BoxDecoration(
-                    color: Colors.white.withValues(alpha: 0.4),
+                    color: tokens.t1.withValues(alpha: 0.4),
                     shape: BoxShape.circle,
                   ),
                 ),
@@ -112,6 +110,7 @@ class AnsiEdgeFlashOverlay extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final tokens = context.mux;
     final alignment = switch (direction) {
       SwipeDirection.left => Alignment.centerLeft,
       SwipeDirection.right => Alignment.centerRight,
@@ -145,7 +144,7 @@ class AnsiEdgeFlashOverlay extends StatelessWidget {
                     : (direction == SwipeDirection.up
                           ? Alignment.topCenter
                           : Alignment.bottomCenter),
-                colors: [Colors.transparent, Colors.red.withValues(alpha: 0.4)],
+                colors: [Colors.transparent, tokens.bad.withValues(alpha: 0.4)],
               ),
             ),
           ),
@@ -174,7 +173,6 @@ class AnsiPanGlowOverlay extends StatelessWidget {
     final dx = panDelta.dx;
     final dy = panDelta.dy;
 
-    // 移動量が小さすぎる場合は表示しない
     if (dx.abs() < 20.0 && dy.abs() < 20.0) {
       return const SizedBox.shrink();
     }
@@ -186,10 +184,11 @@ class AnsiPanGlowOverlay extends StatelessWidget {
       direction = dy > 0 ? SwipeDirection.down : SwipeDirection.up;
     }
 
+    final tokens = context.mux;
     final canNavigate = navigableDirections?[direction] ?? true;
     final color = canNavigate
-        ? DesignColors.primary.withValues(alpha: 0.2)
-        : Colors.red.withValues(alpha: 0.15);
+        ? tokens.accent.withValues(alpha: 0.2)
+        : tokens.bad.withValues(alpha: 0.15);
 
     final alignment = switch (direction) {
       SwipeDirection.left => Alignment.centerLeft,
@@ -235,8 +234,6 @@ class AnsiPanGlowOverlay extends StatelessWidget {
 }
 
 /// 2 本指スワイプの視覚フィードバックディスパッチャ（P3-2・状態なし）。
-///
-/// 端到達フラッシュ優先、次にパン中グロー、それ以外は非表示（SizedBox.shrink）。
 class AnsiTwoFingerOverlay extends StatelessWidget {
   const AnsiTwoFingerOverlay({
     super.key,
@@ -260,12 +257,10 @@ class AnsiTwoFingerOverlay extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    // 端到達時のフラッシュ表示
     if (twoFingerSwipeResult != null) {
       return AnsiEdgeFlashOverlay(direction: twoFingerSwipeResult!);
     }
 
-    // パン中のエッジグロー表示
     if (isTwoFingerPanning) {
       return AnsiPanGlowOverlay(
         panDelta: panDelta,

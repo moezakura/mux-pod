@@ -1,3 +1,5 @@
+import 'dart:io';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
@@ -8,6 +10,13 @@ import '../../providers/connection_provider.dart' show Connection;
 import '../../providers/key_provider.dart' show isKeyDamaged, keysProvider;
 import '../../providers/settings_provider.dart' show settingsProvider;
 import '../../services/backend/backend_type.dart' show BackendType;
+import '../../services/connection_error.dart' show SshConnectionError;
+import '../../services/ssh/ssh_authentication_error.dart'
+    show SshAuthenticationError;
+import '../../services/background/bell_controller.dart';
+import '../../services/background/bell_monitor.dart';
+import '../../widgets/mux_row.dart';
+import '../../widgets/mux_switch.dart';
 import '../../services/backend/domain/multiplexer_backend.dart'
     show MultiplexerBackendKind;
 import '../../services/backend/domain/multiplexer_session.dart'
@@ -17,7 +26,10 @@ import '../../services/herdr/herdr_to_domain.dart';
 import '../../services/ssh/ssh_client.dart' show SshClient;
 import '../../services/tmux/tmux_models.dart' show TmuxSession;
 import '../../services/tmux/tmux_to_domain.dart';
-import '../../theme/design_colors.dart';
+import '../../theme/mux_tokens.dart';
+import '../../widgets/mux_badge.dart' show MuxTone;
+import '../../widgets/mux_sheet.dart' show showMuxConfirm, showMuxSheet;
+import '../../widgets/mux_toast.dart' show showMuxToast;
 
 import 'connection_card_header.dart' show CardHeader;
 import 'connection_new_session_dialog.dart' show NewSessionDialog;
@@ -60,9 +72,58 @@ class ConnectionCardState extends ConsumerState<ConnectionCard> {
   /// herdr 接続のスナップショット（T16/Q-05: workspace 一覧表示 + mutation 後同期用）。
   HerdrSnapshot? _herdrSnapshot;
 
+  int _loadGeneration = 0;
+
+  @override
+  void didUpdateWidget(covariant ConnectionCard oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    final targetChanged = _targetChanged(
+      oldWidget.connection,
+      widget.connection,
+    );
+    final reconnected =
+        oldWidget.connection.lastConnectedAt !=
+        widget.connection.lastConnectedAt;
+    if (!targetChanged &&
+        !(reconnected && (_sessionError != null || _isLoadingSessions))) {
+      return;
+    }
+    _loadGeneration++;
+    _sessions = const [];
+    _herdrSnapshot = null;
+    _sessionError = null;
+    _isLoadingSessions = _isExpanded;
+    if (!_isExpanded) return;
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!mounted) return;
+      if (_isExpanded) {
+        _fetchSessions();
+      } else {
+        _isLoadingSessions = false;
+      }
+    });
+  }
+
+  bool _targetChanged(Connection a, Connection b) {
+    return a.host != b.host ||
+        a.port != b.port ||
+        a.username != b.username ||
+        a.authMethod != b.authMethod ||
+        a.keyId != b.keyId ||
+        a.multiplexer != b.multiplexer ||
+        a.proxy != b.proxy ||
+        a.keepAliveTimeoutSeconds != b.keepAliveTimeoutSeconds;
+  }
+
+  String _sessionErrorText(Object error) {
+    if (error is SshConnectionError) return error.message;
+    if (error is SshAuthenticationError) return error.message;
+    return context.l10n.connTestError(error.toString());
+  }
+
   @override
   Widget build(BuildContext context) {
-    final isDark = Theme.of(context).brightness == Brightness.dark;
+    final tokens = context.mux;
     // アクティブセッションからこの接続のセッション情報を取得
     final activeSessionsState = ref.watch(activeSessionsProvider);
     final activeSessions = activeSessionsState.getSessionsForConnection(
@@ -74,47 +135,28 @@ class ConnectionCardState extends ConsumerState<ConnectionCard> {
     final keysState = ref.watch(keysProvider);
     final hasDamagedKey = isKeyDamaged(keysState, widget.connection.keyId);
 
-    // 接続状態の判定（アクティブセッションがあるか、lastConnectedAtがあるか）
-    final isConnected =
-        hasActiveSessions || widget.connection.lastConnectedAt != null;
-    final statusColor = hasActiveSessions
-        ? DesignColors.success
-        : (isConnected
-              ? Colors.orange
-              : (isDark
-                    ? DesignColors.textMuted
-                    : DesignColors.textMutedLight));
-
-    return Container(
-      decoration: BoxDecoration(
-        color: isDark ? DesignColors.surfaceDark : DesignColors.surfaceLight,
-        borderRadius: BorderRadius.circular(12),
-        border: Border.all(
-          color: isDark ? DesignColors.borderDark : DesignColors.borderLight,
+    return Column(
+      mainAxisSize: MainAxisSize.min,
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        // Card Header
+        CardHeader(
+          connection: widget.connection,
+          isExpanded: _isExpanded,
+          hasActiveSessions: hasActiveSessions,
+          hasDamagedKey: hasDamagedKey,
+          onTap: _toggleExpand,
         ),
-        boxShadow: [
-          BoxShadow(
-            color: Colors.black.withValues(alpha: isDark ? 0.2 : 0.1),
-            blurRadius: 8,
-            offset: const Offset(0, 2),
+        if (_isExpanded) ...[
+          Padding(
+            padding: const EdgeInsets.only(left: 62),
+            child: Container(height: 1, color: tokens.l1),
           ),
+          _buildExpandedContent(activeSessions),
+          if (Platform.isAndroid && _backendKind == MultiplexerBackendKind.tmux)
+            _bellSwitch(),
         ],
-      ),
-      child: Column(
-        children: [
-          // Card Header
-          CardHeader(
-            connection: widget.connection,
-            isExpanded: _isExpanded,
-            hasActiveSessions: hasActiveSessions,
-            statusColor: statusColor,
-            hasDamagedKey: hasDamagedKey,
-            onTap: _toggleExpand,
-          ),
-          // Expanded Content - Sessions List
-          if (_isExpanded) _buildExpandedContent(activeSessions),
-        ],
-      ),
+      ],
     );
   }
 
@@ -124,6 +166,31 @@ class ConnectionCardState extends ConsumerState<ConnectionCard> {
       BackendType.tmux => MultiplexerBackendKind.tmux,
       BackendType.herdr => MultiplexerBackendKind.herdr,
     };
+  }
+
+  Widget _bellSwitch() {
+    final id = widget.connection.id;
+    final status = ref.watch(bellProvider.select((values) => values[id]));
+    final enabled = status != null && status != BellStatus.denied;
+    final labels = context.l10n;
+    return MuxRow(
+      leading: const Icon(Icons.notifications_none),
+      title: labels.bellBackground,
+      subtitle: switch (status) {
+        BellStatus.offline => labels.termWaitingForNetwork,
+        BellStatus.failed => labels.termConnectionFailedTitle,
+        BellStatus.retrying => labels.termReconnecting,
+        BellStatus.listening => labels.bellListening,
+        BellStatus.denied => labels.bellPermission,
+        BellStatus.starting => labels.termReconnecting,
+        null => null,
+      },
+      trailing: MuxSwitch(
+        value: enabled,
+        semanticLabel: labels.bellBackground,
+        onChanged: (value) => ref.read(bellProvider.notifier).toggle(id, value),
+      ),
+    );
   }
 
   void _toggleExpand() {
@@ -148,6 +215,7 @@ class ConnectionCardState extends ConsumerState<ConnectionCard> {
   /// 戻り値（snapshot / raw sessions）をこの State が受領して
   /// `updateSessionsFromDomain` へ渡す（operations は ref 非依存）。
   Future<void> _fetchSessions() async {
+    final generation = ++_loadGeneration;
     setState(() {
       _isLoadingSessions = true;
       _sessionError = null;
@@ -164,10 +232,11 @@ class ConnectionCardState extends ConsumerState<ConnectionCard> {
             .read(settingsProvider)
             .keepAliveTimeoutSeconds,
       );
+      if (!mounted || generation != _loadGeneration) return;
       if (_backendKind == MultiplexerBackendKind.herdr) {
         // herdr: スナップショットを取得して共通 domain に変換する。
         final snapshot = await _operations.fetchHerdrSnapshot(client);
-        if (!mounted) return;
+        if (!mounted || generation != _loadGeneration) return;
         setState(() {
           _herdrSnapshot = snapshot;
           _isLoadingSessions = false;
@@ -183,13 +252,13 @@ class ConnectionCardState extends ConsumerState<ConnectionCard> {
               backend: MultiplexerBackendKind.herdr,
             );
       } else {
-        await _reloadSessions(client);
+        await _reloadSessions(client, generation);
       }
     } catch (e) {
-      if (!mounted) return;
+      if (!mounted || generation != _loadGeneration) return;
       setState(() {
         _isLoadingSessions = false;
-        _sessionError = e.toString();
+        _sessionError = _sessionErrorText(e);
       });
     } finally {
       await client?.disconnect();
@@ -197,9 +266,9 @@ class ConnectionCardState extends ConsumerState<ConnectionCard> {
   }
 
   /// 接続済みクライアントでセッション一覧を取得し、状態とproviderへ反映する。
-  Future<void> _reloadSessions(SshClient client) async {
+  Future<void> _reloadSessions(SshClient client, int generation) async {
     final sessions = await _operations.fetchTmuxSessions(client);
-    if (!mounted) return;
+    if (!mounted || generation != _loadGeneration) return;
     setState(() {
       _sessions = sessions;
       _isLoadingSessions = false;
@@ -226,27 +295,18 @@ class ConnectionCardState extends ConsumerState<ConnectionCard> {
     }
 
     final sessionName = session.name;
-    final confirmed = await showDialog<bool>(
-      context: context,
-      builder: (dialogContext) => AlertDialog(
-        title: Text(context.l10n.connKillSessionTitle),
-        content: Text(context.l10n.connKillSessionMessage(sessionName)),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.of(dialogContext).pop(false),
-            child: Text(context.l10n.connCancel),
-          ),
-          TextButton(
-            onPressed: () => Navigator.of(dialogContext).pop(true),
-            style: TextButton.styleFrom(foregroundColor: DesignColors.error),
-            child: Text(context.l10n.connKill),
-          ),
-        ],
-      ),
+    final confirmed = await showMuxConfirm(
+      context,
+      title: context.l10n.connKillSessionTitle,
+      message: context.l10n.connKillSessionMessage(sessionName),
+      confirmLabel: context.l10n.connKill,
+      cancelLabel: context.l10n.connCancel,
+      destructive: true,
     );
 
-    if (confirmed != true || !mounted) return;
+    if (!confirmed || !mounted) return;
 
+    final generation = ++_loadGeneration;
     setState(() {
       _isLoadingSessions = true;
       _sessionError = null;
@@ -263,12 +323,13 @@ class ConnectionCardState extends ConsumerState<ConnectionCard> {
             .read(settingsProvider)
             .keepAliveTimeoutSeconds,
       );
+      if (!mounted || generation != _loadGeneration) return;
       // 同一接続でそのまま一覧を再取得（kill → reload の await 順序を維持）
       final sessions = await _operations.killSessionAndReload(
         client,
         sessionName,
       );
-      if (!mounted) return;
+      if (!mounted || generation != _loadGeneration) return;
       setState(() {
         _sessions = sessions;
         _isLoadingSessions = false;
@@ -283,15 +344,17 @@ class ConnectionCardState extends ConsumerState<ConnectionCard> {
             backend: MultiplexerBackendKind.tmux,
           );
       if (mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text(context.l10n.connSessionKilled(sessionName))),
+        showMuxToast(
+          context,
+          message: context.l10n.connSessionKilled(sessionName),
+          tone: MuxTone.ok,
         );
       }
     } catch (e) {
-      if (!mounted) return;
+      if (!mounted || generation != _loadGeneration) return;
       setState(() {
         _isLoadingSessions = false;
-        _sessionError = e.toString();
+        _sessionError = _sessionErrorText(e);
       });
     } finally {
       await client?.disconnect();
@@ -307,34 +370,27 @@ class ConnectionCardState extends ConsumerState<ConnectionCard> {
     final workspaceId = workspace.id;
     if (workspaceId == null || workspaceId.isEmpty) {
       if (mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text(context.l10n.connCannotCloseWorkspace)),
+        showMuxToast(
+          context,
+          message: context.l10n.connCannotCloseWorkspace,
+          tone: MuxTone.bad,
         );
       }
       return;
     }
 
-    final confirmed = await showDialog<bool>(
-      context: context,
-      builder: (dialogContext) => AlertDialog(
-        title: Text(context.l10n.connCloseWorkspaceTitle),
-        content: Text(context.l10n.connCloseWorkspaceMessage(workspace.name)),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.of(dialogContext).pop(false),
-            child: Text(context.l10n.connCancel),
-          ),
-          TextButton(
-            onPressed: () => Navigator.of(dialogContext).pop(true),
-            style: TextButton.styleFrom(foregroundColor: DesignColors.error),
-            child: Text(context.l10n.connClose),
-          ),
-        ],
-      ),
+    final confirmed = await showMuxConfirm(
+      context,
+      title: context.l10n.connCloseWorkspaceTitle,
+      message: context.l10n.connCloseWorkspaceMessage(workspace.name),
+      confirmLabel: context.l10n.connClose,
+      cancelLabel: context.l10n.connCancel,
+      destructive: true,
     );
 
-    if (confirmed != true || !mounted) return;
+    if (!confirmed || !mounted) return;
 
+    final generation = ++_loadGeneration;
     setState(() {
       _isLoadingSessions = true;
       _sessionError = null;
@@ -351,8 +407,9 @@ class ConnectionCardState extends ConsumerState<ConnectionCard> {
             .read(settingsProvider)
             .keepAliveTimeoutSeconds,
       );
+      if (!mounted || generation != _loadGeneration) return;
       final snapshot = await _operations.closeWorkspace(client, workspaceId);
-      if (!mounted) return;
+      if (!mounted || generation != _loadGeneration) return;
       setState(() {
         _herdrSnapshot = snapshot;
         _isLoadingSessions = false;
@@ -367,17 +424,17 @@ class ConnectionCardState extends ConsumerState<ConnectionCard> {
             backend: MultiplexerBackendKind.herdr,
           );
       if (mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(
-            content: Text(context.l10n.connWorkspaceClosed(workspace.name)),
-          ),
+        showMuxToast(
+          context,
+          message: context.l10n.connWorkspaceClosed(workspace.name),
+          tone: MuxTone.ok,
         );
       }
     } catch (e) {
-      if (!mounted) return;
+      if (!mounted || generation != _loadGeneration) return;
       setState(() {
         _isLoadingSessions = false;
-        _sessionError = e.toString();
+        _sessionError = _sessionErrorText(e);
       });
     } finally {
       await client?.disconnect();
@@ -424,9 +481,9 @@ class ConnectionCardState extends ConsumerState<ConnectionCard> {
               .toList()
         : _sessions.map((s) => s.name).toList();
 
-    final sessionName = await showDialog<String>(
-      context: context,
-      builder: (context) =>
+    final sessionName = await showMuxSheet<String>(
+      context,
+      builder: (_, controller) =>
           NewSessionDialog(existingSessionNames: existingSessionNames),
     );
 
@@ -444,6 +501,7 @@ class ConnectionCardState extends ConsumerState<ConnectionCard> {
   /// 作成とスナップショット再取得を同一 SSH 接続で行い、一覧と
   /// アクティブセッションを更新する。
   Future<void> _createHerdrWorkspace(String label) async {
+    final generation = ++_loadGeneration;
     setState(() {
       _isLoadingSessions = true;
       _sessionError = null;
@@ -460,8 +518,9 @@ class ConnectionCardState extends ConsumerState<ConnectionCard> {
             .read(settingsProvider)
             .keepAliveTimeoutSeconds,
       );
+      if (!mounted || generation != _loadGeneration) return;
       final snapshot = await _operations.createWorkspace(client, label);
-      if (!mounted) return;
+      if (!mounted || generation != _loadGeneration) return;
       setState(() {
         _herdrSnapshot = snapshot;
         _isLoadingSessions = false;
@@ -476,15 +535,17 @@ class ConnectionCardState extends ConsumerState<ConnectionCard> {
             backend: MultiplexerBackendKind.herdr,
           );
       if (mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text(context.l10n.connWorkspaceCreated(label))),
+        showMuxToast(
+          context,
+          message: context.l10n.connWorkspaceCreated(label),
+          tone: MuxTone.ok,
         );
       }
     } catch (e) {
-      if (!mounted) return;
+      if (!mounted || generation != _loadGeneration) return;
       setState(() {
         _isLoadingSessions = false;
-        _sessionError = e.toString();
+        _sessionError = _sessionErrorText(e);
       });
     } finally {
       await client?.disconnect();

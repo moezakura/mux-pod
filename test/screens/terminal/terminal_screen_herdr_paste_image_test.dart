@@ -114,7 +114,7 @@ void main() {
       );
 
       // 設定メニュー → 'Select Mode'（選択モードへ切替）。
-      await tester.tap(find.byIcon(Icons.settings));
+      await tester.tap(find.byIcon(Icons.more_horiz));
       await tester.pump();
       await tester.pump(const Duration(milliseconds: 300));
       await tester.tap(find.text('Select Mode'));

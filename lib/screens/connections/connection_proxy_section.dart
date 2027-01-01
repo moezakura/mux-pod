@@ -1,11 +1,15 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
-import 'package:google_fonts/google_fonts.dart';
 
 import '../../l10n/l10n_ext.dart';
 import '../../providers/key_provider.dart';
 import '../../services/connection/proxy_config.dart';
-import '../../theme/design_colors.dart';
+import '../../theme/mux_tokens.dart';
+import '../../widgets/mux_button.dart';
+import '../../widgets/mux_sheet.dart';
+import '../../widgets/mux_switch.dart';
+import '../../widgets/mux_text_field.dart';
+import '../../widgets/mux_segmented_control.dart';
 import 'connection_form_components.dart';
 
 /// hop 行の入力状態（view 用の参照・チェーン順）。
@@ -45,7 +49,6 @@ class ProxyHopRowData {
 /// 🤝2 multi-hop: hop 動的行（追加 / 削除・上限 [maxProxyHops]）・hop ごとの
 /// Host / Port / Username / 認証方式 / credential 入力を担う。
 /// 状態を持たない view。状態とコールバックは親から受領する。
-/// 既存 `TextFormField.at(0..6)` の index 固定テストを壊さないよう、
 /// 本セクションの全フィールドは [Key] ベースで参照する。
 class ConnectionProxySection extends StatelessWidget {
   const ConnectionProxySection({
@@ -95,47 +98,34 @@ class ConnectionProxySection extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final colorScheme = Theme.of(context).colorScheme;
+    final tokens = context.mux;
     return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
+      crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
         ConnectionSectionHeader(title: context.l10n.connSectionProxy),
-        Container(
-          decoration: BoxDecoration(
-            color: colorScheme.surface,
-            borderRadius: BorderRadius.circular(16),
-            border: Border.all(
-              color: colorScheme.outline.withValues(alpha: 0.2),
-            ),
-          ),
-          padding: const EdgeInsets.all(16),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Text(
-                context.l10n.connProxyScopeHint,
-                style: GoogleFonts.spaceGrotesk(
-                  fontSize: 11,
-                  color: Theme.of(context).brightness == Brightness.dark
-                      ? DesignColors.textMuted
-                      : DesignColors.textMutedLight,
-                ),
-              ),
-              const SizedBox(height: 8),
-              _buildEnableSwitch(context),
-              if (enabled) ...[
-                const SizedBox(height: 8),
-                for (final row in hopRows) ...[
-                  _buildHopRow(context, row),
-                  const SizedBox(height: 16),
-                ],
-                _buildForwardTarget(context),
-                const SizedBox(height: 8),
-                _buildAddHopButton(context),
-              ],
-            ],
-          ),
+        Text(
+          context.l10n.connProxyScopeHint,
+          style: tokens.textMeta.copyWith(color: tokens.t3),
         ),
+        const SizedBox(height: 8),
+        _buildEnableSwitch(context),
+        if (enabled) ...[
+          const SizedBox(height: 12),
+          for (var i = 0; i < hopRows.length; i++) ...[
+            if (i > 0) ...[
+              const SizedBox(height: 12),
+              Container(height: 1, color: tokens.l1),
+              const SizedBox(height: 12),
+            ],
+            _buildHopRow(context, hopRows[i]),
+          ],
+          const SizedBox(height: 14),
+          Container(height: 1, color: tokens.l1),
+          const SizedBox(height: 14),
+          _buildForwardTarget(context),
+          const SizedBox(height: 12),
+          _buildAddHopButton(context),
+        ],
       ],
     );
   }
@@ -172,156 +162,127 @@ class ConnectionProxySection extends StatelessWidget {
   }
 
   Widget _buildEnableSwitch(BuildContext context) {
-    final colorScheme = Theme.of(context).colorScheme;
+    final tokens = context.mux;
     return Row(
       children: [
         Expanded(
           child: Text(
             context.l10n.connProxyEnable,
-            style: GoogleFonts.spaceGrotesk(
-              fontSize: 14,
-              fontWeight: FontWeight.w500,
-              color: colorScheme.onSurface,
-            ),
+            style: tokens.textSub.copyWith(color: tokens.t1),
           ),
         ),
-        Switch(
+        MuxSwitch(
           key: const Key('proxy_enable_switch'),
           value: enabled,
           onChanged: onEnabledChanged,
+          semanticLabel: context.l10n.connProxyEnable,
         ),
       ],
     );
   }
 
   Widget _buildHopRow(BuildContext context, ProxyHopRowData row) {
-    return Container(
-      padding: const EdgeInsets.all(12),
-      decoration: BoxDecoration(
-        color: Theme.of(context).colorScheme.onSurface.withValues(
-          alpha: Theme.of(context).brightness == Brightness.dark ? 0.05 : 0.03,
+    final tokens = context.mux;
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        Row(
+          children: [
+            Expanded(
+              child: Text(
+                context.l10n.connProxyHopLabel(row.index + 1),
+                style: tokens.textSub.copyWith(color: tokens.t2),
+              ),
+            ),
+            if (hopRows.length > 1)
+              MuxIconButton(
+                key: Key('proxy_hop_remove_${row.index}'),
+                icon: Icons.delete_outline,
+                iconSize: 20,
+                tooltip: context.l10n.connProxyRemoveHop,
+                onPressed: () => onHopRemoved(row.index),
+              ),
+          ],
         ),
-        borderRadius: BorderRadius.circular(12),
-      ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Row(
-            children: [
-              Expanded(
-                child: Text(
-                  context.l10n.connProxyHopLabel(row.index + 1),
-                  style: GoogleFonts.spaceGrotesk(
-                    fontSize: 12,
-                    fontWeight: FontWeight.w700,
-                    color: Theme.of(context).brightness == Brightness.dark
-                        ? DesignColors.textMuted
-                        : DesignColors.textMutedLight,
-                  ),
-                ),
+        const SizedBox(height: 8),
+        ConnectionFieldLabel(label: context.l10n.connProxyHost),
+        const SizedBox(height: 8),
+        _buildHopHostInput(context, row),
+        const SizedBox(height: 12),
+        Row(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Expanded(
+              flex: 1,
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  ConnectionFieldLabel(label: context.l10n.connProxyPort),
+                  const SizedBox(height: 8),
+                  _buildHopPortInput(context, row),
+                ],
               ),
-              if (hopRows.length > 1)
-                IconButton(
-                  key: Key('proxy_hop_remove_${row.index}'),
-                  visualDensity: VisualDensity.compact,
-                  icon: const Icon(Icons.delete_outline, size: 20),
-                  tooltip: context.l10n.connProxyRemoveHop,
-                  onPressed: () => onHopRemoved(row.index),
-                ),
-            ],
-          ),
-          const SizedBox(height: 8),
-          ConnectionFieldLabel(label: context.l10n.connProxyHost),
-          const SizedBox(height: 8),
-          _buildHopHostInput(context, row),
-          const SizedBox(height: 12),
-          Row(
-            children: [
-              Expanded(
-                flex: 1,
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    ConnectionFieldLabel(label: context.l10n.connProxyPort),
-                    const SizedBox(height: 8),
-                    _buildHopPortInput(context, row),
-                  ],
-                ),
+            ),
+            const SizedBox(width: 16),
+            Expanded(
+              flex: 2,
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  ConnectionFieldLabel(label: context.l10n.connProxyUsername),
+                  const SizedBox(height: 8),
+                  _buildHopUsernameInput(context, row),
+                ],
               ),
-              const SizedBox(width: 16),
-              Expanded(
-                flex: 2,
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    ConnectionFieldLabel(label: context.l10n.connProxyUsername),
-                    const SizedBox(height: 8),
-                    _buildHopUsernameInput(context, row),
-                  ],
-                ),
-              ),
-            ],
-          ),
-          const SizedBox(height: 12),
-          _buildHopAuthToggle(context, row),
-          const SizedBox(height: 8),
-          if (row.authMethod == 'key')
-            _buildHopKeyDropdown(context, row)
-          else
-            _buildHopPasswordInput(context, row),
-        ],
-      ),
+            ),
+          ],
+        ),
+        const SizedBox(height: 12),
+        _buildHopAuthToggle(context, row),
+        const SizedBox(height: 8),
+        if (row.authMethod == 'key') ...[
+          _buildHopKeySelector(context, row),
+          if (keysState.keys.isEmpty) ...[
+            const SizedBox(height: 8),
+            Text(
+              context.l10n.connNoKeysFoundAddInKeys,
+              style: tokens.textMeta.copyWith(color: tokens.badInk),
+            ),
+          ],
+        ] else
+          _buildHopPasswordInput(context, row),
+      ],
     );
   }
 
   Widget _buildHopHostInput(BuildContext context, ProxyHopRowData row) {
-    final colorScheme = Theme.of(context).colorScheme;
-    return TextFormField(
-      key: Key('proxy_hop_host_${row.index}'),
+    return _ValidatedMuxField(
+      fieldKey: Key('proxy_hop_host_${row.index}'),
+      formKey: ValueKey('proxy_hop_host_${row.index}_form'),
       controller: row.hostController,
+      semanticsLabel: context.l10n.connProxyHost,
+      autocorrect: false,
+      enableSuggestions: false,
       keyboardType: TextInputType.url,
-      style: GoogleFonts.jetBrainsMono(
-        fontSize: 14,
-        color: colorScheme.onSurface,
-      ),
-      decoration: ConnectionInputStyle.decoration(
-        hintText: 'bastion.example.com',
-        hintStyle: GoogleFonts.jetBrainsMono(
-          color: _mutedColor(context).withValues(alpha: 0.5),
-        ),
-        fillColor: _inputColor(context),
-        outlineColor: colorScheme.outline.withValues(alpha: 0.2),
-        primaryColor: colorScheme.primary,
-      ),
+      hintText: 'bastion.example.com',
       validator: (value) =>
           _validateHopDuplicate(context, hopRows, row.index, value),
     );
   }
 
   Widget _buildHopPortInput(BuildContext context, ProxyHopRowData row) {
-    final colorScheme = Theme.of(context).colorScheme;
-    return TextFormField(
-      key: Key('proxy_hop_port_${row.index}'),
+    return _ValidatedMuxField(
+      fieldKey: Key('proxy_hop_port_${row.index}'),
+      formKey: ValueKey('proxy_hop_port_${row.index}_form'),
       controller: row.portController,
+      semanticsLabel: context.l10n.connProxyPort,
       keyboardType: TextInputType.number,
       inputFormatters: [FilteringTextInputFormatter.digitsOnly],
-      style: GoogleFonts.jetBrainsMono(
-        fontSize: 14,
-        color: colorScheme.onSurface,
-      ),
-      decoration: ConnectionInputStyle.decoration(
-        hintText: '22',
-        hintStyle: GoogleFonts.jetBrainsMono(
-          color: _mutedColor(context).withValues(alpha: 0.5),
-        ),
-        fillColor: _inputColor(context),
-        outlineColor: colorScheme.outline.withValues(alpha: 0.2),
-        primaryColor: colorScheme.primary,
-      ),
+      hintText: '22',
       validator: (value) {
         final text = value?.trim() ?? '';
         if (text.isEmpty) {
-          return null; // 空欄は既定 22 扱い
+          return null;
         }
         final port = int.tryParse(text);
         if (port == null || port < 1 || port > 65535) {
@@ -333,23 +294,14 @@ class ConnectionProxySection extends StatelessWidget {
   }
 
   Widget _buildHopUsernameInput(BuildContext context, ProxyHopRowData row) {
-    final colorScheme = Theme.of(context).colorScheme;
-    return TextFormField(
-      key: Key('proxy_hop_username_${row.index}'),
+    return _ValidatedMuxField(
+      fieldKey: Key('proxy_hop_username_${row.index}'),
+      formKey: ValueKey('proxy_hop_username_${row.index}_form'),
       controller: row.usernameController,
-      style: GoogleFonts.jetBrainsMono(
-        fontSize: 14,
-        color: colorScheme.onSurface,
-      ),
-      decoration: ConnectionInputStyle.decoration(
-        hintText: 'root',
-        hintStyle: GoogleFonts.jetBrainsMono(
-          color: _mutedColor(context).withValues(alpha: 0.5),
-        ),
-        fillColor: _inputColor(context),
-        outlineColor: colorScheme.outline.withValues(alpha: 0.2),
-        primaryColor: colorScheme.primary,
-      ),
+      semanticsLabel: context.l10n.connProxyUsername,
+      autocorrect: false,
+      enableSuggestions: false,
+      hintText: 'root',
       validator: (value) {
         if (value == null || value.trim().isEmpty) {
           return context.l10n.connUsernameRequired;
@@ -360,94 +312,39 @@ class ConnectionProxySection extends StatelessWidget {
   }
 
   Widget _buildHopAuthToggle(BuildContext context, ProxyHopRowData row) {
-    final colorScheme = Theme.of(context).colorScheme;
-    final isDark = Theme.of(context).brightness == Brightness.dark;
-    return Row(
-      children: [
-        Expanded(
-          child: GestureDetector(
-            key: Key('proxy_hop_auth_password_${row.index}'),
-            onTap: () => onHopAuthChanged(row.index, 'password'),
-            child: Container(
-              padding: const EdgeInsets.symmetric(vertical: 10),
-              decoration: BoxDecoration(
-                color: row.authMethod == 'password'
-                    ? colorScheme.primary
-                    : colorScheme.onSurface.withValues(
-                        alpha: isDark ? 0.1 : 0.05,
-                      ),
-                borderRadius: BorderRadius.circular(8),
-              ),
-              child: Text(
-                context.l10n.connAuthPassword,
-                textAlign: TextAlign.center,
-                style: GoogleFonts.spaceGrotesk(
-                  fontSize: 12,
-                  fontWeight: FontWeight.w700,
-                  color: row.authMethod == 'password'
-                      ? colorScheme.onPrimary
-                      : _mutedColor(context),
-                ),
-              ),
-            ),
-          ),
+    return MuxSegmentedControl(
+      segments: [
+        MuxSegment(
+          key: Key('proxy_hop_auth_password_${row.index}'),
+          label: context.l10n.connAuthPassword,
+          selected: row.authMethod == 'password',
+          onTap: () => onHopAuthChanged(row.index, 'password'),
         ),
-        const SizedBox(width: 8),
-        Expanded(
-          child: GestureDetector(
-            key: Key('proxy_hop_auth_key_${row.index}'),
-            onTap: () => onHopAuthChanged(row.index, 'key'),
-            child: Container(
-              padding: const EdgeInsets.symmetric(vertical: 10),
-              decoration: BoxDecoration(
-                color: row.authMethod == 'key'
-                    ? colorScheme.primary
-                    : colorScheme.onSurface.withValues(
-                        alpha: isDark ? 0.1 : 0.05,
-                      ),
-                borderRadius: BorderRadius.circular(8),
-              ),
-              child: Text(
-                context.l10n.connAuthPrivateKey,
-                textAlign: TextAlign.center,
-                style: GoogleFonts.spaceGrotesk(
-                  fontSize: 12,
-                  fontWeight: FontWeight.w700,
-                  color: row.authMethod == 'key'
-                      ? colorScheme.onPrimary
-                      : _mutedColor(context),
-                ),
-              ),
-            ),
-          ),
+        MuxSegment(
+          key: Key('proxy_hop_auth_key_${row.index}'),
+          label: context.l10n.connAuthPrivateKey,
+          selected: row.authMethod == 'key',
+          onTap: () => onHopAuthChanged(row.index, 'key'),
         ),
       ],
     );
   }
 
   Widget _buildHopPasswordInput(BuildContext context, ProxyHopRowData row) {
-    final colorScheme = Theme.of(context).colorScheme;
-    final mutedColor = _mutedColor(context);
-    return TextFormField(
-      key: Key('proxy_hop_password_${row.index}'),
+    final tokens = context.mux;
+    return _ValidatedMuxField(
+      fieldKey: Key('proxy_hop_password_${row.index}'),
+      formKey: ValueKey('proxy_hop_password_${row.index}_form'),
       controller: row.passwordController,
+      semanticsLabel: context.l10n.connAuthPassword,
       obscureText: true,
-      style: GoogleFonts.jetBrainsMono(
-        fontSize: 14,
-        color: colorScheme.onSurface,
-      ),
-      decoration: ConnectionInputStyle.borderlessDecoration(
-        hintText: '••••••••••••',
-        hintStyle: GoogleFonts.jetBrainsMono(
-          color: mutedColor.withValues(alpha: 0.5),
-        ),
-        prefixIcon: Icon(Icons.key, color: mutedColor, size: 20),
-        fillColor: _inputColor(context),
-        primaryColor: colorScheme.primary,
-        showFocusedBorder: true,
-      ),
+      autocorrect: false,
+      enableSuggestions: false,
+      textInputAction: TextInputAction.done,
+      hintText: '••••••••••••',
+      prefixIcon: Icon(Icons.key, color: tokens.t3, size: 20),
       validator: (value) {
-        // 編集時の空欄 = 既存値維持（削除しない）。
+        // 編集時の空欄は既存パスワードを維持する。
         if (!isEditing && (value == null || value.isEmpty)) {
           return context.l10n.connPasswordRequired;
         }
@@ -456,101 +353,55 @@ class ConnectionProxySection extends StatelessWidget {
     );
   }
 
-  Widget _buildHopKeyDropdown(BuildContext context, ProxyHopRowData row) {
-    final colorScheme = Theme.of(context).colorScheme;
-    final mutedColor = _mutedColor(context);
-    final availableKeys = keysState.keys;
-    return DropdownButtonFormField<String>(
-      key: Key('proxy_hop_key_${row.index}'),
-      initialValue: availableKeys.any((k) => k.id == row.selectedKeyId)
-          ? row.selectedKeyId
-          : null,
-      dropdownColor: colorScheme.surface,
-      style: GoogleFonts.spaceGrotesk(
-        fontSize: 14,
-        color: colorScheme.onSurface,
-      ),
-      items: availableKeys
-          .map(
-            (key) =>
-                DropdownMenuItem<String>(value: key.id, child: Text(key.name)),
-          )
-          .toList(),
-      onChanged: (keyId) => onHopKeySelected(row.index, keyId),
-      decoration: ConnectionInputStyle.borderlessDecoration(
-        fillColor: _inputColor(context),
-        prefixIcon: Icon(Icons.vpn_key_outlined, color: mutedColor, size: 20),
-      ),
-      validator: (value) {
-        if (value == null || value.isEmpty) {
-          return context.l10n.connSelectKeyRequired;
-        }
-        return null;
-      },
-      hint: Text(
-        availableKeys.isEmpty
-            ? context.l10n.connNoKeysAvailable
-            : context.l10n.connSelectKey,
-        style: GoogleFonts.spaceGrotesk(color: mutedColor),
-      ),
+  Widget _buildHopKeySelector(BuildContext context, ProxyHopRowData row) {
+    return _HopKeyField(
+      fieldKey: Key('proxy_hop_key_${row.index}'),
+      formKey: ValueKey('proxy_hop_key_${row.index}_form'),
+      keys: keysState.keys,
+      selectedKeyId: row.selectedKeyId,
+      onSelected: (keyId) => onHopKeySelected(row.index, keyId),
     );
   }
 
   Widget _buildForwardTarget(BuildContext context) {
-    final colorScheme = Theme.of(context).colorScheme;
+    final tokens = context.mux;
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         ConnectionFieldLabel(label: context.l10n.connProxyForwardTarget),
         const SizedBox(height: 8),
         Row(
+          crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             Expanded(
               flex: 2,
-              child: TextFormField(
-                key: const Key('proxy_forward_host'),
-                controller: forwardHostController,
-                keyboardType: TextInputType.url,
-                style: GoogleFonts.jetBrainsMono(
-                  fontSize: 14,
-                  color: colorScheme.onSurface,
-                ),
-                decoration: ConnectionInputStyle.decoration(
+              child: Semantics(
+                label: context.l10n.connProxyHost,
+                child: MuxTextField(
+                  key: const Key('proxy_forward_host'),
+                  controller: forwardHostController,
+                  autocorrect: false,
+                  enableSuggestions: false,
+                  keyboardType: TextInputType.url,
                   hintText: '10.0.0.5',
-                  hintStyle: GoogleFonts.jetBrainsMono(
-                    color: _mutedColor(context).withValues(alpha: 0.5),
-                  ),
-                  fillColor: _inputColor(context),
-                  outlineColor: colorScheme.outline.withValues(alpha: 0.2),
-                  primaryColor: colorScheme.primary,
                 ),
               ),
             ),
             const SizedBox(width: 12),
             Expanded(
               flex: 1,
-              child: TextFormField(
-                key: const Key('proxy_forward_port'),
+              child: _ValidatedMuxField(
+                fieldKey: const Key('proxy_forward_port'),
+                formKey: const ValueKey('proxy_forward_port_form'),
                 controller: forwardPortController,
+                semanticsLabel: context.l10n.connProxyPort,
                 keyboardType: TextInputType.number,
                 inputFormatters: [FilteringTextInputFormatter.digitsOnly],
-                style: GoogleFonts.jetBrainsMono(
-                  fontSize: 14,
-                  color: colorScheme.onSurface,
-                ),
-                decoration: ConnectionInputStyle.decoration(
-                  hintText: '22',
-                  hintStyle: GoogleFonts.jetBrainsMono(
-                    color: _mutedColor(context).withValues(alpha: 0.5),
-                  ),
-                  fillColor: _inputColor(context),
-                  outlineColor: colorScheme.outline.withValues(alpha: 0.2),
-                  primaryColor: colorScheme.primary,
-                ),
+                hintText: '22',
                 validator: (value) {
                   final text = value?.trim() ?? '';
                   if (text.isEmpty) {
-                    return null; // 空欄は target ポート扱い
+                    return null;
                   }
                   final port = int.tryParse(text);
                   if (port == null || port < 1 || port > 65535) {
@@ -565,49 +416,204 @@ class ConnectionProxySection extends StatelessWidget {
         const SizedBox(height: 6),
         Text(
           context.l10n.connProxyForwardHint,
-          style: GoogleFonts.spaceGrotesk(
-            fontSize: 11,
-            color: _mutedColor(context).withValues(alpha: 0.7),
-          ),
+          style: tokens.textMeta.copyWith(color: tokens.t3),
         ),
       ],
     );
   }
 
   Widget _buildAddHopButton(BuildContext context) {
+    final tokens = context.mux;
     final canAdd = hopRows.length < maxProxyHops;
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        OutlinedButton.icon(
+        MuxButton(
           key: const Key('proxy_add_hop'),
+          label: context.l10n.connProxyAddHop,
+          icon: Icons.add,
           onPressed: canAdd ? onHopAdded : null,
-          icon: const Icon(Icons.add, size: 18),
-          label: Text(context.l10n.connProxyAddHop),
         ),
         if (!canAdd) ...[
           const SizedBox(height: 4),
           Text(
             context.l10n.connProxyMaxHops(maxProxyHops),
-            style: GoogleFonts.spaceGrotesk(
-              fontSize: 11,
-              color: _mutedColor(context).withValues(alpha: 0.7),
-            ),
+            style: tokens.textMeta.copyWith(color: tokens.t3),
           ),
         ],
       ],
     );
   }
+}
 
-  Color _mutedColor(BuildContext context) {
-    return Theme.of(context).brightness == Brightness.dark
-        ? DesignColors.textMuted
-        : DesignColors.textMutedLight;
+class _ValidatedMuxField extends StatelessWidget {
+  const _ValidatedMuxField({
+    required this.fieldKey,
+    required this.formKey,
+    required this.controller,
+    required this.validator,
+    this.keyboardType,
+    this.inputFormatters,
+    this.obscureText = false,
+    this.hintText,
+    this.prefixIcon,
+    this.semanticsLabel,
+    this.autocorrect = true,
+    this.enableSuggestions = true,
+    this.textInputAction,
+  });
+
+  final Key fieldKey;
+  final Key formKey;
+  final TextEditingController controller;
+  final FormFieldValidator<String> validator;
+  final TextInputType? keyboardType;
+  final List<TextInputFormatter>? inputFormatters;
+  final bool obscureText;
+  final String? hintText;
+  final Widget? prefixIcon;
+  final String? semanticsLabel;
+  final bool autocorrect;
+  final bool enableSuggestions;
+  final TextInputAction? textInputAction;
+
+  @override
+  Widget build(BuildContext context) {
+    return FormField<String>(
+      key: formKey,
+      initialValue: controller.text,
+      autovalidateMode: AutovalidateMode.onUserInteraction,
+      validator: validator,
+      builder: (field) {
+        final input = MuxTextField(
+          key: fieldKey,
+          controller: controller,
+          keyboardType: keyboardType,
+          inputFormatters: inputFormatters,
+          obscureText: obscureText,
+          autocorrect: autocorrect,
+          enableSuggestions: enableSuggestions,
+          textInputAction: textInputAction,
+          hintText: hintText,
+          prefixIcon: prefixIcon,
+          errorText: field.errorText,
+          onChanged: field.didChange,
+        );
+        if (semanticsLabel == null) return input;
+        return Semantics(label: semanticsLabel, child: input);
+      },
+    );
+  }
+}
+
+class _HopKeyField extends StatefulWidget {
+  const _HopKeyField({
+    required this.fieldKey,
+    required this.formKey,
+    required this.keys,
+    required this.selectedKeyId,
+    required this.onSelected,
+  });
+
+  final Key fieldKey;
+  final Key formKey;
+  final List<SshKeyMeta> keys;
+  final String? selectedKeyId;
+  final ValueChanged<String> onSelected;
+
+  @override
+  State<_HopKeyField> createState() => _HopKeyFieldState();
+}
+
+class _HopKeyFieldState extends State<_HopKeyField> {
+  late final TextEditingController _controller;
+
+  @override
+  void initState() {
+    super.initState();
+    _controller = TextEditingController(text: _nameFor(widget.selectedKeyId));
   }
 
-  Color _inputColor(BuildContext context) {
-    return Theme.of(context).brightness == Brightness.dark
-        ? DesignColors.inputDark
-        : DesignColors.inputLight;
+  @override
+  void didUpdateWidget(covariant _HopKeyField oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (oldWidget.selectedKeyId != widget.selectedKeyId ||
+        oldWidget.keys != widget.keys) {
+      _controller.text = _nameFor(widget.selectedKeyId);
+    }
+  }
+
+  @override
+  void dispose() {
+    _controller.dispose();
+    super.dispose();
+  }
+
+  String _nameFor(String? keyId) {
+    for (final key in widget.keys) {
+      if (key.id == keyId) return key.name;
+    }
+    return '';
+  }
+
+  String? _availableSelectedId() {
+    for (final key in widget.keys) {
+      if (key.id == widget.selectedKeyId) return key.id;
+    }
+    return null;
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final tokens = context.mux;
+    return FormField<String>(
+      key: widget.formKey,
+      initialValue: _availableSelectedId(),
+      autovalidateMode: AutovalidateMode.onUserInteraction,
+      validator: (value) {
+        if (value == null || value.isEmpty) {
+          return context.l10n.connSelectKeyRequired;
+        }
+        return null;
+      },
+      builder: (field) => Semantics(
+        label: context.l10n.connAuthPrivateKey,
+        child: MuxTextField(
+          key: widget.fieldKey,
+          controller: _controller,
+          readOnly: true,
+          hintText: widget.keys.isEmpty
+              ? context.l10n.connNoKeysAvailable
+              : context.l10n.connSelectKey,
+          prefixIcon: Icon(Icons.vpn_key_outlined, color: tokens.t3, size: 20),
+          suffixIcon: widget.keys.isEmpty
+              ? null
+              : Icon(Icons.expand_more, color: tokens.t3, size: 20),
+          errorText: field.errorText,
+          onTap: widget.keys.isEmpty
+              ? null
+              : () async {
+                  final chosen = await showMuxChoiceSheet<String>(
+                    context,
+                    title: context.l10n.connSelectKey,
+                    selected: field.value,
+                    cancelLabel: context.l10n.connCancel,
+                    choices: [
+                      for (final key in widget.keys)
+                        MuxChoice(
+                          value: key.id,
+                          label: key.name,
+                          icon: Icons.vpn_key_outlined,
+                        ),
+                    ],
+                  );
+                  if (chosen == null || !mounted) return;
+                  _controller.text = _nameFor(chosen);
+                  field.didChange(chosen);
+                  widget.onSelected(chosen);
+                },
+        ),
+      ),
+    );
   }
 }

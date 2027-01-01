@@ -1,8 +1,13 @@
+import 'dart:math' as math;
+
 import 'package:flutter/material.dart';
 
 import '../../l10n/l10n_ext.dart';
 import '../../services/backend/domain/multiplexer_pane.dart';
-import '../../theme/design_colors.dart';
+import '../../theme/mux_tokens.dart';
+import '../mux_button.dart';
+import '../mux_row.dart';
+import '../mux_sheet.dart';
 
 // ====================================================================
 // PaneChooserDialog（tmux / herdr 共通の対象 pane 選択モーダル）
@@ -103,68 +108,89 @@ class _PaneChooserDialogState extends State<PaneChooserDialog> {
 
   @override
   Widget build(BuildContext context) {
+    final tokens = context.mux;
     final selected = _selectedPane;
 
-    return AlertDialog(
-      backgroundColor: DesignColors.surfaceDark,
-      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
-      title: Text(
-        context.l10n.paneChooserTitle,
-        style: const TextStyle(color: DesignColors.textPrimary),
-      ),
-      content: SizedBox(
-        width: MediaQuery.of(context).size.width * 0.8,
-        child: SingleChildScrollView(
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              // ペインレイアウトのグリッドプレビュー（空リストは非表示）
-              _buildSelectablePaneGrid(),
-              const SizedBox(height: 12),
-              // 選択中のペイン情報
-              if (selected != null)
-                Text(
-                  context.l10n.paneChooserSelected(
-                    _labelFor(selected),
-                    _sizeLabel(selected),
-                  ),
-                  style: const TextStyle(
-                    fontSize: 13,
-                    color: DesignColors.textSecondary,
-                  ),
-                )
-              else if (widget.panes.isNotEmpty)
-                Text(
-                  context.l10n.paneChooserTapToSelect,
-                  style: const TextStyle(
-                    fontSize: 13,
-                    color: DesignColors.textSecondary,
-                  ),
-                ),
-            ],
+    return MuxSheet(
+      title: context.l10n.paneChooserTitle,
+      foot: Row(
+        children: [
+          Expanded(
+            child: MuxButton(
+              label: context.l10n.paneChooserCancel,
+              variant: MuxButtonVariant.quiet,
+              expanded: true,
+              minHeight: 50,
+              onPressed: () => Navigator.of(context).maybePop(),
+            ),
           ),
-        ),
+          const SizedBox(width: 12),
+          Expanded(
+            child: MuxButton(
+              label: context.l10n.paneChooserResize,
+              variant: MuxButtonVariant.primary,
+              expanded: true,
+              minHeight: 50,
+              // 未選択・空リスト時は disabled（tmux L7501 の前例）
+              onPressed: selected != null
+                  ? () => widget.onResize(selected.id)
+                  : null,
+            ),
+          ),
+        ],
       ),
-      actions: [
-        TextButton(
-          onPressed: () => Navigator.pop(context),
-          child: Text(context.l10n.paneChooserCancel),
-        ),
-        FilledButton(
-          // 未選択・空リスト時は disabled（tmux L7501 の前例）
-          onPressed: selected != null
-              ? () => widget.onResize(selected.id)
-              : null,
-          style: FilledButton.styleFrom(backgroundColor: DesignColors.primary),
-          child: Text(context.l10n.paneChooserResize),
-        ),
-      ],
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          // ペインレイアウトのグリッドプレビュー（空リストは非表示）
+          _buildSelectablePaneGrid(),
+          const SizedBox(height: 12),
+          // 選択中のペイン情報
+          if (selected != null)
+            Text(
+              context.l10n.paneChooserSelected(
+                _labelFor(selected),
+                _sizeLabel(selected),
+              ),
+              style: tokens.textMeta,
+            )
+          else if (widget.panes.isNotEmpty)
+            Text(context.l10n.paneChooserTapToSelect, style: tokens.textMeta),
+          if (widget.panes.isNotEmpty) ...[
+            const SizedBox(height: 8),
+            MuxSection(
+              showDivider: true,
+              children: [
+                for (final pane in widget.panes)
+                  MuxRow(
+                    key: ValueKey('terminal-resize-pane-row-${pane.id}'),
+                    title: _labelFor(pane),
+                    subtitle: _sizeLabel(pane),
+                    selected: pane.id == _selectedPaneId,
+                    trailing: pane.id == _selectedPaneId
+                        ? Icon(
+                            Icons.check_rounded,
+                            size: 20,
+                            color: tokens.accentInk,
+                          )
+                        : null,
+                    onTap: () => setState(() => _selectedPaneId = pane.id),
+                  ),
+              ],
+            ),
+          ],
+        ],
+      ),
     );
   }
 
   Widget _buildSelectablePaneGrid() {
     if (widget.panes.isEmpty) return const SizedBox.shrink();
+    final tokens = context.mux;
+    final selectionDuration = MediaQuery.disableAnimationsOf(context)
+        ? Duration.zero
+        : const Duration(milliseconds: 150);
 
     // 0 起点へ正規化（全 pane の min を引く・L6527-6547 と同方式）。
     // herdr の layout rect は 0 起点でないため（実測 x:26 / y:1）、min を
@@ -187,73 +213,98 @@ class _PaneChooserDialogState extends State<PaneChooserDialog> {
     if (maxRight == 0) maxRight = 1;
     if (maxBottom == 0) maxBottom = 1;
 
+    final media = MediaQuery.of(context);
+    final availableHeight = math.max(
+      0.0,
+      media.size.height - media.viewInsets.bottom,
+    );
+
     return Container(
-      height: 150,
+      height: (availableHeight * 0.18).clamp(72.0, 150.0),
       clipBehavior: Clip.hardEdge,
       decoration: BoxDecoration(
-        color: DesignColors.canvasDark,
+        color: tokens.bg2,
         borderRadius: BorderRadius.circular(8),
-        border: Border.all(color: DesignColors.borderDark),
+        border: Border.all(color: tokens.l2),
       ),
       child: LayoutBuilder(
         builder: (context, constraints) {
           const pad = 4.0;
           final areaW = constraints.maxWidth - pad * 2;
           final areaH = constraints.maxHeight - pad * 2;
+          if (areaW <= 0 || areaH <= 0) return const SizedBox.shrink();
+
           final scaleX = areaW / maxRight;
           final scaleY = areaH / maxBottom;
+          final minCellW = math.min(20.0, areaW);
+          final minCellH = math.min(14.0, areaH);
 
           return Padding(
             padding: const EdgeInsets.all(pad),
             child: Stack(
+              clipBehavior: Clip.hardEdge,
               children: [
                 SizedBox(width: areaW, height: areaH),
                 ...widget.panes.map((pane) {
                   final isSelected = pane.id == _selectedPaneId;
                   // 正規化済みの位置とサイズから Rect を計算
-                  final left = (pane.left - minLeft) * scaleX;
-                  final top = (pane.top - minTop) * scaleY;
-                  final width = (pane.width * scaleX).clamp(20.0, areaW - left);
-                  final height = (pane.height * scaleY).clamp(
-                    14.0,
-                    areaH - top,
-                  );
+                  final left = ((pane.left - minLeft) * scaleX)
+                      .clamp(0.0, math.max(0.0, areaW - minCellW))
+                      .toDouble();
+                  final top = ((pane.top - minTop) * scaleY)
+                      .clamp(0.0, math.max(0.0, areaH - minCellH))
+                      .toDouble();
+                  final width = (pane.width * scaleX)
+                      .clamp(minCellW, math.max(minCellW, areaW - left))
+                      .toDouble();
+                  final height = (pane.height * scaleY)
+                      .clamp(minCellH, math.max(minCellH, areaH - top))
+                      .toDouble();
+                  final label = '${_labelFor(pane)}, ${_sizeLabel(pane)}';
 
                   return Positioned(
                     left: left,
                     top: top,
                     width: width,
                     height: height,
-                    child: GestureDetector(
-                      key: ValueKey('terminal-resize-pane-${pane.id}'),
+                    child: Semantics(
+                      button: true,
+                      selected: isSelected,
+                      label: label,
                       onTap: () => setState(() => _selectedPaneId = pane.id),
-                      child: AnimatedContainer(
-                        duration: const Duration(milliseconds: 150),
-                        decoration: BoxDecoration(
-                          color: isSelected
-                              ? DesignColors.primary.withValues(alpha: 0.25)
-                              : DesignColors.surfaceDark,
-                          borderRadius: BorderRadius.circular(4),
-                          border: Border.all(
-                            color: isSelected
-                                ? DesignColors.primary
-                                : DesignColors.borderDark,
-                            width: isSelected ? 2 : 1,
-                          ),
-                        ),
-                        alignment: Alignment.center,
-                        child: FittedBox(
-                          fit: BoxFit.scaleDown,
-                          child: Padding(
-                            padding: const EdgeInsets.symmetric(horizontal: 2),
-                            child: Text(
-                              '${pane.index}\n${_sizeLabel(pane)}',
-                              textAlign: TextAlign.center,
-                              style: TextStyle(
-                                fontSize: 10,
-                                color: isSelected
-                                    ? DesignColors.primary
-                                    : DesignColors.textSecondary,
+                      child: ExcludeSemantics(
+                        child: GestureDetector(
+                          key: ValueKey('terminal-resize-pane-${pane.id}'),
+                          onTap: () =>
+                              setState(() => _selectedPaneId = pane.id),
+                          child: AnimatedContainer(
+                            duration: selectionDuration,
+                            decoration: BoxDecoration(
+                              color: isSelected
+                                  ? tokens.accentTint
+                                  : tokens.bg4,
+                              borderRadius: BorderRadius.circular(4),
+                              border: Border.all(
+                                color: isSelected ? tokens.accent : tokens.l2,
+                                width: isSelected ? 2 : 1,
+                              ),
+                            ),
+                            alignment: Alignment.center,
+                            child: FittedBox(
+                              fit: BoxFit.scaleDown,
+                              child: Padding(
+                                padding: const EdgeInsets.symmetric(
+                                  horizontal: 2,
+                                ),
+                                child: Text(
+                                  '${pane.index}\n${_sizeLabel(pane)}',
+                                  textAlign: TextAlign.center,
+                                  style: tokens.textCap.copyWith(
+                                    color: isSelected
+                                        ? tokens.accentInk
+                                        : tokens.t2,
+                                  ),
+                                ),
                               ),
                             ),
                           ),

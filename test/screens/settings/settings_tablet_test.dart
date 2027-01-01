@@ -4,6 +4,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:flutter_muxpod/providers/settings_provider.dart';
 import 'package:flutter_muxpod/screens/settings/master_detail_view.dart';
 import 'package:flutter_muxpod/screens/settings/settings_category.dart';
+import 'package:flutter_muxpod/widgets/mux_row.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import 'test_helpers.dart';
@@ -41,6 +42,27 @@ void main() {
 
       // push は発生しないため戻るボタンが出ない
       expect(find.byType(BackButton), findsNothing);
+    });
+
+    testWidgets('selected category row follows the detail pane', (
+      tester,
+    ) async {
+      await buildTablet(tester);
+
+      MuxRow categoryRow(String label) => tester.widget<MuxRow>(
+        find.ancestor(
+          of: find.text(label).first,
+          matching: find.byType(MuxRow),
+        ),
+      );
+      expect(categoryRow('Display').selected, isTrue);
+      expect(categoryRow('Behavior').selected, isFalse);
+
+      await tester.tap(find.text('Behavior').first);
+      await tester.pumpAndSettle();
+
+      expect(categoryRow('Behavior').selected, isTrue);
+      expect(categoryRow('Display').selected, isFalse);
     });
 
     testWidgets('keeps per-category scroll positions via IndexedStack', (

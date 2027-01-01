@@ -14,6 +14,10 @@ import '../../../../providers/tmux_provider.dart';
 import '../../../../services/backend/domain/pane_writer.dart';
 import '../../../../services/backend/domain/tmux_pane_writer.dart';
 import '../../../../widgets/image_transfer_confirm_dialog.dart';
+import '../../../../widgets/mux_badge.dart';
+import '../../../../widgets/mux_row.dart';
+import '../../../../widgets/mux_sheet.dart';
+import '../../../../widgets/mux_toast.dart';
 import '../../../l10n/l10n_ext.dart';
 import '../../file_browser/file_browser_screen.dart';
 import 'session_env.dart';
@@ -52,12 +56,24 @@ class TerminalTransferFlow {
         prev?.phase,
       );
       if (display == null) return;
-      ScaffoldMessenger.of(env.transferHost.context).showSnackBar(
-        SnackBar(
-          content: Text(display.message),
-          backgroundColor: display.backgroundColor,
-          behavior: SnackBarBehavior.floating,
-        ),
+      final MuxTone tone;
+      if (next.phase == DownloadPhase.error) {
+        tone = MuxTone.bad;
+      } else if (next.phase == DownloadPhase.completed) {
+        if (next.failedCount > 0 || next.errorMessage != null) {
+          tone = MuxTone.bad;
+        } else if (next.completedCount == 0 && next.skippedCount > 0) {
+          tone = MuxTone.warn;
+        } else {
+          tone = MuxTone.ok;
+        }
+      } else {
+        tone = MuxTone.warn;
+      }
+      showMuxToast(
+        env.transferHost.context,
+        message: display.message,
+        tone: tone,
       );
     });
   }
@@ -100,32 +116,28 @@ class TerminalTransferFlow {
 
         if (next.phase == ImageTransferPhase.error &&
             env.transferHost.isMounted) {
-          // ignore: use_build_context_synchronously
-          ScaffoldMessenger.of(env.transferHost.context).showSnackBar(
-            SnackBar(
-              content: Text(
-                next.errorMessage ??
-                    env.transferHost.context.l10n.termImageTransferFailed,
-              ),
-              backgroundColor: Colors.redAccent,
-            ),
-          );
+          final context = env.transferHost.context;
+          if (context.mounted) {
+            showMuxToast(
+              context,
+              message:
+                  next.errorMessage ?? context.l10n.termImageTransferFailed,
+              tone: MuxTone.bad,
+            );
+          }
         }
 
         if (next.phase == ImageTransferPhase.completed &&
             next.lastUploadedPath != null &&
             env.transferHost.isMounted) {
-          // ignore: use_build_context_synchronously
-          ScaffoldMessenger.of(env.transferHost.context).showSnackBar(
-            SnackBar(
-              content: Text(
-                env.transferHost.context.l10n.termUploaded(
-                  next.lastUploadedPath!,
-                ),
-              ),
-              backgroundColor: Colors.green,
-            ),
-          );
+          final context = env.transferHost.context;
+          if (context.mounted) {
+            showMuxToast(
+              context,
+              message: context.l10n.termUploaded(next.lastUploadedPath!),
+              tone: MuxTone.ok,
+            );
+          }
         }
       },
     );
@@ -149,31 +161,29 @@ class TerminalTransferFlow {
   void handleImageTransfer() {
     ensureListeners();
 
-    showModalBottomSheet(
-      context: env.host.context,
-      backgroundColor: Theme.of(env.host.context).colorScheme.surface,
-      shape: const RoundedRectangleBorder(
-        borderRadius: BorderRadius.vertical(top: Radius.circular(16)),
-      ),
-      builder: (ctx) => SafeArea(
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
+    final context = env.host.context;
+    showMuxSheet<void>(
+      context,
+      builder: (sheetContext, controller) => MuxSheet(
+        scrollable: false,
+        child: MuxSection(
+          showDivider: true,
           children: [
-            ListTile(
+            MuxRow(
               leading: const Icon(Icons.photo_library),
-              title: Text(env.host.context.l10n.termGallery),
+              title: context.l10n.termGallery,
               onTap: () {
-                Navigator.pop(ctx);
+                controller.close();
                 env.ref
                     .read(imageTransferProvider.notifier)
                     .pickImage(ImageSource.gallery);
               },
             ),
-            ListTile(
+            MuxRow(
               leading: const Icon(Icons.camera_alt),
-              title: Text(env.host.context.l10n.termCamera),
+              title: context.l10n.termCamera,
               onTap: () {
-                Navigator.pop(ctx);
+                controller.close();
                 env.ref
                     .read(imageTransferProvider.notifier)
                     .pickImage(ImageSource.camera);

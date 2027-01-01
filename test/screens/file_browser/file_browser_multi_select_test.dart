@@ -16,6 +16,7 @@ import 'package:flutter_muxpod/services/download/batch_destination_picker.dart';
 import 'package:flutter_muxpod/services/download/download_destination.dart';
 import 'package:flutter_muxpod/services/download/file_destination.dart';
 import 'package:flutter_muxpod/services/sftp/file_entry.dart';
+import 'package:flutter_muxpod/widgets/mux_button.dart';
 
 import '../../helpers/fake_file_browser_notifier.dart';
 import '../../helpers/fake_settings_notifier.dart';
@@ -156,12 +157,11 @@ Future<ProviderContainer> _pumpScreen(
   return container;
 }
 
-/// AppBar の一括DL IconButton を tooltip で取得する。
-IconButton _batchDownloadButton(WidgetTester tester) =>
-    tester.widget<IconButton>(
+MuxIconButton _batchDownloadButton(WidgetTester tester) =>
+    tester.widget<MuxIconButton>(
       find.ancestor(
         of: find.byTooltip('Batch download'),
-        matching: find.byType(IconButton),
+        matching: find.byType(MuxIconButton),
       ),
     );
 

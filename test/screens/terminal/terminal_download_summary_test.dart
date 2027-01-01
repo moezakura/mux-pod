@@ -2,7 +2,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:flutter_muxpod/l10n/l10n_lookup.dart';
 import 'package:flutter_muxpod/providers/download_provider.dart';
 import 'package:flutter_muxpod/screens/terminal/terminal_screen.dart';
-import 'package:flutter_muxpod/theme/design_colors.dart';
+import 'package:flutter_muxpod/theme/mux_tokens.dart';
 
 /// ダウンロード集約 SnackBar（T16）の Unit テスト。
 ///
@@ -51,7 +51,7 @@ void main() {
 
       expect(display, isNotNull);
       expect(display!.message, 'Download complete');
-      expect(display.backgroundColor, DesignColors.success);
+      expect(display.backgroundColor, MuxTokens.dark.ok);
     });
 
     test('部分失敗（成功1/失敗1/スキップ1）: 赤 + 集約（「開く」アクションは廃止）', () {
@@ -75,7 +75,7 @@ void main() {
         display!.message,
         'Download failed（1 succeeded, 1 failed, 1 skipped）',
       );
-      expect(display.backgroundColor, DesignColors.error);
+      expect(display.backgroundColor, MuxTokens.dark.bad);
     });
 
     test('部分失敗で成功 0（失敗 2）: 赤 + 集約', () {
@@ -95,7 +95,7 @@ void main() {
         display!.message,
         'Download failed（0 succeeded, 2 failed, 0 skipped）',
       );
-      expect(display.backgroundColor, DesignColors.error);
+      expect(display.backgroundColor, MuxTokens.dark.bad);
     });
 
     test('全スキップ（成功0/失敗0/スキップのみ）: 集約表示・中立色（LOW#3）', () {
@@ -134,7 +134,7 @@ void main() {
 
       expect(display, isNotNull);
       expect(display!.message, 'Download complete');
-      expect(display.backgroundColor, DesignColors.success);
+      expect(display.backgroundColor, MuxTokens.dark.ok);
     });
 
     test('error（複数・失敗2/スキップ1）: 赤 + 集約', () {
@@ -158,7 +158,7 @@ void main() {
         display!.message,
         'Download failed（0 succeeded, 2 failed, 1 skipped）',
       );
-      expect(display.backgroundColor, DesignColors.error);
+      expect(display.backgroundColor, MuxTokens.dark.bad);
     });
 
     test('cancelled（複数）: 中立', () {

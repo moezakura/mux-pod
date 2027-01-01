@@ -1,8 +1,11 @@
+import 'dart:math' as math;
+
 import 'caret_blink_controller.dart';
 
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:google_fonts/google_fonts.dart';
 
 import '../../../providers/settings_provider.dart';
 import '../../../providers/terminal_display_provider.dart';
@@ -125,6 +128,9 @@ class AnsiTextView extends ConsumerStatefulWidget {
   /// ターミナル領域タップ時のコールバック
   final VoidCallback? onTap;
 
+  /// 通常モードの空白長押し（スワイプなし）で呼ばれる。
+  final VoidCallback? onBlankLongPress;
+
   /// OSC 8 リンクタップ時のコールバック（起動コーディネータへ伝搬・#12）。
   ///
   /// 行ウィジェットの recognizer / プローブ（Phase 5 #14・#15）が呼び出す。
@@ -137,8 +143,8 @@ class AnsiTextView extends ConsumerStatefulWidget {
     required this.paneWidth,
     required this.paneHeight,
     this.onKeyInput,
-    this.backgroundColor = const Color(0xFF1E1E1E),
-    this.foregroundColor = const Color(0xFFD4D4D4),
+    this.backgroundColor = const Color.fromARGB(255, 30, 30, 30),
+    this.foregroundColor = const Color.fromARGB(255, 212, 212, 212),
     this.mode = TerminalMode.normal,
     this.zoomEnabled = true,
     this.onZoomChanged,
@@ -153,6 +159,7 @@ class AnsiTextView extends ConsumerStatefulWidget {
     this.onTwoFingerSwipe,
     this.navigableDirections,
     this.onTap,
+    this.onBlankLongPress,
     this.onLinkTap,
     this.onScrollSendTicks,
   });
@@ -221,6 +228,8 @@ class AnsiTextViewState extends ConsumerState<AnsiTextView>
   List<ParsedLine>? _cachedBodyLineTextsSource;
   List<String>? _cachedBodyLineTexts;
 
+  String? _pendingFontRefreshFamily;
+
   /// 描画に使う解決済みカーソル位置と描画可否。
   ({int x, int y, bool draw}) get _resolvedCaret =>
       AnsiDisplayModel.resolveCaret(
@@ -248,10 +257,25 @@ class AnsiTextViewState extends ConsumerState<AnsiTextView>
     _scrollDriver.attach();
   }
 
-  @override
-  void didChangeDependencies() {
-    super.didChangeDependencies();
-    _caretVisible.setVisible(TickerMode.valuesOf(context).enabled);
+  void _scheduleFontMetricsRefresh(String fontFamily) {
+    if (_pendingFontRefreshFamily == fontFamily) return;
+    _pendingFontRefreshFamily = fontFamily;
+    GoogleFonts.pendingFonts().then((_) {
+      if (!mounted) return;
+      FontCalculator.clearCache();
+      _content.invalidateWidthCache();
+      setState(() {});
+    });
+  }
+
+  void onTerminalInput() => _caretVisible.onInput();
+
+  void _syncBlink(bool enabled) {
+    _caretVisible.setVisible(
+      enabled &&
+          TickerMode.valuesOf(context).enabled &&
+          !MediaQuery.disableAnimationsOf(context),
+    );
   }
 
   @override
@@ -394,6 +418,9 @@ class AnsiTextViewState extends ConsumerState<AnsiTextView>
   void Function(String direction)? get onArrowSwipe => widget.onArrowSwipe;
 
   @override
+  VoidCallback? get onBlankLongPress => widget.onBlankLongPress;
+
+  @override
   void Function(int ticks)? get onScrollSendTicks => widget.onScrollSendTicks;
 
   @override
@@ -440,6 +467,11 @@ class AnsiTextViewState extends ConsumerState<AnsiTextView>
     // select 専用（4 経路分離・D12）: テキスト選択は選択モードのみ。
     // scrollSend はここに含まれない（SelectionArea 非配置）。
     final isSelectMode = widget.mode == TerminalMode.select;
+    _syncBlink(
+      settings.showTerminalCursor &&
+          widget.mode == TerminalMode.normal &&
+          _resolvedCaret.draw,
+    );
 
     return LayoutBuilder(
       builder: (context, constraints) {
@@ -484,15 +516,15 @@ class AnsiTextViewState extends ConsumerState<AnsiTextView>
           minFontSize: settings.minFontSize,
         );
 
-        // ターミナル幅を計算（ズーム後の実サイズ基準）
-        final terminalWidth = FontCalculator.calculateTerminalWidth(
-          paneCharWidth: widget.paneWidth,
+        // 行に依存しない基本スタイルは1回だけ計算
+        // （itemBuilder内での毎フレームGoogleFonts呼び出しを回避）
+        final baseTextStyle = TerminalFontStyles.getTextStyle(
+          settings.fontFamily,
           fontSize: fontSize,
-          fontFamily: settings.fontFamily,
+          height: FontCalculator.lineHeightRatio,
+          color: widget.foregroundColor,
         );
-
-        // 幅が画面を超える場合は水平スクロール（ズーム時のはみ出しをパン可能に）
-        final needsHorizontalScroll = terminalWidth > constraints.maxWidth;
+        _scheduleFontMetricsRefresh(settings.fontFamily);
 
         // 行データを取得（キャッシュ使用・仮想スクロール用）
         final parsedLines = _content.parsedLines(
@@ -527,14 +559,25 @@ class AnsiTextViewState extends ConsumerState<AnsiTextView>
                 paneHeight: widget.paneHeight,
               );
 
-        // 行に依存しない基本スタイルは1回だけ計算
-        // （itemBuilder内での毎フレームGoogleFonts呼び出しを回避）
-        final baseTextStyle = TerminalFontStyles.getTextStyle(
-          settings.fontFamily,
+        // ターミナル幅を計算（ズーム後の実サイズ基準 + 実測行幅）
+        // 罫線・記号・絵文字等のフォールバックフォントや未ロードフォントで
+        // 理論幅を超えた場合も右端が切り落とされないよう大きい方を採用する。
+        final calculatedTerminalWidth = FontCalculator.calculateTerminalWidth(
+          paneCharWidth: widget.paneWidth,
           fontSize: fontSize,
-          height: FontCalculator.lineHeightRatio,
-          color: widget.foregroundColor,
+          fontFamily: settings.fontFamily,
         );
+        final actualContentWidth = _content.maxLineWidth(
+          lines: displayLines,
+          baseTextStyle: baseTextStyle,
+        );
+        final terminalWidth = math.max(
+          calculatedTerminalWidth,
+          actualContentWidth.ceilToDouble(),
+        );
+
+        // 幅が画面を超える場合は水平スクロール（ズーム時のはみ出しをパン可能に）
+        final needsHorizontalScroll = terminalWidth > constraints.maxWidth;
 
         final lineHeight = _content.lineHeight;
 

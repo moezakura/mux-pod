@@ -9,6 +9,7 @@ import 'package:flutter_muxpod/services/background/background_power_scope.dart';
 import 'package:flutter_muxpod/services/background/transfer_activity.dart';
 import 'package:flutter_muxpod/services/network/network_monitor.dart';
 import '../../helpers/fake_settings_notifier.dart';
+import '../../helpers/fake_ssh_client.dart';
 import '../../helpers/fake_ssh_notifier.dart';
 
 class _Network extends NetworkMonitor {
@@ -18,7 +19,7 @@ class _Network extends NetworkMonitor {
   @override
   NetworkKind get kind => currentKind;
   @override
-  bool get isOnline => true;
+  bool isOnline = true;
   @override
   Stream<({NetworkStatus status, NetworkKind kind})> get changes =>
       events.stream;
@@ -29,10 +30,16 @@ class _Network extends NetworkMonitor {
 }
 
 class _Ssh extends FakeSshNotifier {
+  _Ssh() : super(client: FakeSshClient());
   final maintenance = <bool>[];
   int verifications = 0;
   @override
-  void setMaintenanceEnabled(bool enabled) => maintenance.add(enabled);
+  void setMaintenanceEnabled(bool enabled, {bool probe = true}) {
+    maintenance.add(enabled);
+    probes.add(enabled && probe);
+  }
+
+  final probes = <bool>[];
   @override
   Future<void> verifyOrReconnect() async {
     verifications++;
@@ -64,6 +71,21 @@ void main() {
     tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.paused);
     await tester.pump(const Duration(seconds: 59));
     expect(ssh.maintenance.last, true);
+    expect(ssh.probes.last, false);
+    final beforeReturn = ssh.verifications;
+    network.isOnline = false;
+    network.events.add((status: NetworkStatus.offline, kind: NetworkKind.wifi));
+    await tester.pump();
+    network.isOnline = true;
+    network.change(NetworkKind.wifi);
+    await tester.pump();
+    expect(ssh.verifications, beforeReturn + 1);
+    expect(ssh.probes.last, false);
+    tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.resumed);
+    await tester.pump();
+    expect(ssh.probes.last, true);
+    tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.paused);
+    await tester.pump(const Duration(seconds: 59));
     network.change(NetworkKind.mobile);
     await tester.pump();
     expect(ssh.maintenance.last, false);
@@ -84,6 +106,46 @@ void main() {
     await tester.pump();
     expect(ssh.maintenance.last, true);
     expect(ssh.verifications, greaterThan(0));
+    await tester.pumpWidget(const SizedBox());
+    unawaited(network.events.close());
+  });
+
+  testWidgets('detached releases connection maintenance immediately', (
+    tester,
+  ) async {
+    tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.resumed);
+    final network = _Network();
+    final ssh = _Ssh();
+    await tester.pumpWidget(
+      ProviderScope(
+        overrides: [
+          settingsProvider.overrideWith(
+            () => FakeSettingsNotifier(
+              settings: const AppSettings(
+                wifiBackgroundMode: BackgroundMode.connection,
+              ),
+            ),
+          ),
+          sshProvider.overrideWith(() => ssh),
+          networkMonitorProvider.overrideWithValue(network),
+        ],
+        child: BackgroundPowerScope(
+          now: tester.binding.clock.now,
+          child: const SizedBox(),
+        ),
+      ),
+    );
+    await tester.pump();
+    expect(ssh.maintenance.last, true);
+
+    tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.detached);
+    await tester.pump();
+    expect(
+      ssh.maintenance.last,
+      false,
+      reason:
+          'detached app must not keep connection maintenance/wakelock alive',
+    );
     await tester.pumpWidget(const SizedBox());
     unawaited(network.events.close());
   });

@@ -3,7 +3,7 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
-import '../theme/design_colors.dart';
+import '../theme/mux_tokens.dart';
 
 /// 画面下部へスクロールするボタン
 ///
@@ -18,11 +18,15 @@ class ScrollToBottomButton extends StatefulWidget {
   /// 最下部ロック中は常時表示・アクティブ表示を維持する。
   final bool locked;
 
+  /// アイコンボタンの読み上げラベル。
+  final String? semanticLabel;
+
   const ScrollToBottomButton({
     super.key,
     required this.onPressed,
     this.onLongPress,
     this.locked = false,
+    this.semanticLabel,
   });
 
   @override
@@ -65,8 +69,9 @@ class ScrollToBottomButtonState extends State<ScrollToBottomButton> {
   @override
   void didUpdateWidget(ScrollToBottomButton oldWidget) {
     super.didUpdateWidget(oldWidget);
-    // ロック解除後も表示中なら 3 秒フェードを予約する（残留対策）。
+    // ロック解除直後はアクティブ表示を維持し、3 秒後にフェードする（残留対策）。
     if (oldWidget.locked && !widget.locked && _visible) {
+      _active = true;
       _fadeTimer?.cancel();
       _fadeTimer = Timer(const Duration(seconds: 3), () {
         if (!mounted) return;
@@ -90,61 +95,70 @@ class ScrollToBottomButtonState extends State<ScrollToBottomButton> {
 
     final active = _active || widget.locked;
 
-    final isDark = Theme.of(context).brightness == Brightness.dark;
-    final colorScheme = Theme.of(context).colorScheme;
+    final tokens = context.mux;
+    final isDark = tokens.brightness == Brightness.dark;
 
-    final bgColor = active
-        ? (isDark
-              ? DesignColors.keyBackground
-              : DesignColors.keyBackgroundLight)
-        : Colors.transparent;
+    final bgColor = active ? tokens.bg5 : Colors.transparent;
 
-    final borderColor = active
-        ? colorScheme.outline.withValues(alpha: 0.3)
-        : Colors.white.withValues(alpha: 0.15);
+    final borderColor = active ? tokens.l4 : tokens.t1.withValues(alpha: 0.15);
 
     final iconColor = active
-        ? colorScheme.onSurface.withValues(alpha: 0.8)
-        : Colors.white.withValues(alpha: 0.15);
+        ? tokens.t2.withValues(alpha: 0.8)
+        : tokens.t1.withValues(alpha: 0.15);
 
-    return GestureDetector(
-      onTap: () {
-        HapticFeedback.lightImpact();
-        widget.onPressed();
-      },
-      onLongPress: widget.onLongPress == null
-          ? null
-          : () {
-              HapticFeedback.mediumImpact();
-              widget.onLongPress!();
-            },
-      child: AnimatedContainer(
-        duration: const Duration(milliseconds: 300),
-        width: 36,
-        height: 36,
-        decoration: BoxDecoration(
-          color: bgColor,
-          borderRadius: BorderRadius.circular(18),
-          border: Border.all(color: borderColor),
-          boxShadow: active
-              ? [
-                  BoxShadow(
-                    color: Colors.black.withValues(alpha: isDark ? 0.4 : 0.15),
-                    blurRadius: 4,
-                    offset: const Offset(0, 2),
-                  ),
-                ]
-              : [],
-        ),
-        child: TweenAnimationBuilder<Color?>(
-          tween: ColorTween(end: iconColor),
-          duration: const Duration(milliseconds: 300),
-          builder: (context, color, _) => Icon(
-            widget.locked
-                ? Icons.vertical_align_bottom
-                : Icons.keyboard_double_arrow_down,
-            size: 18,
-            color: color,
+    return Semantics(
+      button: true,
+      enabled: true,
+      label: widget.semanticLabel,
+      child: SizedBox(
+        // 44 dp のタップ領域を確保し、見た目は 36 dp のまま保つ。
+        width: MuxSizes.ctlH,
+        height: MuxSizes.ctlH,
+        child: GestureDetector(
+          behavior: HitTestBehavior.opaque,
+          onTap: () {
+            HapticFeedback.lightImpact();
+            widget.onPressed();
+          },
+          onLongPress: widget.onLongPress == null
+              ? null
+              : () {
+                  HapticFeedback.mediumImpact();
+                  widget.onLongPress!();
+                },
+          child: Center(
+            child: AnimatedContainer(
+              duration: const Duration(milliseconds: 300),
+              width: 36,
+              height: 36,
+              decoration: BoxDecoration(
+                color: bgColor,
+                borderRadius: BorderRadius.circular(18),
+                border: Border.all(color: borderColor),
+                boxShadow: active
+                    ? [
+                        BoxShadow(
+                          color: Colors.black.withValues(
+                            alpha: isDark ? 0.40 : 0.12,
+                          ),
+                          blurRadius: 4,
+                          offset: const Offset(0, 2),
+                        ),
+                      ]
+                    : [],
+              ),
+              child: TweenAnimationBuilder<Color?>(
+                tween: ColorTween(end: iconColor),
+                duration: const Duration(milliseconds: 300),
+                builder: (context, color, _) => Icon(
+                  widget.locked
+                      ? Icons.vertical_align_bottom
+                      : Icons.keyboard_double_arrow_down,
+                  size: 18,
+                  color: color,
+                ),
+              ),
+            ),
           ),
         ),
       ),

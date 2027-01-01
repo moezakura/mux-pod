@@ -1,23 +1,17 @@
 import 'package:flutter/material.dart';
-import 'package:flutter/services.dart';
-import 'package:google_fonts/google_fonts.dart';
 
 import '../services/custom_keys/custom_key_button.dart';
-import '../theme/design_colors.dart';
+import 'mux_key_row.dart';
 
-/// カスタムキーボタン：ラベルを表示し、タップでステップ列を順次実行する。
-///
-/// 標準の特殊キーボタン（シアン）と区別するため、枠線・文字をアンバー
-/// （`DesignColors.secondary`）で描画する。
 class CustomKeyButtonWidget extends StatefulWidget {
   const CustomKeyButtonWidget({
     super.key,
-    required this.button, // CustomKeyButton
-    required this.onKeyPressed, // void Function(String)
-    required this.onSpecialKeyPressed, // void Function(String)
-    required this.onEdit, // void Function(CustomKeyButton)
-    this.hapticFeedback = true,
-    this.height = 32,
+    required this.button,
+    required this.onKeyPressed,
+    required this.onSpecialKeyPressed,
+    required this.onEdit,
+    this.hapticFeedback = false,
+    this.height = 40,
   });
 
   final CustomKeyButton button;
@@ -48,6 +42,7 @@ class _CustomKeyButtonWidgetState extends State<CustomKeyButtonWidget> {
             final ms = int.tryParse(step.value.trim());
             if (ms != null && ms > 0) {
               await Future<void>.delayed(Duration(milliseconds: ms));
+              if (!mounted) return;
             }
         }
       }
@@ -58,46 +53,14 @@ class _CustomKeyButtonWidgetState extends State<CustomKeyButtonWidget> {
 
   @override
   Widget build(BuildContext context) {
-    final isDark = Theme.of(context).brightness == Brightness.dark;
-    return GestureDetector(
-      onTapDown: (_) {
-        if (widget.hapticFeedback) {
-          HapticFeedback.lightImpact();
-        }
-      },
+    return MuxKeyCap(
+      label: widget.button.label,
       onTap: _execute,
       onLongPress: () => widget.onEdit(widget.button),
-      child: Container(
-        height: widget.height,
-        decoration: BoxDecoration(
-          color: isDark
-              ? DesignColors.keyBackground
-              : DesignColors.keyBackgroundLight,
-          borderRadius: BorderRadius.circular(4),
-          border: const Border(
-            bottom: BorderSide(color: DesignColors.secondary, width: 2),
-          ),
-          boxShadow: [
-            BoxShadow(
-              color: Colors.black.withValues(alpha: isDark ? 0.3 : 0.15),
-              blurRadius: 2,
-              offset: const Offset(0, 1),
-            ),
-          ],
-        ),
-        child: Center(
-          child: Text(
-            widget.button.label,
-            maxLines: 1,
-            overflow: TextOverflow.ellipsis,
-            style: GoogleFonts.jetBrainsMono(
-              fontSize: 10,
-              fontWeight: FontWeight.w700,
-              color: DesignColors.secondary,
-            ),
-          ),
-        ),
-      ),
+      height: widget.height,
+      maxWidth: 96,
+      accent: true,
+      semanticLabel: widget.button.label,
     );
   }
 }

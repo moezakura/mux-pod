@@ -4,7 +4,7 @@
 // - herdr の全コマンドは BackendAdapter.execWithExitCode 経由で実行される
 //   （ssh_client.dart:925-985）
 // - execWithExitCode は毎回 `_client!.execute(command)` で SSH チャネルを開き
-//   （L943）、finally で `session?.close()` して閉じる（L970-971）
+//   finally で `closeSessionQuietly` を通してチャネルを閉じる
 // - さらに `_withExecLock`（L935）で全コマンドが直列化される（L616-628）
 // - 一方 tmux は execPersistent（持続的シェル再利用・L891-917）を使うため、
 //   チャネル開閉が不要で 1 RTT で済む
@@ -23,6 +23,8 @@ import 'dart:convert';
 import 'dart:typed_data';
 
 import 'package:dartssh2/dartssh2.dart';
+// ignore: implementation_imports
+import 'package:dartssh2/src/ssh_channel.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:flutter_muxpod/services/command/command_request.dart';
 import 'package:flutter_muxpod/services/ssh/persistent_shell.dart';
@@ -66,6 +68,8 @@ class _FakeInteractiveSession implements SSHSession {
   late final StreamController<Uint8List> _stdout;
   late final StreamController<Uint8List> _stderr;
   final writes = <Uint8List>[];
+  @override
+  late final SSHChannel channel = _SessionChannel(this);
   bool closed = false;
 
   _FakeInteractiveSession({List<int> output = const []}) {
@@ -120,6 +124,18 @@ class _FakeInteractiveSession implements SSHSession {
 
   @override
   dynamic noSuchMethod(Invocation invocation) => null;
+}
+
+class _SessionChannel implements SSHChannel {
+  _SessionChannel(this.session);
+
+  final _FakeInteractiveSession session;
+
+  @override
+  Future<void> close() async => session.close();
+
+  @override
+  dynamic noSuchMethod(Invocation invocation) => super.noSuchMethod(invocation);
 }
 
 /// execute（= チャネル開設）回数と close（= チャネル閉鎖）回数を記録する fake。

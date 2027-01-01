@@ -22,6 +22,8 @@ import '../../services/herdr/herdr_pane_content_reader.dart';
 import '../../services/ssh/ssh_client.dart';
 import '../../services/tmux/pane_navigator.dart';
 import '../../services/tmux/tmux_facade.dart';
+import '../../widgets/mux_badge.dart';
+import '../../widgets/mux_toast.dart';
 import 'herdr/herdr_controller.dart' show HerdrController;
 import 'herdr/herdr_types.dart'
     show ConcurrentSelectorLoader, HerdrSheetHost, HerdrTargetIdentity;
@@ -169,33 +171,31 @@ class TerminalScreenPorts
   @override
   void notifyInputQueueFull() {
     if (!access.isMounted) return;
-    ScaffoldMessenger.of(access.context)
-      ..hideCurrentSnackBar()
-      ..showSnackBar(
-        SnackBar(content: Text(access.context.l10n.termInputQueueFull)),
-      );
+    showMuxToast(
+      access.context,
+      message: access.context.l10n.termInputQueueFull,
+      tone: MuxTone.warn,
+    );
   }
 
   @override
   void notifyMultilineNeedsConnection() {
     if (!access.isMounted) return;
-    ScaffoldMessenger.of(access.context)
-      ..hideCurrentSnackBar()
-      ..showSnackBar(
-        SnackBar(
-          content: Text(access.context.l10n.termMultilineNeedsConnection),
-        ),
-      );
+    showMuxToast(
+      access.context,
+      message: access.context.l10n.termMultilineNeedsConnection,
+      tone: MuxTone.warn,
+    );
   }
 
   @override
   void notifyHerdrInvalidKey() {
     if (!access.isMounted) return;
-    ScaffoldMessenger.of(access.context)
-      ..hideCurrentSnackBar()
-      ..showSnackBar(
-        SnackBar(content: Text(access.context.l10n.termHerdrInvalidKey)),
-      );
+    showMuxToast(
+      access.context,
+      message: access.context.l10n.termHerdrInvalidKey,
+      tone: MuxTone.warn,
+    );
   }
 
   // ===================== TerminalPaneSendPort =====================
@@ -208,7 +208,11 @@ class TerminalScreenPorts
   bool get isConnected =>
       access.ref.read(sshProvider.notifier).client?.isConnected ?? false;
   @override
-  void boostPolling() => source.runtime.boostPolling();
+  void boostPolling() {
+    source.access.ansiTextViewKey.currentState?.onTerminalInput();
+    source.runtime.boostPolling();
+  }
+
   @override
   void recordHerdrSwitchEvent(String event) =>
       source.herdr.recordSwitchEvent(event);

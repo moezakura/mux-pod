@@ -1,3 +1,4 @@
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
@@ -8,12 +9,17 @@ import '../../../widgets/dialogs/font_family_dialog.dart';
 import '../../../widgets/dialogs/font_size_dialog.dart';
 import '../../../widgets/dialogs/min_font_size_dialog.dart';
 import '../../../widgets/dialogs/theme_dialog.dart';
+import '../../../widgets/mux_row.dart';
+import '../../../widgets/mux_sheet.dart';
+import '../../../widgets/mux_switch.dart';
 import '../pickers/adjust_mode_picker.dart';
 import '../pickers/language_picker.dart';
 import '../pickers/orientation_picker.dart';
 import '../pickers/refresh_rate_picker.dart';
+import '../pickers/slider_dialog.dart';
 import '../search/settings_search_item.dart';
 import '../settings_category.dart';
+import '../settings_row_keys.dart';
 import '../widgets/settings_section_header.dart';
 
 /// Display（表示）カテゴリ: 外観 / ターミナル表示 / 画面 の3グループ。
@@ -28,165 +34,264 @@ class DisplaySection extends ConsumerWidget {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        SettingsSectionHeader(title: l10n.settingsGroupAppearance),
-        ListTile(
-          leading: const Icon(Icons.dark_mode),
-          title: Text(l10n.settingsTheme),
-          subtitle: Text(settings.darkMode ? l10n.themeDark : l10n.themeLight),
-          onTap: () async {
-            final isDark = await showDialog<bool>(
-              context: context,
-              builder: (context) => ThemeDialog(isDarkMode: settings.darkMode),
-            );
-            if (isDark != null) {
-              ref.read(settingsProvider.notifier).setDarkMode(isDark);
-            }
-          },
-        ),
-        ListTile(
-          leading: const Icon(Icons.language),
-          title: Text(l10n.settingsLanguage),
-          subtitle: Text(_languageLabel(l10n, settings.language)),
-          onTap: () => showLanguagePicker(context, ref, settings.language),
-        ),
-        const Divider(),
-        SettingsSectionHeader(title: l10n.settingsGroupTerminal),
-        SwitchListTile(
-          secondary: const Icon(Icons.abc),
-          title: Text(l10n.settingsShowCursor),
-          subtitle: Text(l10n.settingsShowCursorDescription),
-          value: settings.showTerminalCursor,
-          onChanged: (value) {
-            ref.read(settingsProvider.notifier).setShowTerminalCursor(value);
-          },
-        ),
-        SwitchListTile(
-          secondary: const Icon(Icons.link),
-          title: Text(l10n.settingsOpenLinksDirectly),
-          subtitle: Text(l10n.settingsOpenLinksDirectlyDescription),
-          value: settings.openLinksDirectly,
-          onChanged: (value) {
-            ref.read(settingsProvider.notifier).setOpenLinksDirectly(value);
-          },
-        ),
-        SwitchListTile(
-          secondary: const Icon(Icons.science),
-          title: Text(l10n.settingsExperimentalHerdrCaretPositionTitle),
-          subtitle: Text(
-            l10n.settingsExperimentalHerdrCaretPositionDescription,
-          ),
-          value: settings.experimentalHerdrCaretPositionEnabled,
-          onChanged: (value) {
-            ref
-                .read(settingsProvider.notifier)
-                .setExperimentalHerdrCaretPositionEnabled(value);
-          },
-        ),
-        SwitchListTile(
-          secondary: const Icon(Icons.science),
-          title: Text(l10n.settingsExperimentalHerdrHyperlinksTitle),
-          subtitle: Text(l10n.settingsExperimentalHerdrHyperlinksDescription),
-          value: settings.experimentalHerdrHyperlinksEnabled,
-          onChanged: (value) {
-            ref
-                .read(settingsProvider.notifier)
-                .setExperimentalHerdrHyperlinksEnabled(value);
-          },
-        ),
-        ListTile(
-          leading: const Icon(Icons.tune),
-          title: Text(l10n.settingsAdjustMode),
-          subtitle: Text(_adjustModeLabel(l10n, settings.adjustMode)),
-          onTap: () => showAdjustModePicker(context, ref, settings.adjustMode),
-        ),
-        ListTile(
-          leading: const Icon(Icons.text_fields),
-          title: Text(l10n.settingsFontSize),
-          subtitle: Text(
-            settings.isAutoFit
-                ? l10n.settingsFontSizeAutoFit(settings.fontSize.toInt())
-                : '${settings.fontSize.toInt()} pt',
-          ),
-          enabled: !settings.isAutoFit,
-          onTap: settings.isAutoFit
-              ? null
-              : () async {
-                  final size = await showDialog<double>(
-                    context: context,
-                    builder: (context) =>
-                        FontSizeDialog(currentSize: settings.fontSize),
-                  );
-                  if (size != null) {
-                    ref.read(settingsProvider.notifier).setFontSize(size);
-                  }
-                },
-        ),
-        ListTile(
-          leading: const Icon(Icons.font_download),
-          title: Text(l10n.settingsFontFamily),
-          subtitle: Text(settings.fontFamily),
-          onTap: () async {
-            final family = await showDialog<String>(
-              context: context,
-              builder: (context) =>
-                  FontFamilyDialog(currentFamily: settings.fontFamily),
-            );
-            if (family != null) {
-              ref.read(settingsProvider.notifier).setFontFamily(family);
-            }
-          },
-        ),
-        ListTile(
-          leading: const Icon(Icons.format_size),
-          title: Text(l10n.settingsMinimumFontSize),
-          subtitle: Text(
-            settings.isAutoFit
-                ? l10n.settingsMinFontSizeAutoFitLimit(
-                    settings.minFontSize.toInt(),
-                  )
-                : l10n.settingsMinFontSizeNotUsed(settings.minFontSize.toInt()),
-          ),
-          enabled: settings.isAutoFit,
-          onTap: settings.isAutoFit
-              ? () async {
-                  final size = await showDialog<double>(
-                    context: context,
-                    builder: (context) =>
-                        MinFontSizeDialog(currentSize: settings.minFontSize),
-                  );
-                  if (size != null) {
-                    ref.read(settingsProvider.notifier).setMinFontSize(size);
-                  }
+        SettingsGroup(
+          title: l10n.settingsGroupAppearance,
+          children: [
+            MuxRow(
+              key: settingsRowKey('theme'),
+              leading: const Icon(Icons.dark_mode),
+              title: l10n.settingsTheme,
+              subtitle: _themeLabel(l10n, settings.themeMode),
+              showChevron: true,
+              onTap: () async {
+                final mode = await showMuxSheet<AppThemeMode>(
+                  context,
+                  builder: (context, controller) =>
+                      ThemeDialog(currentMode: settings.themeMode),
+                );
+                if (mode != null) {
+                  ref.read(settingsProvider.notifier).setThemeMode(mode);
                 }
-              : null,
+              },
+            ),
+            if (settings.amoledMode &&
+                defaultTargetPlatform == TargetPlatform.android) ...[
+              MuxRow(
+                leading: const Icon(Icons.brightness_low),
+                title: l10n.amoledUltra,
+                subtitle: l10n.amoledUltraHint,
+                trailing: MuxSwitch(
+                  value: settings.ultraDim > 0,
+                  semanticLabel: l10n.amoledUltra,
+                  onChanged: (on) => ref
+                      .read(settingsProvider.notifier)
+                      .setUltraDim(on ? 50 : 0),
+                ),
+              ),
+              if (settings.ultraDim > 0)
+                MuxRow(
+                  leading: const Icon(Icons.tonality),
+                  title: l10n.ultraDim,
+                  subtitle: '${settings.ultraDim}%',
+                  showChevron: true,
+                  onTap: () => showSliderDialog(
+                    context,
+                    ref,
+                    title: l10n.ultraDim,
+                    value: settings.ultraDim.toDouble(),
+                    min: 1,
+                    max: 80,
+                    valueSuffix: '%',
+                    onSave: (value) => ref
+                        .read(settingsProvider.notifier)
+                        .setUltraDim(value.round()),
+                  ),
+                ),
+            ],
+            MuxRow(
+              key: settingsRowKey('language'),
+              leading: const Icon(Icons.language),
+              title: l10n.settingsLanguage,
+              subtitle: _languageLabel(l10n, settings.language),
+              showChevron: true,
+              onTap: () => showLanguagePicker(context, ref, settings.language),
+            ),
+          ],
         ),
-        const Divider(),
-        SettingsSectionHeader(title: l10n.settingsGroupScreen),
-        SwitchListTile(
-          secondary: const Icon(Icons.brightness_high),
-          title: Text(l10n.settingsKeepScreenOn),
-          subtitle: Text(l10n.settingsKeepScreenOnDescription),
-          value: settings.keepScreenOn,
-          onChanged: (value) {
-            ref.read(settingsProvider.notifier).setKeepScreenOn(value);
-          },
+        SettingsGroup(
+          title: l10n.settingsGroupTerminal,
+          children: [
+            MuxRow(
+              key: settingsRowKey('showCursor'),
+              leading: const Icon(Icons.abc),
+              title: l10n.settingsShowCursor,
+              subtitle: l10n.settingsShowCursorDescription,
+              trailing: MuxSwitch(
+                value: settings.showTerminalCursor,
+                semanticLabel: l10n.settingsShowCursor,
+                onChanged: (value) {
+                  ref
+                      .read(settingsProvider.notifier)
+                      .setShowTerminalCursor(value);
+                },
+              ),
+            ),
+            MuxRow(
+              key: settingsRowKey('openLinksDirectly'),
+              leading: const Icon(Icons.link),
+              title: l10n.settingsOpenLinksDirectly,
+              subtitle: l10n.settingsOpenLinksDirectlyDescription,
+              trailing: MuxSwitch(
+                value: settings.openLinksDirectly,
+                semanticLabel: l10n.settingsOpenLinksDirectly,
+                onChanged: (value) {
+                  ref
+                      .read(settingsProvider.notifier)
+                      .setOpenLinksDirectly(value);
+                },
+              ),
+            ),
+            MuxRow(
+              key: settingsRowKey('experimentalHerdrCaretPosition'),
+              leading: const Icon(Icons.science),
+              title: l10n.settingsExperimentalHerdrCaretPositionTitle,
+              subtitle: l10n.settingsExperimentalHerdrCaretPositionDescription,
+              trailing: MuxSwitch(
+                value: settings.experimentalHerdrCaretPositionEnabled,
+                semanticLabel: l10n.settingsExperimentalHerdrCaretPositionTitle,
+                onChanged: (value) {
+                  ref
+                      .read(settingsProvider.notifier)
+                      .setExperimentalHerdrCaretPositionEnabled(value);
+                },
+              ),
+            ),
+            MuxRow(
+              key: settingsRowKey('experimentalHerdrHyperlinks'),
+              leading: const Icon(Icons.science),
+              title: l10n.settingsExperimentalHerdrHyperlinksTitle,
+              subtitle: l10n.settingsExperimentalHerdrHyperlinksDescription,
+              trailing: MuxSwitch(
+                value: settings.experimentalHerdrHyperlinksEnabled,
+                semanticLabel: l10n.settingsExperimentalHerdrHyperlinksTitle,
+                onChanged: (value) {
+                  ref
+                      .read(settingsProvider.notifier)
+                      .setExperimentalHerdrHyperlinksEnabled(value);
+                },
+              ),
+            ),
+            MuxRow(
+              key: settingsRowKey('adjustMode'),
+              leading: const Icon(Icons.tune),
+              title: l10n.settingsAdjustMode,
+              subtitle: _adjustModeLabel(l10n, settings.adjustMode),
+              showChevron: true,
+              onTap: () =>
+                  showAdjustModePicker(context, ref, settings.adjustMode),
+            ),
+            MuxRow(
+              key: settingsRowKey('fontSize'),
+              leading: const Icon(Icons.text_fields),
+              title: l10n.settingsFontSize,
+              subtitle: settings.isAutoFit
+                  ? l10n.settingsFontSizeAutoFit(settings.fontSize.toInt())
+                  : '${settings.fontSize.toInt()} pt',
+              enabled: !settings.isAutoFit,
+              showChevron: true,
+              onTap: settings.isAutoFit
+                  ? null
+                  : () async {
+                      final size = await showMuxSheet<double>(
+                        context,
+                        builder: (context, controller) =>
+                            FontSizeDialog(currentSize: settings.fontSize),
+                      );
+                      if (size != null) {
+                        ref.read(settingsProvider.notifier).setFontSize(size);
+                      }
+                    },
+            ),
+            MuxRow(
+              key: settingsRowKey('fontFamily'),
+              leading: const Icon(Icons.font_download),
+              title: l10n.settingsFontFamily,
+              subtitle: settings.fontFamily,
+              showChevron: true,
+              onTap: () async {
+                final family = await showMuxSheet<String>(
+                  context,
+                  builder: (context, controller) =>
+                      FontFamilyDialog(currentFamily: settings.fontFamily),
+                );
+                if (family != null) {
+                  ref.read(settingsProvider.notifier).setFontFamily(family);
+                }
+              },
+            ),
+            MuxRow(
+              key: settingsRowKey('minFontSize'),
+              leading: const Icon(Icons.format_size),
+              title: l10n.settingsMinimumFontSize,
+              subtitle: settings.isAutoFit
+                  ? l10n.settingsMinFontSizeAutoFitLimit(
+                      settings.minFontSize.toInt(),
+                    )
+                  : l10n.settingsMinFontSizeNotUsed(
+                      settings.minFontSize.toInt(),
+                    ),
+              enabled: settings.isAutoFit,
+              showChevron: true,
+              onTap: settings.isAutoFit
+                  ? () async {
+                      final size = await showMuxSheet<double>(
+                        context,
+                        builder: (context, controller) => MinFontSizeDialog(
+                          currentSize: settings.minFontSize,
+                        ),
+                      );
+                      if (size != null) {
+                        ref
+                            .read(settingsProvider.notifier)
+                            .setMinFontSize(size);
+                      }
+                    }
+                  : null,
+            ),
+          ],
         ),
-        ListTile(
-          leading: const Icon(Icons.screen_rotation),
-          title: Text(l10n.settingsScreenOrientation),
-          subtitle: Text(_orientationLabel(l10n, settings.screenOrientation)),
-          onTap: () =>
-              showOrientationPicker(context, ref, settings.screenOrientation),
-        ),
-        ListTile(
-          leading: const Icon(Icons.speed),
-          title: Text(l10n.settingsMaxRefreshRate),
-          subtitle: Text(_refreshRateLabel(l10n, settings.refreshRate)),
-          onTap: () =>
-              showRefreshRatePicker(context, ref, settings.refreshRate),
+        SettingsGroup(
+          title: l10n.settingsGroupScreen,
+          children: [
+            MuxRow(
+              key: settingsRowKey('keepScreenOn'),
+              leading: const Icon(Icons.brightness_high),
+              title: l10n.settingsKeepScreenOn,
+              subtitle: l10n.settingsKeepScreenOnDescription,
+              trailing: MuxSwitch(
+                value: settings.keepScreenOn,
+                semanticLabel: l10n.settingsKeepScreenOn,
+                onChanged: (value) {
+                  ref.read(settingsProvider.notifier).setKeepScreenOn(value);
+                },
+              ),
+            ),
+            MuxRow(
+              key: settingsRowKey('screenOrientation'),
+              leading: const Icon(Icons.screen_rotation),
+              title: l10n.settingsScreenOrientation,
+              subtitle: _orientationLabel(l10n, settings.screenOrientation),
+              showChevron: true,
+              onTap: () => showOrientationPicker(
+                context,
+                ref,
+                settings.screenOrientation,
+              ),
+            ),
+            MuxRow(
+              key: settingsRowKey('maxRefreshRate'),
+              leading: const Icon(Icons.speed),
+              title: l10n.settingsMaxRefreshRate,
+              subtitle: _refreshRateLabel(l10n, settings.refreshRate),
+              showChevron: true,
+              onTap: () =>
+                  showRefreshRatePicker(context, ref, settings.refreshRate),
+            ),
+          ],
         ),
       ],
     );
+  }
+
+  String _themeLabel(AppLocalizations l10n, AppThemeMode mode) {
+    switch (mode) {
+      case AppThemeMode.amoled:
+        return l10n.themeAmoled;
+      case AppThemeMode.dark:
+        return l10n.themeDark;
+      case AppThemeMode.light:
+        return l10n.themeLight;
+    }
   }
 
   String _adjustModeLabel(AppLocalizations l10n, String mode) {
@@ -249,7 +354,16 @@ final List<SettingsSearchItem> displaySearchDescriptors = [
     orderInCategory: 0,
     id: 'theme',
     title: (l10n) => l10n.settingsTheme,
-    valueLabels: [(l10n) => l10n.themeDark, (l10n) => l10n.themeLight],
+    valueLabels: [
+      (l10n) => l10n.themeDark,
+      (l10n) => l10n.themeLight,
+      (l10n) => l10n.themeAmoled,
+      if (defaultTargetPlatform == TargetPlatform.android) ...[
+        (l10n) => l10n.amoledUltra,
+        // Both AMOLED-only controls live under the theme row.
+        (l10n) => l10n.ultraDim,
+      ],
+    ],
     groupLabel: (l10n) => l10n.settingsGroupAppearance,
     icon: Icons.dark_mode,
   ),

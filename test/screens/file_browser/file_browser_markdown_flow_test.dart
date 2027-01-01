@@ -10,6 +10,7 @@ import 'package:flutter_muxpod/providers/ssh_provider.dart';
 import 'package:flutter_muxpod/providers/tmux_provider.dart';
 import 'package:flutter_muxpod/screens/file_browser/file_browser_screen.dart';
 import 'package:flutter_muxpod/screens/file_browser/markdown_preview_screen.dart';
+import 'package:flutter_muxpod/widgets/mux_row.dart';
 
 import '../../helpers/fake_sftp_client.dart';
 import '../../helpers/fake_ssh_client.dart';
@@ -115,10 +116,7 @@ void main() {
       AppLocalizations.of(tester.element(find.byType(FileBrowserScreen)));
 
   Finder menuButtonFor(String entryName) => find.descendant(
-    of: find.ancestor(
-      of: find.text(entryName),
-      matching: find.byType(ListTile),
-    ),
+    of: find.ancestor(of: find.text(entryName), matching: find.byType(MuxRow)),
     matching: find.byIcon(Icons.more_vert),
   );
 

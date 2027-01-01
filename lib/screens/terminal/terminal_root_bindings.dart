@@ -13,13 +13,12 @@ library;
 
 import 'dart:async';
 
-import 'package:flutter/material.dart';
-
 import '../../providers/tmux_provider.dart';
 import '../../services/backend/domain/pane_frame_reader.dart'
     show PaneHyperlinks;
 import 'widgets/ansi_terminal_model.dart' show TerminalMode;
 import '../../services/tmux/tmux_facade.dart';
+import '../../widgets/mux_sheet.dart';
 import 'download_snackbar_display.dart' show downloadSnackBarDisplay;
 import 'herdr/herdr_controller.dart';
 import 'herdr/herdr_env.dart';
@@ -161,8 +160,7 @@ class TerminalScreenAdapter implements TerminalPortSource {
     // session collaboration の注入（root 合成の本体）。
     runtime.pollTick = poll.pollPaneContent;
     runtime.recreatePaneReader = readers.recreatePaneReader;
-    runtime.refreshSessionTree = tree.refreshSessionTree;
-    runtime.startTreeRefresh = tree.startTreeRefresh;
+    runtime.readTree = tree.refreshSessionTree;
     runtime.scheduleInitialAutoResize = resize.scheduleInitialAutoResize;
     runtime.restoreResizedWindows = resize.restoreResizedWindows;
     runtime.executeAutoResize = resize.executeAutoResize;
@@ -205,7 +203,7 @@ class TerminalScreenAdapter implements TerminalPortSource {
         setResizing: (v) => runtime.isResizing = v,
         setTargetSource: (s) => runtime.targetSource = s,
         bodyLinesFor: () => viewport.bodyLineTexts() ?? const [],
-        isActive: () => !runtime.isInBackground,
+        isActive: () => runtime.isRouteVisible && !runtime.isInBackground,
         isSelectModeActive: () =>
             input.modeController.mode == TerminalMode.select,
         notifyScrollbackLinksUpdated: () => access.markNeedsBuild(),
@@ -244,6 +242,7 @@ class TerminalScreenAdapter implements TerminalPortSource {
     env.onInitialConnect = connection.connectAndSetup;
     env.afterListenersSetup = transfer.ensureListeners;
     env.onReconnectSuccess = connection.onReconnectSuccess;
+    env.onRetryConnection = connection.retryConnection;
     env.onResumePolling = resize.onResumed;
     env.onPausePolling = () => herdr.scrollbackLinkReader?.cancelPending();
     env.onDisconnect = () => herdr.scrollbackLinkReader?.cancelPending();
@@ -284,9 +283,9 @@ class TerminalScreenAdapter implements TerminalPortSource {
   }
 
   Future<String?> _showLabelInputDialog(HerdrLabelDialogArgs args) async {
-    return showDialog<String>(
-      context: access.context,
-      builder: (_) => HerdrLabelInputDialog(
+    return showMuxSheet<String>(
+      access.context,
+      builder: (buildContext, controller) => HerdrLabelInputDialog(
         title: args.title,
         labelText: args.labelText,
         hintText: args.hintText,

@@ -15,6 +15,9 @@ import 'package:flutter_muxpod/services/backend/backend_type.dart';
 import 'package:flutter_muxpod/services/backend/multiplexer_config.dart';
 import 'package:flutter_muxpod/services/keychain/secure_storage.dart';
 import 'package:flutter_muxpod/services/ssh/ssh_client.dart';
+import 'package:flutter_muxpod/widgets/mux_button.dart';
+import 'package:flutter_muxpod/widgets/mux_sheet.dart';
+import 'package:flutter_muxpod/widgets/mux_text_field.dart';
 import 'package:flutter_muxpod/widgets/special_keys_bar.dart';
 
 import '../../helpers/fake_settings_notifier.dart';
@@ -229,8 +232,14 @@ void main() {
 
       await tester.tap(find.text('New Workspace'));
       await tester.pumpAndSettle();
-      await tester.enterText(find.byType(TextField), 'api');
-      await tester.tap(find.text('Create'));
+      expect(find.byType(MuxSheet), findsOneWidget);
+      final nameField = find.byType(MuxTextField);
+      expect(nameField, findsOneWidget);
+      await tester.enterText(
+        find.descendant(of: nameField, matching: find.byType(TextField)),
+        'api',
+      );
+      await tester.tap(find.widgetWithText(MuxButton, 'Create'));
       await tester.pumpAndSettle();
 
       // `herdr workspace create` が発行される。
@@ -312,6 +321,7 @@ void main() {
       // Kill workspace（連鎖 close の警告ダイアログ）。
       await tester.tap(find.byTooltip('Kill workspace'));
       await tester.pumpAndSettle();
+      expect(find.byType(MuxSheet), findsOneWidget);
       expect(find.text('Close Workspace?'), findsOneWidget);
       expect(
         find.textContaining('All tabs and panes in this workspace'),
@@ -320,8 +330,9 @@ void main() {
       );
 
       // Cancel では close されない。
-      await tester.tap(find.text('Cancel'));
+      await tester.tap(find.widgetWithText(MuxButton, 'Cancel'));
       await tester.pumpAndSettle();
+      expect(find.byType(MuxSheet), findsNothing);
       expect(
         client.execCommands.any((c) => c.contains('herdr workspace close')),
         isFalse,
@@ -331,7 +342,7 @@ void main() {
       // 再度 Kill → Close で workspace close が発行され、一覧から消える。
       await tester.tap(find.byTooltip('Kill workspace'));
       await tester.pumpAndSettle();
-      await tester.tap(find.text('Close'));
+      await tester.tap(find.widgetWithText(MuxButton, 'Close'));
       await tester.pumpAndSettle();
 
       expect(

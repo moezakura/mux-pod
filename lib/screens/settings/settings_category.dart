@@ -26,6 +26,27 @@ final settingsCategoryProvider =
       SettingsCategoryNotifier.new,
     );
 
+class SettingsSearchTarget {
+  const SettingsSearchTarget(this.category, this.id);
+
+  final SettingsCategory category;
+  final String id;
+}
+
+class SettingsSearchTargetNotifier extends Notifier<SettingsSearchTarget?> {
+  @override
+  SettingsSearchTarget? build() => null;
+
+  void show(SettingsSearchTarget target) => state = target;
+
+  void clear() => state = null;
+}
+
+final settingsSearchTargetProvider =
+    NotifierProvider<SettingsSearchTargetNotifier, SettingsSearchTarget?>(
+      SettingsSearchTargetNotifier.new,
+    );
+
 /// カテゴリの表示名・アイコン（P1-C4 で ARB 新キー追加と同一コミットで導入・FIN-2）。
 extension SettingsCategoryX on SettingsCategory {
   /// ローカライズ済みカテゴリ名。

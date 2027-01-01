@@ -36,44 +36,56 @@ class TerminalCommErrorOverlay extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Positioned(
-      left: 12,
-      right: 12,
-      bottom: 64,
-      child: ConstrainedBox(
-        constraints: BoxConstraints(
-          maxHeight: MediaQuery.sizeOf(context).height * 0.35,
-        ),
-        child: AnimatedSwitcher(
-          duration: const Duration(milliseconds: 250),
-          switchInCurve: Curves.easeOutCubic,
-          switchOutCurve: Curves.easeInCubic,
-          layoutBuilder: (currentChild, previousChildren) => Stack(
-            alignment: Alignment.bottomCenter,
-            children: [...previousChildren, ?currentChild],
-          ),
-          transitionBuilder: (child, animation) => FadeTransition(
-            opacity: animation,
-            child: SlideTransition(
-              position: Tween<Offset>(
-                begin: const Offset(0, 0.3),
-                end: Offset.zero,
-              ).animate(animation),
-              child: child,
+    return Positioned.fill(
+      child: LayoutBuilder(
+        builder: (context, constraints) {
+          final bottomInset = constraints.maxHeight >= 170 ? 56.0 : 8.0;
+          final maxPanelHeight = (constraints.maxHeight - 8 - bottomInset)
+              .clamp(0.0, double.infinity)
+              .toDouble();
+          return Padding(
+            padding: EdgeInsets.fromLTRB(12, 8, 12, bottomInset),
+            child: Align(
+              alignment: Alignment.bottomCenter,
+              child: IgnorePointer(
+                ignoring: body == null,
+                child: ConstrainedBox(
+                  constraints: BoxConstraints(maxHeight: maxPanelHeight),
+                  child: AnimatedSwitcher(
+                    duration: const Duration(milliseconds: 250),
+                    switchInCurve: Curves.easeOutCubic,
+                    switchOutCurve: Curves.easeInCubic,
+                    layoutBuilder: (currentChild, previousChildren) => Stack(
+                      alignment: Alignment.bottomCenter,
+                      children: [...previousChildren, ?currentChild],
+                    ),
+                    transitionBuilder: (child, animation) => FadeTransition(
+                      opacity: animation,
+                      child: SlideTransition(
+                        position: Tween<Offset>(
+                          begin: const Offset(0, 0.3),
+                          end: Offset.zero,
+                        ).animate(animation),
+                        child: child,
+                      ),
+                    ),
+                    child: body != null
+                        ? CommErrorPanel(
+                            title: title ?? '',
+                            body: body ?? '',
+                            detail: detail ?? '',
+                            expanded: expanded,
+                            onToggleExpanded: onToggleExpanded,
+                            onRetry: onRetry,
+                            onClose: onClose,
+                          )
+                        : const SizedBox(width: double.infinity),
+                  ),
+                ),
+              ),
             ),
-          ),
-          child: body != null
-              ? CommErrorPanel(
-                  title: title ?? '',
-                  body: body ?? '',
-                  detail: detail ?? '',
-                  expanded: expanded,
-                  onToggleExpanded: onToggleExpanded,
-                  onRetry: onRetry,
-                  onClose: onClose,
-                )
-              : const SizedBox(width: double.infinity),
-        ),
+          );
+        },
       ),
     );
   }

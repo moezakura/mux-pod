@@ -1,7 +1,7 @@
 import 'package:flutter/material.dart';
 
 import '../../../l10n/l10n_ext.dart';
-import '../../../theme/design_colors.dart';
+import '../../../theme/mux_tokens.dart';
 import 'resize_previews.dart';
 import 'resize_result.dart';
 import 'resize_shared.dart';
@@ -93,7 +93,7 @@ class _HerdrResizeTerminalDialogState extends State<HerdrResizeTerminalDialog> {
       footer: Text(
         context.l10n.resizeTerminalDescription,
         textAlign: TextAlign.center,
-        style: const TextStyle(fontSize: 11, color: DesignColors.textMuted),
+        style: context.mux.textMeta.copyWith(color: context.mux.t3),
       ),
     );
   }

@@ -16,6 +16,7 @@ library;
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../../providers/ssh_provider.dart';
 import '../../../services/backend/domain/pane_frame_reader.dart'
     show PaneHyperlinks;
 import '../../../services/tmux/tmux_facade.dart';
@@ -176,8 +177,10 @@ class SessionEnv {
     required this.viewport,
     required this.tmux,
     this.downloadSnackBarDisplay,
-  });
+  }) : sshNotifier = ref.read(sshProvider.notifier);
 
+  // Window restoration and disconnect run after WidgetRef becomes unusable.
+  final SshNotifier sshNotifier;
   final WidgetRef ref;
   final SessionHost host;
   final PendingViewStore pendingStore;
@@ -207,6 +210,9 @@ class SessionEnv {
 
   /// root がセット: 再接続成功（`onReconnectSuccess`）。
   void Function()? onReconnectSuccess;
+
+  /// root がセット: Retry ボタンからの再接続（setup 未完了なら full setup）。
+  Future<void> Function()? onRetryConnection;
 
   /// root がセット: リスナー設定後の後続処理（転送リスナー登録等）。
   void Function()? afterListenersSetup;

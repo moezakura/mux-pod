@@ -49,20 +49,29 @@ class TerminalColors {
 
   /// デフォルトダークテーマ
   static const TerminalTheme darkTheme = TerminalTheme(
-    foreground: Color(0xFFD4D4D4),
-    background: Color(0xFF1E1E1E),
-    cursor: Color(0xFFFFFFFF),
+    foreground: Color(0xFFEDEDED),
+    background: Color(0xFF0F0F12),
+    cursor: Color(0xFF5A8CFF),
+    cursorText: Color(0xFF0F0F12),
+    selection: Color(0x475A8CFF),
+  );
+
+  /// 純黒 AMOLED テーマ
+  static const TerminalTheme amoledTheme = TerminalTheme(
+    foreground: Color(0xFFEDEDED),
+    background: Color(0xFF000000),
+    cursor: Color(0xFF5A8CFF),
     cursorText: Color(0xFF000000),
-    selection: Color(0x40FFFFFF),
+    selection: Color(0x475A8CFF),
   );
 
   /// デフォルトライトテーマ
   static const TerminalTheme lightTheme = TerminalTheme(
-    foreground: Color(0xFF333333),
-    background: Color(0xFFFAFAFA),
-    cursor: Color(0xFF000000),
-    cursorText: Color(0xFFFFFFFF),
-    selection: Color(0x40000000),
+    foreground: Color(0xFF1B1C20),
+    background: Color(0xFFFBFBFA),
+    cursor: Color(0xFF3D6FFF),
+    cursorText: Color(0xFFFBFBFA),
+    selection: Color(0x383D6FFF),
   );
 
   /// Monokai テーマ

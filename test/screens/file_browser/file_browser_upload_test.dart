@@ -9,6 +9,7 @@ import 'package:flutter_muxpod/l10n/app_localizations.dart';
 import 'package:flutter_muxpod/providers/ssh_provider.dart';
 import 'package:flutter_muxpod/providers/tmux_provider.dart';
 import 'package:flutter_muxpod/screens/file_browser/file_browser_screen.dart';
+import 'package:flutter_muxpod/widgets/mux_toast.dart';
 import 'package:image_picker/image_picker.dart' show XFile;
 import 'package:shared_preferences/shared_preferences.dart';
 
@@ -179,16 +180,13 @@ void main() {
     await tester.pumpAndSettle();
 
     // ユニーク名（a_YYYYMMDD_HHMMSS_xxxx.txt）で転送される
-    final snackBarText = tester
-        .widget<SnackBar>(find.byType(SnackBar))
-        .content
-        .toString();
+    final toastMessage = tester.widget<MuxToast>(find.byType(MuxToast)).message;
     expect(
       RegExp(
         r'a_\d{8}_\d{6}_[a-f0-9]{4}\.txt にアップロードしました',
-      ).hasMatch(snackBarText),
+      ).hasMatch(toastMessage),
       isTrue,
-      reason: 'SnackBar: $snackBarText',
+      reason: 'Toast: $toastMessage',
     );
     expect(ssh.sftpClient.openedFiles, hasLength(1));
   });

@@ -8,9 +8,12 @@ import 'package:shared_preferences/shared_preferences.dart';
 import 'package:flutter_muxpod/providers/custom_keys_provider.dart';
 import 'package:flutter_muxpod/screens/terminal/terminal_screen.dart';
 import 'package:flutter_muxpod/services/custom_keys/custom_key_button.dart';
+import 'package:flutter_muxpod/widgets/mux_button.dart';
+import 'package:flutter_muxpod/widgets/mux_sheet.dart';
 import 'package:flutter_muxpod/widgets/special_keys_bar.dart';
 
 import '../../helpers/terminal_test_scaffold.dart';
+import 'helpers/terminal_mux_sheet_pumps.dart';
 
 void main() {
   Map<String, Object> seedPrefs() => {
@@ -67,21 +70,25 @@ void main() {
       expect(find.text('Del Me'), findsOneWidget);
 
       await tester.longPress(find.text('Del Me'));
-      await tester.pumpAndSettle();
+      await pumpMuxSheetOpen(tester);
 
       // Editor dialog: delete → confirm.
       expect(find.byKey(const Key('dialog-delete')), findsOneWidget);
       await tester.tap(find.byKey(const Key('dialog-delete')));
-      await tester.pumpAndSettle();
+      await pumpMuxSheetOpen(tester);
 
       expect(find.text('Delete button?'), findsOneWidget);
+      final confirmSheet = find.ancestor(
+        of: find.text('Delete button?'),
+        matching: find.byType(MuxSheet),
+      );
       await tester.tap(
         find.descendant(
-          of: find.widgetWithText(AlertDialog, 'Delete button?'),
-          matching: find.text('Delete'),
+          of: confirmSheet,
+          matching: find.widgetWithText(MuxButton, 'Delete'),
         ),
       );
-      await tester.pumpAndSettle();
+      await pumpMuxSheetClosed(tester);
 
       final state = container.read(customKeysProvider);
       expect(state.buttons, isEmpty);

@@ -3,8 +3,8 @@ import 'package:flutter_markdown_plus/flutter_markdown_plus.dart';
 import 'package:markdown/markdown.dart' as md;
 
 import '../../../theme/app_theme.dart';
-import '../../../theme/design_colors.dart';
 import '../../../theme/markdown_highlighter.dart';
+import '../../../theme/mux_tokens.dart';
 
 /// Markdown の `code` 要素に対するカスタムビルダ（C-2）。
 ///
@@ -55,15 +55,22 @@ class MarkdownCodeBlock extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final tokens = context.mux;
     final baseStyle = AppTheme.monoTextStyle.copyWith(
-      fontSize: 13,
-      color: isDark ? DesignColors.textPrimary : DesignColors.textPrimaryLight,
+      fontSize: tokens.textMeta.fontSize,
+      height: tokens.textMeta.height,
+      color: tokens.t1,
     );
     final span = MarkdownHighlighter(
       isDark: isDark,
     ).highlight(code, language, baseStyle: baseStyle);
-    return Padding(
-      padding: const EdgeInsets.all(8),
+    return Container(
+      decoration: BoxDecoration(
+        color: tokens.bg1,
+        borderRadius: BorderRadius.circular(MuxRadii.rCtl),
+        border: Border.all(color: tokens.l1),
+      ),
+      padding: const EdgeInsets.all(MuxSpacing.gapMd),
       child: SingleChildScrollView(
         scrollDirection: Axis.horizontal,
         child: Text.rich(span),

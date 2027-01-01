@@ -6,8 +6,14 @@ import '../../../l10n/app_localizations.dart';
 import '../../../services/backend/domain/multiplexer_pane.dart';
 import '../../../services/tmux/tmux_models.dart';
 import '../../../services/tmux/tmux_to_domain.dart';
-import '../../../theme/design_colors.dart';
+import '../../../theme/mux_tokens.dart';
 import 'pane_resize_simulator.dart';
+
+double _previewHeight(BuildContext context) {
+  final media = MediaQuery.of(context);
+  final available = media.size.height - media.viewInsets.bottom;
+  return (available * 0.18).clamp(72.0, 120.0);
+}
 
 /// ペインレイアウトのグリッドプレビュー（resize ダイアログ間共有の内部部品）。
 ///
@@ -57,6 +63,7 @@ class PaneGridPreview extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     if (allPanes.isEmpty) return const SizedBox.shrink();
+    final tokens = context.mux;
 
     // リサイズシミュレーション（絶対 cols/rows・tmux と同一経路）。
     final List<MultiplexerPane> panes;
@@ -90,49 +97,45 @@ class PaneGridPreview extends StatelessWidget {
     if (maxBottom <= 0) maxBottom = 1;
 
     return Container(
-      height: 120,
+      height: _previewHeight(context),
       clipBehavior: Clip.hardEdge,
       decoration: BoxDecoration(
-        color: DesignColors.canvasDark,
+        color: tokens.bg2,
         borderRadius: BorderRadius.circular(8),
-        border: Border.all(color: DesignColors.borderDark),
+        border: Border.all(color: tokens.l2),
       ),
       child: LayoutBuilder(
         builder: (context, constraints) {
           const pad = 4.0;
           final areaW = constraints.maxWidth - pad * 2;
           final areaH = constraints.maxHeight - pad * 2;
+          if (areaW <= 0 || areaH <= 0) return const SizedBox.shrink();
 
           final scaleX = areaW / maxRight;
           final scaleY = areaH / maxBottom;
+          final minCellW = math.min(20.0, areaW);
+          final minCellH = math.min(14.0, areaH);
 
           return Padding(
             padding: const EdgeInsets.all(pad),
             child: Stack(
+              clipBehavior: Clip.hardEdge,
               children: [
                 SizedBox(width: areaW, height: areaH),
-                // 概算(estimated)ラベル（条件8・右上に小さく表示）。
-                if (showEstimatedLabel)
-                  Positioned(
-                    top: 0,
-                    right: 0,
-                    child: Text(
-                      l10n.resizeEstimated,
-                      style: const TextStyle(
-                        fontSize: 10,
-                        color: DesignColors.textMuted,
-                      ),
-                    ),
-                  ),
                 ...panes.map((pane) {
                   final isTarget = pane.id == highlightPaneId;
-                  final left = (pane.left - minLeft) * scaleX;
-                  final top = (pane.top - minTop) * scaleY;
-                  final width = (pane.width * scaleX).clamp(20.0, areaW - left);
-                  final height = (pane.height * scaleY).clamp(
-                    14.0,
-                    areaH - top,
-                  );
+                  final left = ((pane.left - minLeft) * scaleX)
+                      .clamp(0.0, math.max(0.0, areaW - minCellW))
+                      .toDouble();
+                  final top = ((pane.top - minTop) * scaleY)
+                      .clamp(0.0, math.max(0.0, areaH - minCellH))
+                      .toDouble();
+                  final width = (pane.width * scaleX)
+                      .clamp(minCellW, math.max(minCellW, areaW - left))
+                      .toDouble();
+                  final height = (pane.height * scaleY)
+                      .clamp(minCellH, math.max(minCellH, areaH - top))
+                      .toDouble();
                   final sizeLabel = (pane.width <= 0 || pane.height <= 0)
                       ? l10n.resizeSizeUnknown
                       : '${pane.width}x${pane.height}';
@@ -145,13 +148,11 @@ class PaneGridPreview extends StatelessWidget {
                     child: Container(
                       decoration: BoxDecoration(
                         color: isTarget
-                            ? DesignColors.primary.withValues(alpha: 0.25)
-                            : DesignColors.surfaceDark,
+                            ? tokens.accent.withValues(alpha: 0.25)
+                            : tokens.bg4,
                         borderRadius: BorderRadius.circular(4),
                         border: Border.all(
-                          color: isTarget
-                              ? DesignColors.primary
-                              : DesignColors.borderDark,
+                          color: isTarget ? tokens.accent : tokens.l2,
                           width: isTarget ? 2 : 1,
                         ),
                       ),
@@ -163,11 +164,8 @@ class PaneGridPreview extends StatelessWidget {
                           child: Text(
                             '${pane.index}\n$sizeLabel',
                             textAlign: TextAlign.center,
-                            style: TextStyle(
-                              fontSize: 10,
-                              color: isTarget
-                                  ? DesignColors.primary
-                                  : DesignColors.textSecondary,
+                            style: tokens.textCap.copyWith(
+                              color: isTarget ? tokens.accentInk : tokens.t2,
                             ),
                           ),
                         ),
@@ -175,6 +173,22 @@ class PaneGridPreview extends StatelessWidget {
                     ),
                   );
                 }),
+                if (showEstimatedLabel)
+                  Positioned(
+                    top: 2,
+                    right: 4,
+                    child: ConstrainedBox(
+                      constraints: BoxConstraints(
+                        maxWidth: math.max(0.0, areaW - 8),
+                      ),
+                      child: Text(
+                        l10n.resizeEstimated,
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: tokens.textCap.copyWith(color: tokens.t3),
+                      ),
+                    ),
+                  ),
               ],
             ),
           );
@@ -217,13 +231,14 @@ class WindowGridPreview extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final tokens = context.mux;
     return Container(
-      height: 120,
+      height: _previewHeight(context),
       clipBehavior: Clip.hardEdge,
       decoration: BoxDecoration(
-        color: DesignColors.canvasDark,
+        color: tokens.bg2,
         borderRadius: BorderRadius.circular(8),
-        border: Border.all(color: DesignColors.primary, width: 2),
+        border: Border.all(color: tokens.accent, width: 2),
       ),
       child: Column(
         children: [
@@ -231,20 +246,36 @@ class WindowGridPreview extends StatelessWidget {
           Container(
             width: double.infinity,
             padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
-            decoration: const BoxDecoration(
-              color: DesignColors.surfaceDark,
-              borderRadius: BorderRadius.only(
+            decoration: BoxDecoration(
+              color: tokens.bg4,
+              borderRadius: const BorderRadius.only(
                 topLeft: Radius.circular(6),
                 topRight: Radius.circular(6),
               ),
             ),
-            child: Text(
-              '${window.name}  ${currentCols}x$currentRows',
-              style: const TextStyle(
-                fontSize: 11,
-                color: DesignColors.primary,
-                fontWeight: FontWeight.w600,
-              ),
+            child: Row(
+              children: [
+                Expanded(
+                  child: Text(
+                    window.name,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: tokens.textCap.copyWith(
+                      color: tokens.accentInk,
+                      fontWeight: FontWeight.w600,
+                    ),
+                  ),
+                ),
+                const SizedBox(width: 8),
+                Text(
+                  '${currentCols}x$currentRows',
+                  maxLines: 1,
+                  style: tokens.textCap.copyWith(
+                    color: tokens.accentInk,
+                    fontWeight: FontWeight.w600,
+                  ),
+                ),
+              ],
             ),
           ),
           // ペインレイアウト
@@ -264,7 +295,7 @@ class WindowGridPreview extends StatelessWidget {
 
 /// サイドバー付きレイアウトプレビュー（herdr PTY 用・内部部品）。
 ///
-/// - 全体を**水色の枠**（[DesignColors.primary] width 2）で囲む
+/// - 全体を**水色の枠**（[MuxTokens.accent] width 2）で囲む
 /// - ヘッダーに「**Herdr (PTY)  cols x rows**」を表示（tmux の
 ///   `'${window.name}  ${currentCols}x$currentRows'` の構造を踏襲）
 /// - 本体: 外枠 = 新しい PTY サイズ（cols x rows）の矩形・**サイドバー**（左端の
@@ -299,13 +330,14 @@ class HerdrLayoutPreview extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final tokens = context.mux;
     return Container(
-      height: 120,
+      height: _previewHeight(context),
       clipBehavior: Clip.hardEdge,
       decoration: BoxDecoration(
-        color: DesignColors.canvasDark,
+        color: tokens.bg2,
         borderRadius: BorderRadius.circular(8),
-        border: Border.all(color: DesignColors.primary, width: 2),
+        border: Border.all(color: tokens.accent, width: 2),
       ),
       child: Column(
         children: [
@@ -313,18 +345,19 @@ class HerdrLayoutPreview extends StatelessWidget {
           Container(
             width: double.infinity,
             padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
-            decoration: const BoxDecoration(
-              color: DesignColors.surfaceDark,
-              borderRadius: BorderRadius.only(
+            decoration: BoxDecoration(
+              color: tokens.bg4,
+              borderRadius: const BorderRadius.only(
                 topLeft: Radius.circular(6),
                 topRight: Radius.circular(6),
               ),
             ),
             child: Text(
               l10n.resizeHerdrPtyHeader(cols, rows),
-              style: const TextStyle(
-                fontSize: 11,
-                color: DesignColors.primary,
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+              style: tokens.textCap.copyWith(
+                color: tokens.accentInk,
                 fontWeight: FontWeight.w600,
               ),
             ),
@@ -336,21 +369,33 @@ class HerdrLayoutPreview extends StatelessWidget {
                 const pad = 4.0;
                 final areaW = constraints.maxWidth - pad * 2;
                 final areaH = constraints.maxHeight - pad * 2;
+                if (areaW <= 0 || areaH <= 0) return const SizedBox.shrink();
                 // サイドバー（エリア幅の 15%・最小 24px）とタブ行（エリア高の 10%・最小 12px）。
-                final sidebarW = (areaW * 0.15).clamp(24.0, areaW * 0.5);
-                final tabRowH = (areaH * 0.1).clamp(12.0, areaH * 0.5);
+                final sidebarW = math.min(
+                  areaW * 0.5,
+                  math.max(24.0, areaW * 0.15),
+                );
+                final tabRowH = math.min(
+                  areaH * 0.5,
+                  math.max(12.0, areaH * 0.1),
+                );
                 // 外枠: 新しい cols x rows の矩形（縦横比を維持して中央配置）。
-                final previewCols = cols < 1 ? 1 : cols;
-                final previewRows = rows < 1 ? 1 : rows;
+                final previewCols = math.max(1, cols);
+                final previewRows = math.max(1, rows);
                 final scale = math.min(
                   areaW / previewCols,
                   areaH / previewRows,
                 );
                 final previewW = previewCols * scale;
                 final previewH = previewRows * scale;
-                final offsetX = (constraints.maxWidth - previewW) / 2;
-                final offsetY = (constraints.maxHeight - previewH) / 2;
+                final offsetX = pad + (areaW - previewW) / 2;
+                final offsetY = pad + (areaH - previewH) / 2;
+                final actualSidebarW = math.min(sidebarW, previewW);
+                final actualTabH = math.min(tabRowH, previewH);
+                final panelW = math.max(0.0, previewW - actualSidebarW);
+                final panelH = math.max(0.0, previewH - actualTabH);
                 return Stack(
+                  clipBehavior: Clip.hardEdge,
                   children: [
                     // 外枠（ペイン表示領域 = PTY 全体・明るい色）。
                     Positioned(
@@ -360,9 +405,9 @@ class HerdrLayoutPreview extends StatelessWidget {
                       height: previewH,
                       child: Container(
                         decoration: BoxDecoration(
-                          color: DesignColors.primary.withValues(alpha: 0.15),
+                          color: tokens.accent.withValues(alpha: 0.15),
                           border: Border.all(
-                            color: DesignColors.primary.withValues(alpha: 0.5),
+                            color: tokens.accent.withValues(alpha: 0.5),
                           ),
                           borderRadius: BorderRadius.circular(4),
                         ),
@@ -372,16 +417,13 @@ class HerdrLayoutPreview extends StatelessWidget {
                     Positioned(
                       left: offsetX,
                       top: offsetY,
-                      width: sidebarW,
+                      width: actualSidebarW,
                       height: previewH,
                       child: Container(
                         decoration: BoxDecoration(
-                          color: DesignColors.borderDark.withValues(alpha: 0.7),
+                          color: tokens.l2.withValues(alpha: 0.7),
                           border: Border(
-                            right: BorderSide(
-                              color: DesignColors.primary,
-                              width: 1,
-                            ),
+                            right: BorderSide(color: tokens.accent, width: 1),
                           ),
                           borderRadius: const BorderRadius.horizontal(
                             left: Radius.circular(4),
@@ -391,18 +433,15 @@ class HerdrLayoutPreview extends StatelessWidget {
                     ),
                     // タブ行: 上端のグレー横帯 + 下境界に細い水色線。
                     Positioned(
-                      left: offsetX + sidebarW,
+                      left: offsetX + actualSidebarW,
                       top: offsetY,
-                      width: previewW - sidebarW,
-                      height: tabRowH,
+                      width: panelW,
+                      height: actualTabH,
                       child: Container(
                         decoration: BoxDecoration(
-                          color: DesignColors.borderDark.withValues(alpha: 0.7),
+                          color: tokens.l2.withValues(alpha: 0.7),
                           border: Border(
-                            bottom: BorderSide(
-                              color: DesignColors.primary,
-                              width: 1,
-                            ),
+                            bottom: BorderSide(color: tokens.accent, width: 1),
                           ),
                           borderRadius: const BorderRadius.vertical(
                             top: Radius.circular(4),
@@ -411,22 +450,26 @@ class HerdrLayoutPreview extends StatelessWidget {
                       ),
                     ),
                     // ペイン表示領域（サイドバー・タブ行を除く残り）中央に「Panel」。
-                    Positioned(
-                      left: offsetX + sidebarW,
-                      top: offsetY + tabRowH,
-                      width: previewW - sidebarW,
-                      height: previewH - tabRowH,
-                      child: Center(
-                        child: Text(
-                          l10n.resizePanelLabel,
-                          style: TextStyle(
-                            fontSize: 10,
-                            fontWeight: FontWeight.w600,
-                            color: DesignColors.primary.withValues(alpha: 0.7),
+                    if (panelW > 0 && panelH > 0)
+                      Positioned(
+                        left: offsetX + actualSidebarW,
+                        top: offsetY + actualTabH,
+                        width: panelW,
+                        height: panelH,
+                        child: Center(
+                          child: FittedBox(
+                            fit: BoxFit.scaleDown,
+                            child: Text(
+                              l10n.resizePanelLabel,
+                              maxLines: 1,
+                              style: tokens.textCap.copyWith(
+                                fontWeight: FontWeight.w600,
+                                color: tokens.accentInk,
+                              ),
+                            ),
                           ),
                         ),
                       ),
-                    ),
                   ],
                 );
               },

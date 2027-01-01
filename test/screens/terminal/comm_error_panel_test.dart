@@ -74,4 +74,51 @@ void main() {
       expect(closes, 1);
     },
   );
+
+  testWidgets('large text keeps Retry and Close reachable at narrow width', (
+    tester,
+  ) async {
+    var retries = 0;
+    var closes = 0;
+    await tester.pumpWidget(
+      MaterialApp(
+        locale: const Locale('ja'),
+        localizationsDelegates: AppLocalizations.localizationsDelegates,
+        supportedLocales: AppLocalizations.supportedLocales,
+        home: Scaffold(
+          body: Center(
+            child: MediaQuery(
+              data: const MediaQueryData(
+                size: Size(390, 844),
+                textScaler: TextScaler.linear(2),
+              ),
+              child: SizedBox(
+                width: 296,
+                child: CommErrorPanel(
+                  title: '再接続に失敗しました',
+                  body: 'サーバーとの接続が切断されました。',
+                  detail: 'Reconnect failed: boom',
+                  expanded: false,
+                  onToggleExpanded: () {},
+                  onRetry: () => retries++,
+                  onClose: () => closes++,
+                ),
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+    await tester.pump();
+
+    expect(tester.takeException(), isNull);
+    expect(
+      tester.getSize(find.byKey(const Key('comm_error_panel'))).width,
+      lessThanOrEqualTo(296),
+    );
+    await tester.tap(find.text('今すぐ再接続'));
+    await tester.tap(find.byIcon(Icons.close));
+    expect(retries, 1);
+    expect(closes, 1);
+  });
 }

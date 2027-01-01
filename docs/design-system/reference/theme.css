@@ -1,0 +1,395 @@
+/* ============ tokens ============ */
+:root {
+	color-scheme: light;
+	/* surfaces: one opaque ladder, from the sunken field to the popover face. `--bg-3` is the
+	   pane content sits on; the page (`--bg-2`) lies under it, cards (`--bg-4`) and raised cards
+	   (`--bg-5`) on it, and `--bg-6` is the opaque face of what floats. Inside glass the ladder
+	   turns to ink over the material (below) */
+	--bg-1: light-dark(#ededeb, #070709);
+	--bg-2: light-dark(#efefec, #09090b);
+	--bg-3: light-dark(#fbfbfa, #0f0f12);
+	--bg-4: light-dark(#f6f6f5, #17171a);
+	--bg-5: light-dark(#f0f0ef, #1d1d20);
+	--bg-6: light-dark(#f5f5f4, #232326);
+	/* fills: translucent ink washes over any surface: a faint container, a control or hovered
+	   row at rest, a hovered control or idle selection, a pressed one. Never a line */
+	--fill-1: light-dark(rgb(24 26 44/3%), rgb(255 255 255/3%));
+	--fill-2: light-dark(rgb(24 26 44/6%), rgb(255 255 255/6%));
+	--fill-3: light-dark(rgb(24 26 44/10%), rgb(255 255 255/10%));
+	--fill-4: light-dark(rgb(24 26 44/15%), rgb(255 255 255/15%));
+	/* lines: hairlines, rules, dividers and rings only, never a fill */
+	--l1: light-dark(rgba(24, 26, 44, 0.06), rgba(255, 255, 255, 0.07));
+	--l2: light-dark(rgba(24, 26, 44, 0.09), rgba(255, 255, 255, 0.1));
+	--l3: light-dark(rgba(24, 26, 44, 0.14), rgba(255, 255, 255, 0.15));
+	--l4: light-dark(rgba(24, 26, 44, 0.22), rgba(255, 255, 255, 0.24));
+	--t1: light-dark(#1b1c20, #ededed);
+	--t2: light-dark(#55575f, #a1a1a1);
+	--t3: light-dark(#6a6c74, #8a8a92);
+	--t4: light-dark(#b3b5bb, #55555c);
+	/* the solid grounds under a transparent picture drawn for one appearance, whatever the
+	   theme (stencil_media::Backdrop): dark content on --plate-light, light on --plate-dark */
+	--plate-light: #fff;
+	--plate-dark: #000;
+	--a1: #44cfff;
+	--a2: #3b6cff;
+	--grad: linear-gradient(135deg, var(--a1), var(--a2));
+	--grad-ink: #05070b;
+	--accent: light-dark(#3d6fff, #5a8cff);
+	--accent-ink: light-dark(#2448c4, #9dbcff);
+	/* the engine's default selection tint and other accents follow the token */
+	accent-color: var(--accent);
+	/* accent painted under white text or glyphs (pips, checks, filled
+	   badges): ≥ 4.5:1 against #fff in both themes, so it darkens in dark
+	   where `--accent` brightens for rings and tints */
+	--accent-fill: light-dark(#2f63f0, #2a5fe0);
+	--live: #a86af4;
+	--ok: light-dark(#2fae74, #3ecf8e);
+	--warn: light-dark(#d98a0b, #f5a524);
+	--bad: light-dark(#e5484d, #ff6166);
+	--composer-specular: rgba(255, 255, 255, 0.55);
+	/* the open composer (and the bars and cards standing in for it) is a painted face over a
+	   blur, not `glass()`: what you write in reads as a surface; folded it is glass */
+	--composer-face: light-dark(rgb(from var(--bg-6) r g b/86%), rgb(from var(--bg-6) r g b/88%));
+	--composer-filter: blur(30px) saturate(180%);
+	--composer-shadow: 0 18px 50px -14px rgba(0, 0, 0, 0.28);
+	--composer-shadow-dark: 0 24px 60px -16px rgba(0, 0, 0, 0.75);
+	/* Filled controls carrying white ink use a separate, contrast-safe tone. */
+	--ok-fill: light-dark(#167a4d, #137348);
+	--bad-fill: light-dark(#bf3038, #b52c35);
+	--warn-fill: light-dark(#a15f00, #9c5c00);
+	--live-fill: light-dark(#7540bd, #6d37b5);
+	/* each semantic hue H (accent, ok, warn, bad, live) by role: `--H` marks (dots, bars, icons,
+	   strokes, focus edges), `--H-ink` text, `--H-fill` under white ink with its hover and
+	   press steps, `--H-tint`/`--H-tint-strong` soft and strong washes, `--H-border` the ring
+	   of a tinted chip and `--H-ring` a focus or drop-target outline */
+	--accent-fill-hover: color-mix(in oklab, var(--accent-fill), light-dark(black, white) 12%);
+	--accent-fill-press: color-mix(in oklab, var(--accent-fill), light-dark(black, white) 20%);
+	--accent-tint: light-dark(rgb(from var(--accent) r g b/10%), rgb(from var(--accent) r g b/12%));
+	--accent-tint-strong: light-dark(
+		rgb(from var(--accent) r g b/16%),
+		rgb(from var(--accent) r g b/20%)
+	);
+	--accent-border: rgb(from var(--accent) r g b/22%);
+	--accent-ring: rgb(from var(--accent) r g b/55%);
+	--ok-fill-hover: color-mix(in oklab, var(--ok-fill), light-dark(black, white) 12%);
+	--ok-fill-press: color-mix(in oklab, var(--ok-fill), light-dark(black, white) 20%);
+	--ok-tint: light-dark(rgb(from var(--ok) r g b/10%), rgb(from var(--ok) r g b/12%));
+	--ok-tint-strong: light-dark(rgb(from var(--ok) r g b/16%), rgb(from var(--ok) r g b/20%));
+	--ok-border: rgb(from var(--ok) r g b/22%);
+	--ok-ring: rgb(from var(--ok) r g b/55%);
+	--warn-fill-hover: color-mix(in oklab, var(--warn-fill), light-dark(black, white) 12%);
+	--warn-fill-press: color-mix(in oklab, var(--warn-fill), light-dark(black, white) 20%);
+	--warn-tint: light-dark(rgb(from var(--warn) r g b/10%), rgb(from var(--warn) r g b/12%));
+	--warn-tint-strong: light-dark(rgb(from var(--warn) r g b/16%), rgb(from var(--warn) r g b/20%));
+	--warn-border: rgb(from var(--warn) r g b/22%);
+	--warn-ring: rgb(from var(--warn) r g b/55%);
+	--bad-fill-hover: color-mix(in oklab, var(--bad-fill), light-dark(black, white) 12%);
+	--bad-fill-press: color-mix(in oklab, var(--bad-fill), light-dark(black, white) 20%);
+	--bad-tint: light-dark(rgb(from var(--bad) r g b/10%), rgb(from var(--bad) r g b/12%));
+	--bad-tint-strong: light-dark(rgb(from var(--bad) r g b/16%), rgb(from var(--bad) r g b/20%));
+	--bad-border: rgb(from var(--bad) r g b/22%);
+	--bad-ring: rgb(from var(--bad) r g b/55%);
+	--live-ink: light-dark(
+		oklch(from var(--live) min(l, 0.5) min(c, 0.2) h),
+		oklch(from var(--live) max(l, 0.74) min(c, 0.2) h)
+	);
+	--live-tint: light-dark(rgb(from var(--live) r g b/10%), rgb(from var(--live) r g b/12%));
+	--live-tint-strong: light-dark(rgb(from var(--live) r g b/16%), rgb(from var(--live) r g b/20%));
+	--live-border: rgb(from var(--live) r g b/22%);
+	--live-ring: rgb(from var(--live) r g b/55%);
+	--r-chip: 6px;
+	--r-ctl: 8px;
+	--r-card: 12px;
+	--r-panel: 16px;
+	--sans: 'Geist', -apple-system, 'SF Pro Text', system-ui, sans-serif;
+	--mono: 'Ioskeley Mono Term', ui-monospace, 'SF Mono', SFMono-Regular, Menlo, monospace;
+	--hand: 'Excalifont', 'Bradley Hand', 'Segoe Print', cursive;
+	--ease: cubic-bezier(0.2, 0.7, 0.2, 1);
+	--out: cubic-bezier(0.16, 1, 0.3, 1);
+	/* retargetable state (pills, thumbs, fills, meters): smooth, or snappy for thumbs and toggles */
+	--spring: spring(500ms, 0);
+	--spring-snap: spring(500ms, 0.15);
+	/* exits: a plain fade (motion.css `.closing`), about half the entrance */
+	--leave-pop: 120ms;
+	--leave-modal: 140ms;
+	--leave-sheet: 180ms;
+	/* type: chrome 13/16, meta 12/16, reading copy 14/20 (≤ ~66ch), caps 11; no half-px sizes */
+	--fs-chrome: 13px;
+	--lh-chrome: 16px;
+	--fs-meta: 12px;
+	--lh-meta: 16px;
+	--fs-copy: 14px;
+	--lh-copy: 20px;
+	--fs-cap: 11px;
+	/* controls: dense 24, regular 28, the one hero action 32. Flat: an ink-alpha fill, never a rim, a
+	   shadow or a capsule; small radii (4 dense, 6 regular, 8 at touch size) */
+	--ctl-h-sm: 24px;
+	--ctl-h: 28px;
+	--ctl-h-lg: 32px;
+	--ctl-r-sm: 4px;
+	--ctl-r: 6px;
+	--ctl-r-touch: 8px;
+	/* selection: one inset rounded neutral plate everywhere (menus, lists, completion, trees),
+	   `--fill-2` under the pointer, `--fill-3` while the list is idle; accent never fills a row */
+	--row-r: 6px;
+	--row-cur: var(--fill-3);
+	--row-press: color-mix(in oklab, var(--row-cur), var(--t1) 8%);
+	/* the selected row of a sidebar-like list: a lifted card; the ring lies inside so it reads over the dark card's own fill */
+	--sel-bg: light-dark(#ffffff, var(--fill-3));
+	--sel-shadow:
+		inset 0 0 0 1px light-dark(var(--l1), var(--l2)),
+		0 1px 3px light-dark(rgb(0 0 0/6%), rgb(0 0 0/50%));
+	--row-focus: inset 0 0 0 1px rgb(from var(--accent) r g b/50%);
+	/* menus and keycaps */
+	--menu-row: 24px;
+	--menu-pad: 5px;
+	--menu-sep: 11px;
+	--kbd-row: 18px;
+	--kbd-tip: 16px;
+	/* status text (≥ 4.5:1 on its surface); dots, bars and tints keep the base hue */
+	--ok-ink: light-dark(#15784b, #3ecf8e);
+	--warn-ink: light-dark(#9a5a00, #f5a524);
+	--bad-ink: light-dark(#c4262e, #ff7b7f);
+	/* data colors: charts, conditional formats, tags, lanes */
+	--data-0: light-dark(oklch(55% 0.12 255), oklch(68% 0.1 255));
+	--data-1: light-dark(oklch(55% 0.12 30), oklch(68% 0.1 30));
+	--data-2: light-dark(oklch(55% 0.12 150), oklch(68% 0.1 150));
+	--data-3: light-dark(oklch(55% 0.12 75), oklch(68% 0.1 75));
+	--data-4: light-dark(oklch(55% 0.12 305), oklch(68% 0.1 305));
+	--data-5: light-dark(oklch(55% 0.12 200), oklch(68% 0.1 200));
+	--data-6: light-dark(oklch(55% 0.12 350), oklch(68% 0.1 350));
+	--data-7: light-dark(oklch(55% 0.12 110), oklch(68% 0.1 110));
+	--data-8: light-dark(oklch(55% 0.12 280), oklch(68% 0.1 280));
+	--data-9: light-dark(oklch(55% 0.12 175), oklch(68% 0.1 175));
+	--data-tint-0: rgb(from var(--data-0) r g b/16%);
+	--data-tint-1: rgb(from var(--data-1) r g b/16%);
+	--data-tint-2: rgb(from var(--data-2) r g b/16%);
+	--data-tint-3: rgb(from var(--data-3) r g b/16%);
+	--data-tint-4: rgb(from var(--data-4) r g b/16%);
+	--data-tint-5: rgb(from var(--data-5) r g b/16%);
+	--data-tint-6: rgb(from var(--data-6) r g b/16%);
+	--data-tint-7: rgb(from var(--data-7) r g b/16%);
+	--data-tint-8: rgb(from var(--data-8) r g b/16%);
+	--data-tint-9: rgb(from var(--data-9) r g b/16%);
+	--win-r: 16px;
+	/* floating glass: everything that floats wears liquid glass and nothing else. `glass()`
+	   (stencil-effects) draws the whole material in the element's color-scheme: its face is the
+	   processed backdrop (dark detail fading under light glass, light under dark, so labels on
+	   it stay legible over busy content), the edge refracts it and a bead of light runs along
+	   the rim; no fill, no `-stencil-rim`, no inset highlight goes on it. Size sets the
+	   thickness: pills, bars and chips stay clear enough to see through, menus, sheets and the
+	   palette frost. Over the glass paints only `--pop-fill` (transparent): a layout with a
+	   solid material (Tern's dock) sets the fill and drops the filter. `--bg-6` is the
+	   opaque color a float would be: Increase Contrast's fill, and what a fade inside a solid
+	   float blends to. Modals take the `--modal-*` pair, the same glass at their size.
+	   Small glass (the scope bar, a folded composer, the phone's foot bars, a terminal's chips,
+	   find bars, tooltips) flips with what lies under it, as Apple's does (large glass never
+	   flips), by its scheme alone: it senses its backdrop (`-stencil-backdrop-sense: auto`),
+	   takes `color-scheme: dark` under `:-stencil-backdrop-dark` and `color-scheme: light` under
+	   `[data-theme='dark'] X:-stencil-backdrop-light`, and sets `--t1`…`--t4`, `--l1`, `--l2` to
+	   the `--glass-t*`/`--glass-l*` inks below, so a theme whose ink is one fixed color (Tern's)
+	   flips too; the dark inks are brighter than the dark theme's, for the brightest backdrop
+	   under the dark face */
+	--pop-fill: transparent;
+	--pop-filter: glass();
+	--modal-fill: transparent;
+	--modal-filter: glass();
+	--glass-t1: light-dark(oklch(0.24 0 0), oklch(0.96 0 0));
+	--glass-t2: light-dark(oklch(0.4 0 0), oklch(0.86 0 0));
+	--glass-t3: light-dark(oklch(0.48 0 0), oklch(0.78 0 0));
+	--glass-t4: light-dark(oklch(0.56 0 0), oklch(0.7 0 0));
+	--glass-l1: light-dark(rgb(0 0 0/6%), rgb(255 255 255/10%));
+	--glass-l2: light-dark(rgb(0 0 0/10%), rgb(255 255 255/16%));
+	/* the lit edge of solid raised surfaces (`-stencil-rim`: the panel, lifted cards); glass
+	   lights its own rim */
+	--rim: linear-gradient(
+		180deg,
+		light-dark(rgb(255 255 255/95%), rgb(255 255 255/4%)),
+		light-dark(rgb(255 255 255/30%), rgb(255 255 255/2.5%)) 140px,
+		light-dark(rgb(255 255 255/55%), rgb(255 255 255/3%))
+	);
+	--pop-edge: light-dark(rgb(0 0 0/17%), rgb(0 0 0/60%));
+	--pop-shadow:
+		0 0 0 0.5px var(--pop-edge), 0 1px 2px light-dark(rgb(0 0 0/1.5%), rgb(0 0 0/35%)),
+		0 3px 8px light-dark(rgb(0 0 0/2.5%), rgb(0 0 0/30%)),
+		0 8px 21px -7px light-dark(rgb(0 0 0/9%), rgb(0 0 0/55%));
+	--pop-shadow-busy:
+		0 0 0 0.5px var(--pop-edge), 0 1px 2.5px light-dark(rgb(0 0 0/2.4%), rgb(0 0 0/56%)),
+		0 3px 10px light-dark(rgb(0 0 0/4%), rgb(0 0 0/48%)),
+		0 8px 26.25px -7px light-dark(rgb(0 0 0/14.4%), rgb(0 0 0/88%));
+	--modal-shadow:
+		0 0 0 0.5px var(--pop-edge), 0 1px 3px light-dark(rgb(0 0 0/1%), rgb(0 0 0/40%)),
+		0 4px 10px light-dark(rgb(0 0 0/2%), rgb(0 0 0/35%)),
+		0 10px 24px -8px light-dark(rgb(0 0 0/11%), rgb(0 0 0/60%));
+	--modal-shadow-busy:
+		0 0 0 0.5px var(--pop-edge), 0 1px 3.75px light-dark(rgb(0 0 0/1.6%), rgb(0 0 0/64%)),
+		0 4px 12.5px light-dark(rgb(0 0 0/3.2%), rgb(0 0 0/56%)),
+		0 10px 30px -8px light-dark(rgb(0 0 0/17.6%), rgb(0 0 0/96%));
+	--card-shadow: 0 0 0 1px var(--l1), 0 1px 2px rgb(0 0 0/6%);
+	--lift-shadow:
+		0 0 0 0.5px var(--pop-edge), 0 1px 2px rgb(0 0 0/6%), 0 6px 16px -4px rgb(0 0 0/10%);
+	/* materials */
+	--topbar-bg: light-dark(rgba(239, 239, 236, 0.72), rgba(0, 0, 0, 0.56));
+	--sheet-a: light-dark(rgba(255, 255, 255, 0.82), var(--bg-4));
+	--sheet-b: light-dark(rgba(252, 252, 254, 0.7), var(--bg-4));
+	--sheet-rim: linear-gradient(
+		170deg,
+		rgba(255, 255, 255, 1),
+		rgba(255, 255, 255, 0.2) 30%,
+		rgba(255, 255, 255, 0.3) 70%,
+		rgba(255, 255, 255, 0.8)
+	);
+	--sheet-in: inset 0 1px 0 rgba(255, 255, 255, 0.95), inset 0 0 0 1px rgba(255, 255, 255, 0.6);
+	--sheet-drop:
+		0 1px 2px rgba(0, 0, 0, 0.045), 0 26px 60px -20px rgba(0, 0, 0, 0.2),
+		0 70px 120px -40px rgba(0, 0, 0, 0.13);
+	--fog: light-dark(#f3f4f7, #0f0f12);
+	--glass-hi: light-dark(#fff, rgba(255, 255, 255, 0.05));
+	--rail: light-dark(rgb(96, 120, 178), rgb(110, 150, 255));
+	--cv-base: light-dark(#f7f7f5, #0f0f12);
+	--cv-glow:
+		radial-gradient(
+			1000px 700px at 10% 4%,
+			rgba(255, 232, 214, 0.72),
+			rgba(255, 232, 214, 0) 62%
+		),
+		radial-gradient(
+			1100px 820px at 96% 104%,
+			rgba(212, 226, 255, 0.9),
+			rgba(212, 226, 255, 0) 60%
+		),
+		radial-gradient(800px 560px at 70% 16%, rgba(236, 238, 255, 0.55), rgba(236, 238, 255, 0) 70%);
+	--grid-dot: light-dark(rgba(40, 50, 90, 0.1), rgba(255, 255, 255, 0.065));
+	--dim: light-dark(rgba(244, 244, 241, 0.5), rgba(0, 0, 0, 0.55));
+	/* the dim over what a modal (the palette and pickers, dialogs) covers */
+	--modal-dim: var(--dim);
+	--modal-dim-filter: blur(3px);
+	--tile-a: light-dark(rgba(255, 255, 255, 0.86), rgba(30, 30, 34, 0.78));
+	--tile-b: light-dark(rgba(250, 251, 254, 0.72), rgba(20, 20, 23, 0.72));
+	--W: 680px;
+	--H: 500px;
+	--tw: 200px;
+	--th: 168px;
+	--CW: 1156px;
+	--CH: 860px;
+}
+/* what floats on glass: its fields, cards and selection are ink over the material, not the
+   opaque ladder, so they sit a step off the glass over any backdrop (a solid card on a sheet
+   would jump out of it). Apps add their own floating containers to the list */
+:where(.pop, .cmpl, .cmdk, .pf.sheet, .modal, .mdl) {
+	--bg-1: light-dark(rgb(0 0 0/4%), rgb(0 0 0/22%));
+	--bg-4: var(--fill-1);
+	--bg-5: var(--fill-2);
+	--row-cur: light-dark(var(--fill-3), var(--fill-4));
+	--row-press: var(--fill-4);
+}
+[data-theme='dark'] {
+	color-scheme: dark;
+	/* the dark's blur darkens what it covers, so light ink stays readable over it */
+	--composer-filter: blur(30px) saturate(160%) brightness(0.85);
+	/* solid raised surfaces are edged by hairlines; depth is lightness, not glow */
+	--sheet-rim: linear-gradient(rgba(255, 255, 255, 0.09), rgba(255, 255, 255, 0.09));
+	--sheet-in: inset 0 1px 0 rgba(255, 255, 255, 0.05);
+	--sheet-drop: 0 1px 2px rgba(0, 0, 0, 0.5), 0 16px 40px -13px rgba(0, 0, 0, 0.6);
+	/* depth in the dark comes from lighter surfaces and hairlines: no colored glow behind the canvas */
+	--cv-glow: none;
+}
+/* glass: windows opened over vibrancy (`WindowOptions::material`) add
+   html.glass so the page tints the blurred desktop; each app sets how much
+   of it its pane (--bg-3) lets through */
+html.glass {
+	--bg-2: light-dark(rgb(239 239 236/62%), rgb(12 12 14/38%));
+	--topbar-bg: transparent;
+	background: var(--bg-2);
+	body {
+		background: transparent;
+	}
+	/* the topbar sits on the same material as the sidebar: no second frosting */
+	#topbar {
+		backdrop-filter: none;
+	}
+	#ambient {
+		opacity: 0.6;
+	}
+}
+
+*,
+*::before,
+*::after {
+	box-sizing: border-box;
+	/* Apple's continuous corners: a radius keeps its circular 45° point but
+	   eases into the edges, so large radii lose the arc's kink; capsules stay
+	   capsules. */
+	corner-shape: continuous;
+}
+/* Geist's native scrollbars are compact unless a component overrides them. */
+* {
+	scrollbar-width: thin;
+	scrollbar-color: var(--l3) transparent;
+}
+html,
+body {
+	margin: 0;
+	height: 100%;
+	overflow: hidden;
+}
+/* Chrome text (labels, titles, rows, buttons) is not selectable, as in AppKit;
+   content regions (docs, diffs, code, messages, SHAs, error output) opt back
+   in with user-select:text. Text fields select on their own. */
+html {
+	user-select: none;
+	-webkit-user-select: none;
+}
+body {
+	font: 400 var(--fs-chrome) / var(--lh-chrome) var(--sans);
+	color: var(--t1);
+	background: var(--bg-2);
+	-webkit-font-smoothing: antialiased;
+	letter-spacing: -0.003em;
+	cursor: default;
+}
+button,
+input {
+	font: inherit;
+	color: inherit;
+	letter-spacing: inherit;
+}
+button {
+	background: none;
+	border: 0;
+	padding: 0;
+	text-align: inherit;
+}
+svg {
+	display: block;
+	flex: none;
+}
+.ico {
+	width: 16px;
+	height: 16px;
+	stroke: currentColor;
+	fill: none;
+	stroke-width: 1.45;
+	stroke-linecap: round;
+	stroke-linejoin: round;
+}
+.mono {
+	font-family: var(--mono);
+	letter-spacing: 0;
+}
+::selection {
+	background: rgb(from var(--accent) r g b/22%);
+}
+:focus {
+	outline: none;
+}
+:focus-visible {
+	box-shadow:
+		0 0 0 1px var(--accent),
+		0 0 0 4px rgb(from var(--accent) r g b/18%);
+}
+/* text fields show focus by their frame's hairline or their caret: the ring would box the text inside its frame */
+input:focus-visible,
+textarea:focus-visible {
+	box-shadow: none;
+}

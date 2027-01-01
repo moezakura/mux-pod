@@ -60,7 +60,7 @@ class AnsiLineParser {
   /// 消費する。対応終端は 7-bit ST (`ESC\`) と BEL (`0x07`) のみで、
   /// 8-bit ST (`0x9C`) は非対応。
   static final _escapeRegex = RegExp(
-    r'\x1b\[([0-9;]*)m'
+    r'\x1b\[([0-9;:]*)m'
     r'|\x1b\][^\x07\x1b]*(?:\x07|\x1b\\)'
     r'|\x1b\][^\x07\x1b]*',
   );

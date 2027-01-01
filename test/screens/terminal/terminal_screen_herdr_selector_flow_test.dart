@@ -5,6 +5,7 @@ import '../../helpers/terminal_test_scaffold.dart';
 import 'helpers/herdr_snapshot_fixtures.dart';
 import 'helpers/herdr_layout_fixtures.dart';
 import 'helpers/herdr_test_helpers.dart';
+import 'helpers/terminal_mux_sheet_pumps.dart';
 
 void main() {
   group('TerminalScreen herdr (backend flow / display)', () {
@@ -30,17 +31,15 @@ void main() {
           isTrue,
         );
 
-        // workspace セレクタ（Select Session 相当）: セッションセグメントタップ
-        await tester.tap(find.text('lab-ws1'));
-        await tester.pump();
-        await tester.pump(const Duration(milliseconds: 300));
+        // workspace セレクタ（Select Session 相当）
+        await openSessionSelectorViaPaneTabSheet(tester);
         expect(find.text('Select Session'), findsOneWidget);
         expect(find.text('lab-ws2'), findsOneWidget);
 
         // workspace 選択 → シート即閉じ + 切替コミット（workspace のフォーカス pane）
         await tester.tap(find.byKey(const ValueKey('mux-sel-session-lab-ws2')));
         await tester.pump();
-        await tester.pump(const Duration(milliseconds: 300));
+        await tester.pump(const Duration(milliseconds: 400));
         expect(find.text('Select Session'), findsNothing);
         expect(find.text('Select Window'), findsNothing);
 
@@ -53,7 +52,7 @@ void main() {
         );
 
         // ポーリングが新しいターゲットを読む
-        await tester.pump(const Duration(milliseconds: 300));
+        await tester.pump(const Duration(milliseconds: 400));
         expect(
           client.execCommands.any((c) => c.contains('herdr pane read w2:p1')),
           isTrue,
@@ -70,14 +69,14 @@ void main() {
         // tab セレクタ（Select Window 相当）: 現在 workspace（lab-ws2）の tab 一覧
         await tester.tap(find.text('1'));
         await tester.pump();
-        await tester.pump(const Duration(milliseconds: 300));
+        await tester.pump(const Duration(milliseconds: 400));
         expect(find.text('Select Window'), findsOneWidget);
         expect(find.text('1: 1'), findsOneWidget);
 
         // tab 選択 → シート即閉じ（切替先は同一ターゲットのため no-op）
         await tester.tap(find.byKey(const ValueKey('mux-sel-window-w2:t1')));
         await tester.pump();
-        await tester.pump(const Duration(milliseconds: 300));
+        await tester.pump(const Duration(milliseconds: 400));
         expect(find.text('Select Window'), findsNothing);
         expect(find.text('Select Pane'), findsNothing);
 
@@ -85,14 +84,14 @@ void main() {
         // A10: pane 表示名は currentPath（cwd=/var）を優先する
         await tester.tap(find.text('Pane 1'));
         await tester.pump();
-        await tester.pump(const Duration(milliseconds: 300));
+        await tester.pump(const Duration(milliseconds: 400));
         expect(find.text('Select Pane'), findsOneWidget);
         expect(find.text('/var'), findsOneWidget);
 
         // pane 選択 → シート即閉じ + 切替コミット
         await tester.tap(find.byKey(const ValueKey('mux-sel-pane-w2:p1')));
         await tester.pump();
-        await tester.pump(const Duration(milliseconds: 300));
+        await tester.pump(const Duration(milliseconds: 400));
         expect(find.text('Select Pane'), findsNothing);
 
         // セレクタ経由の切替でも mutation コマンドは一切発行されない
@@ -122,9 +121,7 @@ void main() {
       // workspace セレクタ（Select Session 相当）: 現在ターゲット（w1:p1）が
       // 属する workspace が active 表示（ActiveListTile のアクティブ時は title が
       // 太字になる）
-      await tester.tap(find.text('lab-ws1'));
-      await tester.pump();
-      await tester.pump(const Duration(milliseconds: 300));
+      await openSessionSelectorViaPaneTabSheet(tester);
       expect(find.text('Select Session'), findsOneWidget);
       final wsTitle = tester.widget<Text>(
         find.descendant(
@@ -137,12 +134,12 @@ void main() {
       // シートを閉じて tab セレクタを開く: 現在 tab（w1:t1）が active 表示
       await tester.tapAt(const Offset(500, 100));
       await tester.pump();
-      await tester.pump(const Duration(milliseconds: 300));
+      await tester.pump(const Duration(milliseconds: 400));
       expect(find.text('Select Session'), findsNothing);
 
       await tester.tap(find.text('1'));
       await tester.pump();
-      await tester.pump(const Duration(milliseconds: 300));
+      await tester.pump(const Duration(milliseconds: 400));
       expect(find.text('Select Window'), findsOneWidget);
       final tabTitle = tester.widget<Text>(
         find.descendant(
@@ -156,12 +153,12 @@ void main() {
       // active 表示。pane 表示名は cwd（A10）を優先する
       await tester.tapAt(const Offset(500, 100));
       await tester.pump();
-      await tester.pump(const Duration(milliseconds: 300));
+      await tester.pump(const Duration(milliseconds: 400));
       expect(find.text('Select Window'), findsNothing);
 
       await tester.tap(find.text('Pane 1'));
       await tester.pump();
-      await tester.pump(const Duration(milliseconds: 300));
+      await tester.pump(const Duration(milliseconds: 400));
       expect(find.text('Select Pane'), findsOneWidget);
       expect(find.text('/tmp'), findsOneWidget);
       final paneTitle = tester.widget<Text>(
@@ -175,7 +172,7 @@ void main() {
       // セレクタを閉じる
       await tester.tapAt(const Offset(500, 100));
       await tester.pump();
-      await tester.pump(const Duration(milliseconds: 300));
+      await tester.pump(const Duration(milliseconds: 400));
       expect(find.text('Select Pane'), findsNothing);
     });
     testWidgets(
@@ -196,9 +193,7 @@ void main() {
 
         // 現在ターゲットは sessionId=w2 の workspace（w2:p1）に解決される。
         // workspace セレクタ（Select Session 相当）を開く。
-        await tester.tap(find.text('tmp'));
-        await tester.pump();
-        await tester.pump(const Duration(milliseconds: 300));
+        await openSessionSelectorViaPaneTabSheet(tester);
         expect(find.text('Select Session'), findsOneWidget);
 
         // 同名ラベル "tmp" の workspace が w1 / w2 の 2 つ表示される。
@@ -247,26 +242,21 @@ void main() {
         settle: false,
       );
 
-      // workspace セグメント（lab-ws1）を連続タップ。
-      // 1回目のタップで _herdrSelectorOpening=true になり、2回目以降は
-      // ガードで無視される（シートが多重起動しない・バグ3）。
       await tester.tap(find.text('lab-ws1'));
       await tester.tap(find.text('lab-ws1'));
       await tester.pump();
-      await tester.pump(const Duration(milliseconds: 300));
+      await tester.pump(const Duration(milliseconds: 400));
 
-      // シートは1つだけ表示される（多重起動しない・バグ3）。
-      expect(find.text('Select Session'), findsOneWidget);
+      expect(find.text('Select Pane'), findsOneWidget);
 
-      // シートを閉じるとフラグがリセットされ、再度開ける。
       await tester.tapAt(const Offset(10, 10));
       await tester.pump();
-      await tester.pump(const Duration(milliseconds: 300));
+      await tester.pump(const Duration(milliseconds: 400));
       await tester.tap(find.text('lab-ws1'));
       await tester.pump();
-      await tester.pump(const Duration(milliseconds: 300));
+      await tester.pump(const Duration(milliseconds: 400));
       expect(
-        find.text('Select Session'),
+        find.text('Select Pane'),
         findsOneWidget,
         reason: 'シートを閉じた後は再度セレクタを開けること',
       );

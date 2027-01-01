@@ -2,6 +2,8 @@ import 'package:flutter/material.dart';
 import 'package:flutter_muxpod/l10n/app_localizations.dart';
 import 'package:flutter_muxpod/services/backend/domain/multiplexer_pane.dart';
 import 'package:flutter_muxpod/widgets/dialogs/pane_chooser_dialog.dart';
+import 'package:flutter_muxpod/widgets/mux_button.dart';
+import 'package:flutter_muxpod/widgets/mux_sheet.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 void main() {
@@ -52,6 +54,10 @@ void main() {
     String? Function(MultiplexerPane)? labelBuilder,
     required void Function(String paneId) onResize,
   }) async {
+    tester.view.physicalSize = const Size(800, 1400);
+    tester.view.devicePixelRatio = 1.0;
+    addTearDown(tester.view.reset);
+
     await tester.pumpWidget(
       MaterialApp(
         localizationsDelegates: AppLocalizations.localizationsDelegates,
@@ -60,9 +66,10 @@ void main() {
           body: Builder(
             builder: (context) => ElevatedButton(
               onPressed: () async {
-                await showDialog<void>(
-                  context: context,
-                  builder: (_) => PaneChooserDialog(
+                await showMuxSheet<void>(
+                  context,
+                  initialDetent: MuxSheetDetent.large,
+                  builder: (_, _) => PaneChooserDialog(
                     panes: panes,
                     initialPaneId: initialPaneId,
                     labelBuilder: labelBuilder,
@@ -81,10 +88,12 @@ void main() {
     await tester.pumpAndSettle();
   }
 
+  Finder muxButton(String label) => find.byWidgetPredicate(
+    (widget) => widget is MuxButton && widget.label == label,
+  );
+
   bool isResizeEnabled(WidgetTester tester) {
-    final button = tester.widget<FilledButton>(
-      find.widgetWithText(FilledButton, 'Resize'),
-    );
+    final button = tester.widget<MuxButton>(muxButton('Resize'));
     return button.onPressed != null;
   }
 
@@ -165,7 +174,7 @@ void main() {
       expect(find.text('Selected: Pane 2 (80x24)'), findsOneWidget);
 
       // Resize ボタンで onResize が選択中の paneId で発火
-      await tester.tap(find.widgetWithText(FilledButton, 'Resize'));
+      await tester.tap(muxButton('Resize'));
       await tester.pumpAndSettle();
       expect(resizedId, 'w1:p2');
     });
@@ -197,7 +206,7 @@ void main() {
       await tester.pumpAndSettle();
       expect(find.text('Selected: Pane 2 (80x24)'), findsOneWidget);
 
-      await tester.tap(find.widgetWithText(FilledButton, 'Resize'));
+      await tester.tap(muxButton('Resize'));
       await tester.pumpAndSettle();
       expect(resizedId, 'w1:p2');
     });
@@ -217,9 +226,7 @@ void main() {
       // Resize disabled
       expect(isResizeEnabled(tester), isFalse);
       // Cancel は有効のまま
-      final cancel = tester.widget<TextButton>(
-        find.widgetWithText(TextButton, 'Cancel'),
-      );
+      final cancel = tester.widget<MuxButton>(muxButton('Cancel'));
       expect(cancel.onPressed, isNotNull);
     });
 

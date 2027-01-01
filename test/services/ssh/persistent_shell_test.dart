@@ -2,6 +2,8 @@ import 'dart:async';
 import 'dart:typed_data';
 
 import 'package:dartssh2/dartssh2.dart';
+// ignore: implementation_imports
+import 'package:dartssh2/src/ssh_channel.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:flutter_muxpod/services/ssh/persistent_shell.dart';
 import 'package:flutter_muxpod/services/tmux/tmux_backend.dart';
@@ -12,6 +14,8 @@ class _FakeSSHSession implements SSHSession {
   final _stdin = StreamController<Uint8List>();
   final written = <Uint8List>[];
   bool closed = false;
+  @override
+  late final _FakeSSHChannel channel = _FakeSSHChannel(this);
 
   void emitStdout(String value) =>
       _stdout.add(Uint8List.fromList(value.codeUnits));
@@ -45,9 +49,27 @@ class _FakeSSHSession implements SSHSession {
 
   @override
   void close() {
+    _markClosed();
+  }
+
+  void _markClosed() {
     closed = true;
     _stdout.close();
     _stderr.close();
+  }
+
+  @override
+  dynamic noSuchMethod(Invocation invocation) => null;
+}
+
+class _FakeSSHChannel implements SSHChannel {
+  _FakeSSHChannel(this._session);
+
+  final _FakeSSHSession _session;
+
+  @override
+  Future<void> close() async {
+    _session._markClosed();
   }
 
   @override

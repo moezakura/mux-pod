@@ -55,15 +55,6 @@ class _ResizePaneDialogState extends State<ResizePaneDialog> {
 
   @override
   Widget build(BuildContext context) {
-    final mediaSize = MediaQuery.of(context).size;
-    debugPrint(
-      '[ResizePaneDialog] build() mediaSize=$mediaSize '
-      'allPanes=${widget.allPanesInWindow.length} '
-      'target=${widget.targetPane.id} '
-      'screenW=${widget.screenWidth} screenH=${widget.screenHeight} '
-      'fontSize=${widget.fontSize} fontFamily=${widget.fontFamily}',
-    );
-
     return ResizeDialogScaffold(
       title: context.l10n.resizePaneTitle,
       cols: _cols,

@@ -1,86 +1,68 @@
 import 'package:flutter/material.dart';
-import 'package:google_fonts/google_fonts.dart';
 
-import '../../theme/design_colors.dart';
+import '../../theme/mux_tokens.dart';
+import '../../widgets/mux_text_field.dart';
 
-/// フォーム入力フィールドの共有クローム。
-///
-/// 入力欄 8 箇所に現れていた重複する [InputDecoration] をパラメータ化して
-/// 1 箇所に集約する。パラメータ→InputDecoration のマッピングは
-/// HEAD（connection_form_screen.dart の各フィールド実装）と 1:1 である。
-class ConnectionInputStyle {
-  const ConnectionInputStyle._();
+class ConnectionTextField extends StatelessWidget {
+  const ConnectionTextField({
+    super.key,
+    required this.controller,
+    this.hintText,
+    this.keyboardType,
+    this.validator,
+    this.onChanged,
+    this.prefixIcon,
+    this.suffixIcon,
+    this.obscureText = false,
+    this.semanticsLabel,
+    this.autocorrect = true,
+    this.enableSuggestions = true,
+    this.textInputAction,
+  });
 
-  /// 通常フィールド（name / host / port / username / path / deepLinkId）の
-  /// 枠: 角丸 12・filled・outline 罫線（enabled/focused あり）。
-  static InputDecoration decoration({
-    required String hintText,
-    required TextStyle hintStyle,
-    required Color fillColor,
-    required Color outlineColor,
-    required Color primaryColor,
-    Widget? prefixIcon,
-    Widget? suffixIcon,
-  }) {
-    return InputDecoration(
-      hintText: hintText,
-      hintStyle: hintStyle,
-      prefixIcon: prefixIcon,
-      suffixIcon: suffixIcon,
-      filled: true,
-      fillColor: fillColor,
-      border: OutlineInputBorder(
-        borderRadius: BorderRadius.circular(12),
-        borderSide: BorderSide(color: outlineColor),
-      ),
-      enabledBorder: OutlineInputBorder(
-        borderRadius: BorderRadius.circular(12),
-        borderSide: BorderSide(color: outlineColor),
-      ),
-      focusedBorder: OutlineInputBorder(
-        borderRadius: BorderRadius.circular(12),
-        borderSide: BorderSide(color: primaryColor),
-      ),
-      contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
-    );
-  }
+  final TextEditingController controller;
+  final String? hintText;
+  final TextInputType? keyboardType;
+  final FormFieldValidator<String>? validator;
+  final ValueChanged<String>? onChanged;
+  final Widget? prefixIcon;
+  final Widget? suffixIcon;
+  final bool obscureText;
+  final String? semanticsLabel;
+  final bool autocorrect;
+  final bool enableSuggestions;
+  final TextInputAction? textInputAction;
 
-  /// 枠なし（実線なし）フィールド（password / key dropdown）。
-  ///
-  /// [showFocusedBorder] が false のとき [InputDecoration.focusedBorder] を
-  /// 設定しない（key dropdown が該当）。
-  static InputDecoration borderlessDecoration({
-    String? hintText,
-    TextStyle? hintStyle,
-    required Color fillColor,
-    Color? primaryColor,
-    Widget? prefixIcon,
-    Widget? suffixIcon,
-    bool showFocusedBorder = false,
-  }) {
-    return InputDecoration(
-      hintText: hintText,
-      hintStyle: hintStyle,
-      prefixIcon: prefixIcon,
-      suffixIcon: suffixIcon,
-      filled: true,
-      fillColor: fillColor,
-      border: OutlineInputBorder(
-        borderRadius: BorderRadius.circular(12),
-        borderSide: BorderSide.none,
-      ),
-      focusedBorder: showFocusedBorder
-          ? OutlineInputBorder(
-              borderRadius: BorderRadius.circular(12),
-              borderSide: BorderSide(color: primaryColor!),
-            )
-          : null,
-      contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
+  @override
+  Widget build(BuildContext context) {
+    return FormField<String>(
+      initialValue: controller.text,
+      autovalidateMode: AutovalidateMode.onUserInteraction,
+      validator: (_) => validator?.call(controller.text),
+      builder: (field) {
+        final input = MuxTextField(
+          controller: controller,
+          hintText: hintText,
+          keyboardType: keyboardType,
+          obscureText: obscureText,
+          autocorrect: autocorrect,
+          enableSuggestions: enableSuggestions,
+          textInputAction: textInputAction,
+          prefixIcon: prefixIcon,
+          suffixIcon: suffixIcon,
+          errorText: field.errorText,
+          onChanged: (value) {
+            field.didChange(value);
+            onChanged?.call(value);
+          },
+        );
+        if (semanticsLabel == null) return input;
+        return Semantics(label: semanticsLabel, child: input);
+      },
     );
   }
 }
 
-/// セクション見出し（大文字・スペーシング付き）。
 class ConnectionSectionHeader extends StatelessWidget {
   const ConnectionSectionHeader({super.key, required this.title});
 
@@ -88,26 +70,20 @@ class ConnectionSectionHeader extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final isDark = Theme.of(context).brightness == Brightness.dark;
-    final mutedColor = isDark
-        ? DesignColors.textMuted
-        : DesignColors.textMutedLight;
+    final tokens = context.mux;
     return Padding(
-      padding: const EdgeInsets.only(left: 4, bottom: 8),
-      child: Text(
-        title.toUpperCase(),
-        style: GoogleFonts.spaceGrotesk(
-          fontSize: 11,
-          fontWeight: FontWeight.w700,
-          letterSpacing: 1.5,
-          color: mutedColor,
+      padding: const EdgeInsets.only(bottom: 8),
+      child: Semantics(
+        header: true,
+        child: Text(
+          title,
+          style: tokens.textSection.copyWith(color: tokens.t3),
         ),
       ),
     );
   }
 }
 
-/// 入力フィールドのラベル（大文字・小さめ）。
 class ConnectionFieldLabel extends StatelessWidget {
   const ConnectionFieldLabel({super.key, required this.label});
 
@@ -115,15 +91,7 @@ class ConnectionFieldLabel extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final isDark = Theme.of(context).brightness == Brightness.dark;
-    return Text(
-      label.toUpperCase(),
-      style: GoogleFonts.spaceGrotesk(
-        fontSize: 10,
-        fontWeight: FontWeight.w500,
-        letterSpacing: 1,
-        color: isDark ? DesignColors.textMuted : DesignColors.textMutedLight,
-      ),
-    );
+    final tokens = context.mux;
+    return Text(label, style: tokens.textSection.copyWith(color: tokens.t2));
   }
 }

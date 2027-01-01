@@ -3,6 +3,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'helpers/special_keys_bar_harness.dart';
 import 'package:flutter_muxpod/services/custom_keys/custom_key_button.dart';
 import 'package:flutter_muxpod/widgets/custom_key_button_widget.dart';
+import 'package:flutter_muxpod/widgets/mux_key_row.dart';
 
 void main() {
   group('SpecialKeysBar custom buttons', () {
@@ -85,13 +86,11 @@ void main() {
         final pencil = find.byIcon(Icons.edit_outlined);
         expect(pencil, findsOneWidget);
 
-        // Pencil button matches the row-1 button height (32) and is pinned
-        // above row 2. Measure the button container, not the icon glyph.
         final pencilButton = find
             .ancestor(of: pencil, matching: find.byType(GestureDetector))
             .first;
-        expect(tester.getSize(pencilButton).height, 32);
-        expect(tester.getSize(pencilButton).width, 32);
+        expect(tester.getSize(pencilButton).height, 40);
+        expect(tester.getSize(pencilButton).width, 44);
 
         // Pencil is the trailing fixed element of row 1 (modifier row), so it
         // sits above row 2's navigation controls.
@@ -156,9 +155,7 @@ void main() {
       },
     );
 
-    // Rows are interchangeable, so custom buttons are one height everywhere
-    // (32); only the fixed nav glyph buttons keep their own 36x36 box.
-    testWidgets('custom buttons render at 32px height in any row', (
+    testWidgets('custom buttons render at cap height in any row', (
       tester,
     ) async {
       await tester.pumpWidget(
@@ -173,7 +170,7 @@ void main() {
         (w) => w is CustomKeyButtonWidget && w.button.id == 'ck_1_a',
       );
       expect(finder, findsOneWidget);
-      expect(tester.getSize(finder).height, 32);
+      expect(tester.getSize(finder).height, 40);
     });
 
     testWidgets(
@@ -211,10 +208,10 @@ void main() {
       await tester.pump();
 
       await tester.tap(find.text('CTRL'));
-      await tester.pump();
+      await tester.pumpAndSettle();
 
       await tester.tap(find.text('A'));
-      await tester.pump();
+      await tester.pumpAndSettle();
       expect(keys, ['x']);
       expect(specials, isEmpty);
 
@@ -272,7 +269,7 @@ void main() {
       await tester.pumpWidget(customHarness());
       await tester.pump();
 
-      expect(horizontalScroller(), findsNothing);
+      expect(find.byType(MuxKeyRow), findsNWidgets(2));
       expect(find.text('ESC'), findsOneWidget);
     });
 

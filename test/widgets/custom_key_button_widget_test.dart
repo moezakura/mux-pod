@@ -144,6 +144,35 @@ void main() {
     expect(tapCount, 1);
   });
 
+  testWidgets('pause does not resume after the widget is disposed', (
+    tester,
+  ) async {
+    final sent = <String>[];
+    await tester.pumpWidget(
+      wrap(
+        CustomKeyButtonWidget(
+          button: CustomKeyButton(
+            id: 'ck_6',
+            label: 'Delayed',
+            steps: const [
+              CustomKeyStep(type: CustomKeyStepType.pause, value: '500'),
+              CustomKeyStep(type: CustomKeyStepType.text, value: 'late'),
+            ],
+          ),
+          onKeyPressed: sent.add,
+          onSpecialKeyPressed: (_) {},
+          onEdit: (_) {},
+          hapticFeedback: false,
+        ),
+      ),
+    );
+    await tester.tap(find.text('Delayed'));
+    await tester.pump(const Duration(milliseconds: 100));
+    await tester.pumpWidget(wrap(const SizedBox.shrink()));
+    await tester.pump(const Duration(milliseconds: 600));
+    expect(sent, isEmpty);
+  });
+
   testWidgets('invalid pause value is skipped, sequence continues', (
     tester,
   ) async {

@@ -9,9 +9,14 @@ import 'package:flutter_muxpod/providers/custom_keys_provider.dart';
 import 'package:flutter_muxpod/services/custom_keys/custom_key_button.dart';
 import 'package:flutter_muxpod/providers/settings_provider.dart';
 import 'package:flutter_muxpod/screens/terminal/terminal_screen.dart';
+import 'package:flutter_muxpod/theme/mux_tokens.dart';
+import 'package:flutter_muxpod/widgets/mux_button.dart';
+import 'package:flutter_muxpod/widgets/mux_row.dart';
+import 'package:flutter_muxpod/widgets/mux_sheet.dart';
 import 'package:flutter_muxpod/widgets/special_keys_bar.dart';
 
 import '../../helpers/terminal_test_scaffold.dart';
+import 'helpers/terminal_mux_sheet_pumps.dart';
 
 void main() {
   // 単一カスタムボタン + row1 トークンのシード（長押し削除・ダイアログ入力用）。
@@ -94,19 +99,29 @@ void main() {
           matching: find.byIcon(Icons.edit_outlined),
         ),
       );
-      await tester.pumpAndSettle();
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 350));
       expect(find.text('Custom Buttons'), findsOneWidget);
 
       // エディタダイアログで新規ボタンを追加。
-      await tester.tap(find.text('+ Add button'));
-      await tester.pumpAndSettle();
+      await tester.tap(find.text('Add button'));
+      await pumpMuxSheetOpen(tester);
       await tester.enterText(
-        find.byKey(const Key('label-field')),
+        find.descendant(
+          of: find.byKey(const Key('label-field')),
+          matching: find.byType(TextField),
+        ),
         'Fresh Button',
       );
-      await tester.enterText(find.byKey(const Key('step-value-0')), 'hello');
-      await tester.tap(find.text('Save'));
-      await tester.pumpAndSettle();
+      await tester.enterText(
+        find.descendant(
+          of: find.byKey(const Key('step-value-0')),
+          matching: find.byType(TextField),
+        ),
+        'hello',
+      );
+      await tester.tap(find.widgetWithText(MuxButton, 'Save'));
+      await pumpMuxSheetClosed(tester);
 
       // ボタン一覧と Layout Custom Row チップの両方に出現し、row0 先頭に配置される。
       final state = container.read(customKeysProvider);
@@ -114,14 +129,16 @@ void main() {
       final token = 'ck:${added.id.substring(3)}';
       expect(state.rows[0], contains(token));
       expect(state.rows[0].first, token);
-      expect(find.widgetWithText(ListTile, 'Fresh Button'), findsOneWidget);
+      expect(find.widgetWithText(MuxRow, 'Fresh Button'), findsOneWidget);
       // Contract: the added button lands as a draggable chip in the Layout —
       // Custom Row strip (Key('chip-$row-$token')), not the removed `+` ActionChip.
       expect(find.byKey(Key('chip-0-$token')), findsOneWidget);
 
       // ターミナルへ戻る。
       await tester.pageBack();
-      await tester.pumpAndSettle();
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 350));
+      await tester.pump();
 
       // 新規ボタンがトップバー行に可視・ヒット可能（自動スクロールで先頭が出現）。
       final inBar = find.descendant(
@@ -176,21 +193,25 @@ void main() {
       expect(find.text('Del Me'), findsOneWidget);
 
       await tester.longPress(find.text('Del Me'));
-      await tester.pumpAndSettle();
+      await pumpMuxSheetOpen(tester);
 
       // エディタダイアログ: 削除 → 確認。
       expect(find.byKey(const Key('dialog-delete')), findsOneWidget);
       await tester.tap(find.byKey(const Key('dialog-delete')));
-      await tester.pumpAndSettle();
+      await pumpMuxSheetOpen(tester);
 
       expect(find.text('Delete button?'), findsOneWidget);
+      final confirmSheet = find.ancestor(
+        of: find.text('Delete button?'),
+        matching: find.byType(MuxSheet),
+      );
       await tester.tap(
         find.descendant(
-          of: find.widgetWithText(AlertDialog, 'Delete button?'),
-          matching: find.text('Delete'),
+          of: confirmSheet,
+          matching: find.widgetWithText(MuxButton, 'Delete'),
         ),
       );
-      await tester.pumpAndSettle();
+      await pumpMuxSheetClosed(tester);
 
       final state = container.read(customKeysProvider);
       expect(state.buttons, isEmpty);
@@ -207,16 +228,30 @@ void main() {
 
       // バーのカスタムボタン長押しでエディタダイアログを開く。
       await tester.longPress(find.text('Del Me'));
-      await tester.pumpAndSettle();
+      await pumpMuxSheetOpen(tester);
 
-      await tester.enterText(find.byKey(const Key('label-field')), 'Edited');
-      await tester.enterText(find.byKey(const Key('step-value-0')), 'typed');
+      await tester.enterText(
+        find.descendant(
+          of: find.byKey(const Key('label-field')),
+          matching: find.byType(TextField),
+        ),
+        'Edited',
+      );
+      await tester.ensureVisible(find.byKey(const Key('step-value-0')));
+      await tester.pump();
+      await tester.enterText(
+        find.descendant(
+          of: find.byKey(const Key('step-value-0')),
+          matching: find.byType(TextField),
+        ),
+        'typed',
+      );
       await tester.pump();
 
-      // テーマの onSurface（ライト/ダーク両対応）と比較し、可視テキスト色を検証。
-      final onSurface = Theme.of(
-        tester.element(find.byKey(const Key('label-field'))),
-      ).colorScheme.onSurface;
+      final onSurface = tester
+          .element(find.byKey(const Key('label-field')))
+          .mux
+          .t1;
 
       final labelEditable = tester.widget<EditableText>(
         find.descendant(
@@ -264,7 +299,8 @@ void main() {
         expect(find.text('Del Me'), findsOneWidget);
 
         await tester.tap(find.text('Del Me'));
-        await tester.pumpAndSettle();
+        await tester.pump();
+        await tester.pump(const Duration(milliseconds: 100));
 
         final sent = client.sendKeysCommands
             .where((c) => c.contains('unique_step_42'))

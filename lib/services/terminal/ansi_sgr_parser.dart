@@ -48,148 +48,207 @@ class AnsiSgrParser {
       return AnsiStyle.defaultStyle;
     }
 
-    final codes = params.split(';').map((s) => int.tryParse(s) ?? 0).toList();
+    final raw = params.split(';');
     var style = current;
     var i = 0;
 
-    while (i < codes.length) {
-      final code = codes[i];
+    while (i < raw.length) {
+      final token = raw[i];
+      final colon = token.indexOf(':');
+      final code =
+          int.tryParse(colon < 0 ? token : token.substring(0, colon)) ?? 0;
+
+      if (colon >= 0) {
+        final sub = token.split(':');
+        switch (code) {
+          case 4:
+            style = style.copyWith(underline: true);
+            break;
+          case 38:
+            final color = _colorFromSubparams(sub);
+            if (color != null) {
+              style = style.copyWith(foreground: color);
+            }
+            break;
+          case 48:
+            final color = _colorFromSubparams(sub);
+            if (color != null) {
+              style = style.copyWith(background: color);
+            }
+            break;
+          case 58:
+            final color = _colorFromSubparams(sub);
+            if (color != null) {
+              style = style.copyWith(underlineColor: color);
+            }
+            break;
+          default:
+            style = _applyScalar(code, style);
+        }
+        i++;
+        continue;
+      }
 
       switch (code) {
-        case 0: // リセット
-          style = AnsiStyle.defaultStyle;
-          break;
-        case 1: // 太字
-          style = style.copyWith(bold: true);
-          break;
-        case 2: // 薄暗い
-          style = style.copyWith(dim: true);
-          break;
-        case 3: // イタリック
-          style = style.copyWith(italic: true);
-          break;
-        case 4: // 下線
+        case 4:
           style = style.copyWith(underline: true);
           break;
-        case 7: // 反転
-          style = style.copyWith(inverse: true);
-          break;
-        case 9: // 取り消し線
-          style = style.copyWith(strikethrough: true);
-          break;
-        case 21: // 太字解除 (一部の端末)
-        case 22: // 太字・薄暗さ解除
-          style = style.copyWith(bold: false, dim: false);
-          break;
-        case 23: // イタリック解除
-          style = style.copyWith(italic: false);
-          break;
-        case 24: // 下線解除
-          style = style.copyWith(underline: false);
-          break;
-        case 27: // 反転解除
-          style = style.copyWith(inverse: false);
-          break;
-        case 29: // 取り消し線解除
-          style = style.copyWith(strikethrough: false);
-          break;
-        case 30:
-        case 31:
-        case 32:
-        case 33:
-        case 34:
-        case 35:
-        case 36:
-        case 37:
-          // 標準前景色 (30-37)
-          style = style.copyWith(foreground: standardColors[code - 30]);
-          break;
         case 38:
-          // 拡張前景色
-          if (i + 1 < codes.length) {
-            if (codes[i + 1] == 5 && i + 2 < codes.length) {
-              // 256色モード: 38;5;n
-              style = style.copyWith(foreground: _get256Color(codes[i + 2]));
-              i += 2;
-            } else if (codes[i + 1] == 2 && i + 4 < codes.length) {
-              // 24ビットカラー: 38;2;r;g;b
-              style = style.copyWith(
-                foreground: Color.fromARGB(
-                  255,
-                  codes[i + 2].clamp(0, 255),
-                  codes[i + 3].clamp(0, 255),
-                  codes[i + 4].clamp(0, 255),
-                ),
-              );
-              i += 4;
-            }
+          final extended = _consumeExtendedColorSemicolon(raw, i + 1);
+          if (extended.color != null) {
+            style = style.copyWith(foreground: extended.color);
           }
-          break;
-        case 39: // デフォルト前景色
-          style = style.copyWith(clearForeground: true);
-          break;
-        case 40:
-        case 41:
-        case 42:
-        case 43:
-        case 44:
-        case 45:
-        case 46:
-        case 47:
-          // 標準背景色 (40-47)
-          style = style.copyWith(background: standardColors[code - 40]);
+          i += extended.consumed;
           break;
         case 48:
-          // 拡張背景色
-          if (i + 1 < codes.length) {
-            if (codes[i + 1] == 5 && i + 2 < codes.length) {
-              // 256色モード: 48;5;n
-              style = style.copyWith(background: _get256Color(codes[i + 2]));
-              i += 2;
-            } else if (codes[i + 1] == 2 && i + 4 < codes.length) {
-              // 24ビットカラー: 48;2;r;g;b
-              style = style.copyWith(
-                background: Color.fromARGB(
-                  255,
-                  codes[i + 2].clamp(0, 255),
-                  codes[i + 3].clamp(0, 255),
-                  codes[i + 4].clamp(0, 255),
-                ),
-              );
-              i += 4;
-            }
+          final extended = _consumeExtendedColorSemicolon(raw, i + 1);
+          if (extended.color != null) {
+            style = style.copyWith(background: extended.color);
           }
+          i += extended.consumed;
           break;
-        case 49: // デフォルト背景色
-          style = style.copyWith(clearBackground: true);
+        case 58:
+          final extended = _consumeExtendedColorSemicolon(raw, i + 1);
+          if (extended.color != null) {
+            style = style.copyWith(underlineColor: extended.color);
+          }
+          i += extended.consumed;
           break;
-        case 90:
-        case 91:
-        case 92:
-        case 93:
-        case 94:
-        case 95:
-        case 96:
-        case 97:
-          // 明るい前景色 (90-97)
-          style = style.copyWith(foreground: brightColors[code - 90]);
+        case 59:
+          style = style.copyWith(clearUnderlineColor: true);
           break;
-        case 100:
-        case 101:
-        case 102:
-        case 103:
-        case 104:
-        case 105:
-        case 106:
-        case 107:
-          // 明るい背景色 (100-107)
-          style = style.copyWith(background: brightColors[code - 100]);
-          break;
+        default:
+          style = _applyScalar(code, style);
       }
       i++;
     }
 
     return style;
+  }
+
+  AnsiStyle _applyScalar(int code, AnsiStyle style) {
+    switch (code) {
+      case 0:
+        return AnsiStyle.defaultStyle;
+      case 1:
+        return style.copyWith(bold: true);
+      case 2:
+        return style.copyWith(dim: true);
+      case 3:
+        return style.copyWith(italic: true);
+      case 7:
+        return style.copyWith(inverse: true);
+      case 9:
+        return style.copyWith(strikethrough: true);
+      case 21:
+      case 22:
+        return style.copyWith(bold: false, dim: false);
+      case 23:
+        return style.copyWith(italic: false);
+      case 24:
+        return style.copyWith(underline: false);
+      case 27:
+        return style.copyWith(inverse: false);
+      case 29:
+        return style.copyWith(strikethrough: false);
+      case 30:
+      case 31:
+      case 32:
+      case 33:
+      case 34:
+      case 35:
+      case 36:
+      case 37:
+        return style.copyWith(foreground: standardColors[code - 30]);
+      case 39:
+        return style.copyWith(clearForeground: true);
+      case 40:
+      case 41:
+      case 42:
+      case 43:
+      case 44:
+      case 45:
+      case 46:
+      case 47:
+        return style.copyWith(background: standardColors[code - 40]);
+      case 49:
+        return style.copyWith(clearBackground: true);
+      case 90:
+      case 91:
+      case 92:
+      case 93:
+      case 94:
+      case 95:
+      case 96:
+      case 97:
+        return style.copyWith(foreground: brightColors[code - 90]);
+      case 100:
+      case 101:
+      case 102:
+      case 103:
+      case 104:
+      case 105:
+      case 106:
+      case 107:
+        return style.copyWith(background: brightColors[code - 100]);
+      default:
+        return style;
+    }
+  }
+
+  Color? _colorFromSubparams(List<String> sub) {
+    if (sub.length < 3) return null;
+    final mode = int.tryParse(sub[1]);
+    if (mode == 5) {
+      final index = int.tryParse(sub[2]);
+      return index == null ? null : _get256Color(index);
+    }
+    if (mode == 2) {
+      final List<String> rgb;
+      if (sub.length >= 6) {
+        rgb = sub.sublist(3, 6);
+      } else if (sub.length == 5) {
+        rgb = sub.sublist(2, 5);
+      } else {
+        return null;
+      }
+      return _rgb(rgb);
+    }
+    return null;
+  }
+
+  ({Color? color, int consumed}) _consumeExtendedColorSemicolon(
+    List<String> raw,
+    int start,
+  ) {
+    if (start >= raw.length) return (color: null, consumed: 0);
+    final mode = int.tryParse(raw[start]);
+    if (mode == 5) {
+      if (start + 1 >= raw.length) return (color: null, consumed: 1);
+      final index = int.tryParse(raw[start + 1]);
+      return (color: index == null ? null : _get256Color(index), consumed: 2);
+    }
+    if (mode == 2) {
+      final available = raw.length - start - 1;
+      final count = available < 3 ? available : 3;
+      final components = raw.sublist(start + 1, start + 1 + count);
+      return (color: count == 3 ? _rgb(components) : null, consumed: 1 + count);
+    }
+    return (color: null, consumed: 0);
+  }
+
+  Color? _rgb(List<String> components) {
+    if (components.length != 3) return null;
+    final r = int.tryParse(components[0]);
+    final g = int.tryParse(components[1]);
+    final b = int.tryParse(components[2]);
+    if (r == null || g == null || b == null) return null;
+    return Color.fromARGB(
+      255,
+      r.clamp(0, 255),
+      g.clamp(0, 255),
+      b.clamp(0, 255),
+    );
   }
 
   /// 256色パレットから色を取得

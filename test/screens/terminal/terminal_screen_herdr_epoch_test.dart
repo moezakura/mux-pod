@@ -138,7 +138,7 @@ class _GatedDeepHistoryReader implements PaneContentReader {
 /// ライブポーリングが動く間は pumpAndSettle が終わらないため、手動 pump で
 /// ボトムシートのアニメーションを進める。
 Future<void> _enterSelectMode(WidgetTester tester) async {
-  await tester.tap(find.byIcon(Icons.settings));
+  await tester.tap(find.byIcon(Icons.more_horiz));
   await tester.pump();
   await tester.pump(const Duration(milliseconds: 300));
   await tester.tap(find.text('Select Mode'));

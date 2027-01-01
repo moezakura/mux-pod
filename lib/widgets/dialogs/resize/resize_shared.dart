@@ -3,7 +3,10 @@ import 'package:flutter/material.dart';
 import '../../../l10n/app_localizations.dart';
 import '../../../l10n/l10n_ext.dart';
 import '../../../services/terminal/font_calculator.dart';
-import '../../../theme/design_colors.dart';
+import '../../../theme/mux_tokens.dart';
+import '../../mux_button.dart';
+import '../../mux_press.dart';
+import '../../mux_sheet.dart';
 
 /// プリセットサイズ定義
 class SizePreset {
@@ -121,22 +124,22 @@ class _NumberInput extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final tokens = context.mux;
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         Text(
           label,
-          style: const TextStyle(
-            fontSize: 12,
-            color: DesignColors.textSecondary,
-          ),
+          maxLines: 1,
+          overflow: TextOverflow.ellipsis,
+          style: tokens.textCap.copyWith(color: tokens.t3),
         ),
         const SizedBox(height: 4),
         Container(
           decoration: BoxDecoration(
-            color: DesignColors.inputDark,
-            borderRadius: BorderRadius.circular(8),
-            border: Border.all(color: DesignColors.borderDark),
+            color: tokens.bg1,
+            borderRadius: BorderRadius.circular(MuxRadii.rCtl),
+            border: Border.all(color: tokens.l1),
           ),
           child: Row(
             children: [
@@ -147,13 +150,19 @@ class _NumberInput extends StatelessWidget {
                     : null,
               ),
               Expanded(
-                child: Text(
-                  '$value',
-                  textAlign: TextAlign.center,
-                  style: const TextStyle(
-                    fontSize: 16,
-                    fontWeight: FontWeight.w600,
-                    color: DesignColors.textPrimary,
+                child: Padding(
+                  padding: const EdgeInsets.symmetric(horizontal: 2),
+                  child: FittedBox(
+                    fit: BoxFit.scaleDown,
+                    child: Text(
+                      '$value',
+                      maxLines: 1,
+                      textAlign: TextAlign.center,
+                      style: tokens.textSub.copyWith(
+                        fontWeight: FontWeight.w600,
+                        color: tokens.t1,
+                      ),
+                    ),
                   ),
                 ),
               ),
@@ -180,14 +189,22 @@ class _StepButton extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return IconButton(
-      icon: Icon(icon, size: 20),
-      onPressed: onPressed,
-      color: DesignColors.textSecondary,
-      disabledColor: DesignColors.textMuted,
-      splashRadius: 18,
-      padding: const EdgeInsets.all(4),
-      constraints: const BoxConstraints(minWidth: 36, minHeight: 36),
+    final tokens = context.mux;
+    return MuxPress(
+      dip: true,
+      borderRadius: MuxRadii.rCtl,
+      onTap: onPressed,
+      child: SizedBox(
+        width: MuxSizes.ctlH,
+        height: MuxSizes.ctlH,
+        child: Center(
+          child: Icon(
+            icon,
+            size: 20,
+            color: onPressed == null ? tokens.t4 : tokens.t2,
+          ),
+        ),
+      ),
     );
   }
 }
@@ -206,26 +223,49 @@ class PresetChips extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Wrap(
-      spacing: 6,
-      runSpacing: 6,
-      children: presets.map((preset) {
-        return ActionChip(
-          label: Text(
-            preset.label,
-            style: const TextStyle(
-              fontSize: 11,
-              color: DesignColors.textPrimary,
-            ),
-          ),
-          backgroundColor: DesignColors.keyBackground,
-          side: const BorderSide(color: DesignColors.borderDark),
-          shape: RoundedRectangleBorder(
-            borderRadius: BorderRadius.circular(16),
-          ),
-          onPressed: () => onSelect(preset),
+    final tokens = context.mux;
+    return LayoutBuilder(
+      builder: (context, constraints) {
+        final maxWidth = constraints.maxWidth.isFinite
+            ? constraints.maxWidth
+            : double.infinity;
+        return Wrap(
+          spacing: MuxSpacing.gapSm,
+          runSpacing: MuxSpacing.gapSm,
+          children: presets.map((preset) {
+            return MuxPress(
+              dip: true,
+              borderRadius: MuxRadii.rCtl,
+              onTap: () => onSelect(preset),
+              semanticLabel: preset.label,
+              child: Container(
+                constraints: BoxConstraints(
+                  minHeight: MuxSizes.ctlH,
+                  minWidth: MuxSizes.ctlH,
+                  maxWidth: maxWidth,
+                ),
+                alignment: Alignment.center,
+                padding: const EdgeInsets.symmetric(
+                  horizontal: 12,
+                  vertical: 6,
+                ),
+                decoration: BoxDecoration(
+                  color: tokens.fill2,
+                  borderRadius: BorderRadius.circular(MuxRadii.rCtl),
+                  border: Border.all(color: tokens.l1),
+                ),
+                child: Text(
+                  preset.label,
+                  maxLines: 2,
+                  overflow: TextOverflow.ellipsis,
+                  textAlign: TextAlign.center,
+                  style: tokens.textCap.copyWith(color: tokens.t1),
+                ),
+              ),
+            );
+          }).toList(),
         );
-      }).toList(),
+      },
     );
   }
 }
@@ -241,25 +281,23 @@ class WarningBox extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final tokens = context.mux;
     return Container(
       padding: const EdgeInsets.all(8),
       decoration: BoxDecoration(
-        color: DesignColors.warning.withValues(alpha: 0.12),
-        borderRadius: BorderRadius.circular(6),
-        border: Border.all(color: DesignColors.warning.withValues(alpha: 0.3)),
+        color: tokens.warnTint,
+        borderRadius: BorderRadius.circular(MuxRadii.rChip),
+        border: Border.all(color: tokens.warnBorder),
       ),
       child: Row(
+        crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          const Icon(
-            Icons.warning_amber_rounded,
-            size: 16,
-            color: DesignColors.warning,
-          ),
-          const SizedBox(width: 6),
+          Icon(Icons.warning_amber_rounded, size: 16, color: tokens.warn),
+          const SizedBox(width: MuxSpacing.gapSm),
           Expanded(
             child: Text(
               message,
-              style: const TextStyle(fontSize: 12, color: DesignColors.warning),
+              style: tokens.textMeta.copyWith(color: tokens.warnInk),
             ),
           ),
         ],
@@ -270,21 +308,13 @@ class WarningBox extends StatelessWidget {
 
 /// リサイズダイアログ共通の骨格（resize ダイアログ間共有の内部部品）。
 ///
-/// AlertDialog 骨格（backgroundColor / radius 12 / title style・content の
-/// width 80% + SingleChildScrollView + Column(stretch)）と、Cols/Rows 入力行・
-/// プリセットチップ・Cancel/Resize actions を合成する。4 ダイアログ共通の
-/// コピペをここで吸収する（挙動不変の範囲内）。
-///
-/// [content] はプレビュー・警告等の上部コンテンツで、**間隔（`SizedBox(height:
-/// 12)`）は呼出側が含めて明示**する（現行の Column children をそのまま渡す）。
-/// これにより警告なしケースの縦間隔（現行: プレビューと入力の間に 24px）を含め
-/// ピクセル単位で 1:1 を保証する。骨格側は content の直後に入力行・チップを
-/// 続け、[footer]（HerdrResizeTerminalDialog の説明文のみ）があれば
-/// 8px 間隔で末尾に追加する。
+/// MuxSheet 骨格に Cols/Rows 入力行・プリセットチップ・Cancel/Resize foot を
+/// 合成する。[content] の間隔は呼出側が明示し、[footer] は 8px 間隔で末尾に
+/// 追加する。
 ///
 /// パッケージ外からの使用を意図しない内部部品（resize ダイアログ間共有）。
 class ResizeDialogScaffold extends StatelessWidget {
-  /// AlertDialog のタイトル（l10n 文字列）。
+  /// MuxSheet のタイトル（l10n 文字列）。
   final String title;
 
   /// 現在の Cols 値。
@@ -341,46 +371,51 @@ class ResizeDialogScaffold extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final footerWidget = footer;
-    return AlertDialog(
-      backgroundColor: DesignColors.surfaceDark,
-      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
-      title: Text(
-        title,
-        style: const TextStyle(color: DesignColors.textPrimary),
-      ),
-      content: SizedBox(
-        width: MediaQuery.of(context).size.width * 0.8,
-        child: SingleChildScrollView(
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              ...content,
-              SizeInputRow(
-                l10n: context.l10n,
-                cols: cols,
-                rows: rows,
-                onColsChanged: onColsChanged,
-                onRowsChanged: onRowsChanged,
-              ),
-              const SizedBox(height: 12),
-              PresetChips(presets: presets, onSelect: onSelectPreset),
-              if (footerWidget != null) ...[
-                const SizedBox(height: 8),
-                footerWidget,
-              ],
-            ],
+    return MuxSheet(
+      title: title,
+      foot: Row(
+        children: [
+          Expanded(
+            child: MuxButton(
+              label: context.l10n.resizeCancel,
+              variant: MuxButtonVariant.quiet,
+              expanded: true,
+              minHeight: 50,
+              onPressed: onCancel,
+            ),
           ),
-        ),
+          const SizedBox(width: 12),
+          Expanded(
+            child: MuxButton(
+              label: context.l10n.resizeConfirm,
+              variant: MuxButtonVariant.primary,
+              expanded: true,
+              minHeight: 50,
+              onPressed: confirmEnabled ? onConfirm : null,
+            ),
+          ),
+        ],
       ),
-      actions: [
-        TextButton(onPressed: onCancel, child: Text(context.l10n.resizeCancel)),
-        FilledButton(
-          onPressed: confirmEnabled ? onConfirm : null,
-          style: FilledButton.styleFrom(backgroundColor: DesignColors.primary),
-          child: Text(context.l10n.resizeConfirm),
-        ),
-      ],
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          ...content,
+          SizeInputRow(
+            l10n: context.l10n,
+            cols: cols,
+            rows: rows,
+            onColsChanged: onColsChanged,
+            onRowsChanged: onRowsChanged,
+          ),
+          const SizedBox(height: 12),
+          PresetChips(presets: presets, onSelect: onSelectPreset),
+          if (footerWidget != null) ...[
+            const SizedBox(height: 8),
+            footerWidget,
+          ],
+        ],
+      ),
     );
   }
 }

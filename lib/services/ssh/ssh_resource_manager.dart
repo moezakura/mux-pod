@@ -4,6 +4,7 @@ import 'dart:typed_data';
 import 'package:dartssh2/dartssh2.dart';
 
 import 'persistent_shell.dart';
+import 'ssh_close.dart';
 import 'ssh_managed_pty.dart';
 
 /// 資源ライフサイクルの単一所有者。
@@ -105,44 +106,75 @@ class SshResourceManager {
   }
 
   /// 全資源をクリーンアップする（HEAD `SshClient._cleanup` 相当）。
+  ///
+  /// 切断済み transport 上のリソース解放は例外を投げ得るため、個別に握り
+  /// 潰して残りの資源を必ず解放する（再接続時の旧クライアント破棄を止めない）。
   Future<void> disposeAll() async {
     // SFTPキャッシュを無効化
-    _cachedSftp?.close();
+    final cachedSftp = _cachedSftp;
     _cachedSftp = null;
+    closeSftpQuietly(cachedSftp);
 
     // 持続的シェルを解放
-    await _persistentShell?.dispose();
+    final persistentShell = _persistentShell;
     _persistentShell = null;
-    await _inputShell?.dispose();
+    if (persistentShell != null) {
+      await _awaitQuietly(persistentShell.dispose);
+    }
+    final inputShell = _inputShell;
     _inputShell = null;
+    if (inputShell != null) {
+      await _awaitQuietly(inputShell.dispose);
+    }
 
-    await _stdoutSubscription?.cancel();
-    await _stderrSubscription?.cancel();
+    final stdoutSubscription = _stdoutSubscription;
+    final stderrSubscription = _stderrSubscription;
     _stdoutSubscription = null;
     _stderrSubscription = null;
+    if (stdoutSubscription != null) {
+      await _awaitQuietly(stdoutSubscription.cancel);
+    }
+    if (stderrSubscription != null) {
+      await _awaitQuietly(stderrSubscription.cancel);
+    }
 
-    _session?.close();
+    final session = _session;
     _session = null;
+    closeSessionQuietly(session);
 
     // managed PTY（hidden herdr TUI）も確実に終了させる（承認条件 9）。
     final managedPty = _managedPty;
     _managedPty = null;
     if (managedPty != null) {
-      await managedPty.close();
+      await _awaitQuietly(managedPty.close);
     }
 
-    _client?.close();
+    final client = _client;
     _client = null;
+    closeClientQuietly(client);
 
-    _socket?.close();
+    final socket = _socket;
     _socket = null;
+    closeSocketQuietly(socket);
 
     // ジャンプホストを後ろから close（target close 後・MR-2/M5）。
     // jump client の close は dartssh2 上で transport close → 間の
     // forward channel も閉じる。
     for (final jump in _jumpClients.reversed) {
-      jump.close();
+      _closeQuietly(jump.close);
     }
     _jumpClients.clear();
+  }
+
+  void _closeQuietly(void Function() action) {
+    try {
+      action();
+    } catch (_) {}
+  }
+
+  Future<void> _awaitQuietly(Future<void> Function() action) async {
+    try {
+      await action();
+    } catch (_) {}
   }
 }

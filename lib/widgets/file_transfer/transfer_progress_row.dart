@@ -1,3 +1,5 @@
+import 'dart:ui' as ui;
+
 import 'package:flutter/material.dart';
 
 import '../../l10n/app_localizations.dart';
@@ -5,6 +7,8 @@ import '../../l10n/l10n_ext.dart';
 import '../../services/sftp/file_entry.dart';
 import '../../services/sftp/transfer_format.dart';
 import '../../services/sftp/transfer_progress.dart';
+import '../../theme/mux_tokens.dart';
+import '../mux_button.dart';
 
 /// 単一転送の進捗を表示する行（label + プログレスバー + バイト + 速度 + キャンセル）。
 ///
@@ -25,61 +29,77 @@ class TransferProgressRow extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final l10n = context.l10n;
-    final theme = Theme.of(context);
+    final tokens = context.mux;
     final fraction = progress.fraction;
+    final tabular = [ui.FontFeature.tabularFigures()];
     return Padding(
-      padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 10),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
+      padding: const EdgeInsets.symmetric(
+        horizontal: MuxSpacing.pagePad,
+        vertical: MuxSpacing.gapSm,
+      ),
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.center,
         children: [
-          Row(
-            children: [
-              Expanded(
-                child: Text(
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
                   label ?? '',
-                  maxLines: 1,
+                  maxLines: 2,
                   overflow: TextOverflow.ellipsis,
-                  style: theme.textTheme.bodyMedium,
+                  style: tokens.textSub.copyWith(color: tokens.t1),
                 ),
-              ),
-              if (onCancel != null)
-                IconButton(
-                  icon: const Icon(Icons.close, size: 20),
-                  padding: EdgeInsets.zero,
-                  constraints: const BoxConstraints(
-                    minWidth: 32,
-                    minHeight: 32,
+                const SizedBox(height: MuxSpacing.gapSm),
+                // fraction null（サイズ未知）は value: null で不定表示（C-12 / image_transfer_button 踏襲）。
+                LinearProgressIndicator(
+                  value: fraction,
+                  minHeight: 4,
+                  color: tokens.accent,
+                  backgroundColor: tokens.fill2,
+                  borderRadius: BorderRadius.circular(MuxRadii.rChip),
+                ),
+                const SizedBox(height: MuxSpacing.gapSm),
+                SizedBox(
+                  width: double.infinity,
+                  child: Wrap(
+                    alignment: WrapAlignment.spaceBetween,
+                    crossAxisAlignment: WrapCrossAlignment.center,
+                    spacing: MuxSpacing.gapSm,
+                    runSpacing: MuxSpacing.gapXs,
+                    children: [
+                      Text(
+                        _formatBytesLabel(l10n),
+                        style: tokens.textMeta.copyWith(
+                          color: tokens.t3,
+                          fontFeatures: tabular,
+                        ),
+                      ),
+                      Text(
+                        l10n.fileTransferSpeed(
+                          formatTransferSpeed(progress.bytesPerSec),
+                        ),
+                        style: tokens.textMeta.copyWith(
+                          color: tokens.t3,
+                          fontFeatures: tabular,
+                        ),
+                      ),
+                    ],
                   ),
-                  visualDensity: VisualDensity.compact,
-                  tooltip: l10n.fileTransferCancel,
-                  onPressed: onCancel,
                 ),
-            ],
+              ],
+            ),
           ),
-          const SizedBox(height: 6),
-          // fraction null（サイズ未知）は value: null で不定表示（C-12 / image_transfer_button 踏襲）。
-          LinearProgressIndicator(
-            value: fraction,
-            minHeight: 4,
-            borderRadius: BorderRadius.circular(2),
-          ),
-          const SizedBox(height: 6),
-          Row(
-            children: [
-              Expanded(
-                child: Text(
-                  _formatBytesLabel(l10n),
-                  style: theme.textTheme.bodySmall,
-                ),
+          if (onCancel != null)
+            Padding(
+              padding: const EdgeInsets.only(left: MuxSpacing.gapXs),
+              child: MuxIconButton(
+                icon: Icons.close,
+                tooltip: l10n.fileTransferCancel,
+                iconSize: 20,
+                onPressed: onCancel,
               ),
-              Text(
-                l10n.fileTransferSpeed(
-                  formatTransferSpeed(progress.bytesPerSec),
-                ),
-                style: theme.textTheme.bodySmall,
-              ),
-            ],
-          ),
+            ),
         ],
       ),
     );
